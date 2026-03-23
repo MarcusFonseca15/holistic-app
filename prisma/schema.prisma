@@ -82,7 +82,7 @@ model Tarefa {
   duracaoEstimadaEmMin   Int?    
   prioridade        Prioridade? @default(MEDIA)
   status            Status      @default(PENDENTE)
-  ajusteAutomatico  Boolean     @default(true)
+  ajusteAutomatico  Boolean     @default(false)
   eRotina           Boolean     @default(false)
   frequencia        Frequencia?
   estaConcluida     Boolean     @default(false)
