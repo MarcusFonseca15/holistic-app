@@ -75,7 +75,7 @@ model Tarefa {
   usuarioId         String
   usuario           User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   
-  titulo            String?
+  titulo            String
   descricao         String?
   inicioPrevisto    DateTime?
   fimPrevisto       DateTime?
@@ -87,7 +87,7 @@ model Tarefa {
   frequencia        Frequencia?
   estaConcluida     Boolean     @default(false)
   concluidaEm       DateTime?
-  criadoEm          DateTime    @default(now())
+  criadaEm          DateTime    @default(now())
 
   subtarefas        Subtarefa[]
   tags              ItemTag[]
