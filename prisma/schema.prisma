@@ -80,7 +80,7 @@ model Tarefa {
   inicioPrevisto    DateTime?
   fimPrevisto       DateTime?
   duracaoEstimadaEmMin   Int?    
-  prioridade        Prioridade? @default(MEDIA)
+  prioridade        Prioridade? @default(NORMAL)
   status            Status      @default(PENDENTE)
   ajusteAutomatico  Boolean     @default(false)
   eRotina           Boolean     @default(false)
@@ -153,6 +153,7 @@ model RegistroProdutividade {
 }
 
 enum Prioridade {
+  NORMAL
   ALTA
   MEDIA
   BAIXA
@@ -165,6 +166,7 @@ enum Status {
 }
 
 enum Frequencia {
+  NENHUMA
   DIARIA
   SEMANAL
   MENSAL

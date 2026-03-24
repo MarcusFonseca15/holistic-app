@@ -1,40 +1,11 @@
+import { error } from "console";
+import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 
-import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
 
-//-- Esquemas Zod
-const TarefaSchema = z.object({
-  id: z.string().cuid(),
-  usuarioId: z.string(),
-  titulo: z.string().min(1),
-  descricao: z.string().nullable(),
-  inicioPrevisto: z.coerce.date().nullable(),
-  fimPrevisto: z.coerce.date().nullable(),
-  duracaoEstimadaEmMin: z.number().nullable(),
-  prioridade: z.enum(["BAIXA", "MEDIA", "ALTA"]).nullable(),
-  status: z.enum(["PENDENTE", "EM_ANDAMENTO", "CONCLUIDA"]),
-  ajusteAutomatico: z.boolean(),
-  eRotina: z.boolean(),
-  frequencia: z.enum(["DIARIA", "SEMANAL", "MENSAL", "ANUAL"]).nullable(),
-  estaConcluida: z.boolean(),
-  criadaEm: z.coerce.date(),
-  concluidaEm: z.coerce.date().nullable(),
-});
-
-const CriarTarefaSchema = z.object({
-  titulo: z.string().min(1, "O título é obrigatório"),
-  usuarioId: z.string(),
-  descricao: z.string().optional(),
-  inicioPrevisto: z.coerce.date().optional(),
-  fimPrevisto: z.coerce.date().optional(),
-  duracaoEstimadaEmMin: z.number().optional(),
-  prioridade: z.enum(["BAIXA", "MEDIA", "ALTA"]).optional(),
-  ajusteAutomatico: z.boolean().optional(),
-  eRotina: z.boolean().optional(),
-  frequencia: z.enum(["DIARIA", "SEMANAL", "MENSAL", "ANUAL"]).optional(),
-});
-
+import { CriarTarefaSchema } from "./tarefas.dto";
+import { cadastrarTarefa, listarTarefas } from "./tarefas.service";
 /**
  * Listar todas as tarefas
  * @description Retorna todas as tarefas do usuário autenticado.
@@ -43,7 +14,15 @@ const CriarTarefaSchema = z.object({
  * @openapi
  */
 export async function GET() {
-  const tarefas = await prisma.tarefa.findMany();
+  const sessao = await auth.api.getSession({ headers: await headers() });
+  if (!sessao) {
+    return NextResponse.json(
+      { error: "Usuário não autorizado" },
+      { status: 401 },
+    );
+  }
+
+  const tarefas = await listarTarefas(sessao.user.id);
   return NextResponse.json(tarefas);
 }
 
@@ -55,8 +34,18 @@ export async function GET() {
  * @tag Tarefas
  * @openapi
  */
+
 export async function POST(req: NextRequest) {
+  const sessao = await auth.api.getSession({ headers: await headers() });
+  if (!sessao) {
+    return NextResponse.json(
+      { error: "Usuário não autorizado" },
+      { status: 401 },
+    );
+  }
+
   const body = await req.json();
+
   const parsed = CriarTarefaSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -65,21 +54,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const novaTarefa = await prisma.tarefa.create({
-    data: {
-      titulo: parsed.data.titulo,
-      descricao: parsed.data.descricao ?? null,
-      inicioPrevisto: parsed.data.inicioPrevisto,
-      fimPrevisto: parsed.data.fimPrevisto,
-      duracaoEstimadaEmMin: parsed.data.duracaoEstimadaEmMin,
-      prioridade: parsed.data.prioridade,
-      ajusteAutomatico: parsed.data.ajusteAutomatico ?? false,
-      eRotina: parsed.data.eRotina ?? false,
-      frequencia: parsed.data.frequencia,
-      usuarioId: parsed.data.usuarioId,
-      status: "PENDENTE",
-      estaConcluida: false,
-    },
-  });
-  return NextResponse.json(novaTarefa, { status: 201 });
+  try {
+    const novaTarefa = await cadastrarTarefa(parsed.data, sessao.user.id);
+    return NextResponse.json(novaTarefa, { status: 201 });
+  } catch (error) {
+    const mensagem = error instanceof Error ? error.message : "Erro interno";
+    return NextResponse.json({ error: mensagem }, { status: 422 });
+  }
 }
