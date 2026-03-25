@@ -7,20 +7,19 @@ datasource db {
 }
 
 model User {
-  id            String    @id
-  name          String
-  email         String    @unique
-  emailVerified Boolean
-  image         String?
-  createdAt     DateTime
-  updatedAt     DateTime
-  sessions      Session[]
-  accounts      Account[]
-
-  tarefas                Tarefa[]
+  id                     String                  @id
+  name                   String
+  email                  String                  @unique
+  emailVerified          Boolean
+  image                  String?
+  createdAt              DateTime
+  updatedAt              DateTime
   eventos                Evento[]
-  tags                   Tag[]
   registrosProdutividade RegistroProdutividade[]
+  tags                   Tag[]
+  tarefas                Tarefa[]
+  accounts               Account[]
+  sessions               Session[]
 
   @@map("user")
 }
@@ -28,7 +27,7 @@ model User {
 model Session {
   id        String   @id
   expiresAt DateTime
-  token     String
+  token     String   @unique
   createdAt DateTime
   updatedAt DateTime
   ipAddress String?
@@ -36,7 +35,6 @@ model Session {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([token])
   @@map("session")
 }
 
@@ -45,7 +43,6 @@ model Account {
   accountId             String
   providerId            String
   userId                String
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   accessToken           String?
   refreshToken          String?
   idToken               String?
@@ -55,6 +52,7 @@ model Account {
   password              String?
   createdAt             DateTime
   updatedAt             DateTime
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("account")
 }
@@ -71,85 +69,76 @@ model Verification {
 }
 
 model Tarefa {
-  id                String      @id @default(cuid())
-  usuarioId         String
-  usuario           User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  
-  titulo            String
-  descricao         String?
-  inicioPrevisto    DateTime?
-  fimPrevisto       DateTime?
-  duracaoEstimadaEmMin   Int?    
-  prioridade        Prioridade? @default(NORMAL)
-  status            Status      @default(PENDENTE)
-  ajusteAutomatico  Boolean     @default(false)
-  eRotina           Boolean     @default(false)
-  frequencia        Frequencia?
-  estaConcluida     Boolean     @default(false)
-  concluidaEm       DateTime?
-  criadaEm          DateTime    @default(now())
-
-  subtarefas        Subtarefa[]
-  tags              ItemTag[]
+  id                   String      @id @default(cuid())
+  usuarioId            String
+  titulo               String
+  descricao            String?
+  inicioPrevisto       DateTime?
+  fimPrevisto          DateTime?
+  duracaoEstimadaEmMin Int?
+  prioridade           Prioridade? @default(NORMAL)
+  status               Status      @default(PENDENTE)
+  ajusteAutomatico     Boolean     @default(false)
+  eRotina              Boolean     @default(false)
+  frequencia           Frequencia?
+  estaConcluida        Boolean     @default(false)
+  concluidaEm          DateTime?
+  criadaEm             DateTime    @default(now())
+  tags                 ItemTag[]
+  subtarefas           Subtarefa[]
+  usuario              User        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 }
 
 model Subtarefa {
   id            String  @id @default(cuid())
   tarefaId      String
-  tarefa        Tarefa  @relation(fields: [tarefaId], references: [id], onDelete: Cascade)
-  
   titulo        String
   estaConcluida Boolean @default(false)
   ordem         Int
+  tarefa        Tarefa  @relation(fields: [tarefaId], references: [id], onDelete: Cascade)
 }
 
 model Evento {
-  id          String   @id @default(cuid())
-  usuarioId   String
-  usuario     User  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  
-  titulo      String
-  descricao   String?
-  inicio      DateTime?
-  fim         DateTime?
-  eRotina     Boolean  @default(false)
-  local       String?
-  criadoEm    DateTime @default(now())
-
-  tags        ItemTag[]
+  id        String    @id @default(cuid())
+  usuarioId String
+  titulo    String
+  descricao String?
+  inicio    DateTime?
+  fim       DateTime?
+  eRotina   Boolean   @default(false)
+  local     String?
+  criadoEm  DateTime  @default(now())
+  usuario   User      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tags      ItemTag[]
 }
 
 model Tag {
   id        String    @id @default(cuid())
   usuarioId String
-  usuario   User   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  
   nome      String
   cor       String
   itens     ItemTag[]
+  usuario   User      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 }
 
 model ItemTag {
-  id        String  @id @default(cuid())
-  tagId     String
-  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
-  
-  tarefaId  String?
-  tarefa    Tarefa? @relation(fields: [tarefaId], references: [id], onDelete: Cascade)
-  
-  eventoId  String?
-  evento    Evento? @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  id       String  @id @default(cuid())
+  tagId    String
+  tarefaId String?
+  eventoId String?
+  evento   Evento? @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  tag      Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  tarefa   Tarefa? @relation(fields: [tarefaId], references: [id], onDelete: Cascade)
 }
 
 model RegistroProdutividade {
   id                String   @id @default(cuid())
   usuarioId         String
-  usuario           User  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  
-  periodo           String   // "MENSAL", "SEMESTRAL", "ANUAL"
+  periodo           String
   inicioPeriodo     DateTime
   tarefasConcluidas Int      @default(0)
   totalTarefas      Int      @default(0)
+  usuario           User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 }
 
 enum Prioridade {
