@@ -6,8 +6,8 @@ export async function buscarTodasTarefas(usuarioId: string) {
   return prisma.tarefa.findMany({ where: { usuarioId } });
 }
 
-export async function buscarTarefaPorId(id: string) {
-  return prisma.tarefa.findUnique({ where: { id } });
+export async function buscarTarefaPorId(id: string, usuarioId: string) {
+  return prisma.tarefa.findUnique({ where: { id, usuarioId } });
 }
 
 export async function criarTarefa(dados: CriarTarefaDTO, usuarioId: string) {
