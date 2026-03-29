@@ -71,11 +71,10 @@ export default function SignupPage() {
       <Header showAuth={true} showHome={true} variant="transparent" />
       <main
         style={{
-          minHeight: 'calc(100vh - 72px)', // compensates header height
+          minHeight: 'calc(100vh - 90px)', // compensates header height
           display: 'grid',
           placeItems: 'center',
           background: 'linear-gradient(180deg,#f6fbff,#ffffff)',
-          padding: 24,
         }}
       >
         <div

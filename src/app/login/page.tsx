@@ -57,11 +57,10 @@ export default function LoginPage() {
       <Header showAuth={true} showHome={true} variant="transparent" />
       <main
         style={{
-          minHeight: 'calc(100vh - 72px)', // compensa o header
+          minHeight: 'calc(100vh - 100px)', // compensa o header
           display: 'grid',
           placeItems: 'center',
           background: 'linear-gradient(180deg,#f6fbff,#ffffff)',
-          padding: 24,
         }}
       >
         <div

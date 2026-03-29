@@ -133,7 +133,7 @@ export default function LandingPage() {
               <div style={{ fontSize: 13, color: '#6b7280' }}>Rápido</div>
             </div>
 
-            <div style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px dashed rgba(15,23,36,0.06)', background: '#fbffff', color: '#6b7280', fontSize: 13 }}>
+            <div style={{ width: '94%', padding: 10, borderRadius: 8, border: '1px dashed rgba(15,23,36,0.06)', background: '#fbffff', color: '#6b7280', fontSize: 13 }}>
               Adicione uma tarefa...
             </div>
 
