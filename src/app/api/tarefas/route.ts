@@ -1,4 +1,3 @@
-import { error } from "console";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 

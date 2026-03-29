@@ -33,5 +33,13 @@ export const CriarTarefaSchema = z.object({
     .optional(),
 });
 
+export const AtualizarTarefaSchema = CriarTarefaSchema.partial();
+
+export const DeletarTarefaSchema = z.object({
+  id: z.string().cuid("ID da tarefa inválido"),
+});
+
 export type Tarefa = z.infer<typeof TarefaSchema>;
 export type CriarTarefaDTO = z.infer<typeof CriarTarefaSchema>;
+export type AtualizarTarefaDTO = z.infer<typeof AtualizarTarefaSchema>;
+export type DeletarTarefaDTO = z.infer<typeof DeletarTarefaSchema>;

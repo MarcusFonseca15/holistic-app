@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 
-import { CriarTarefaDTO } from "./tarefas.dto";
+import { AtualizarTarefaDTO, CriarTarefaDTO } from "./tarefas.dto";
 
 export async function buscarTodasTarefas(usuarioId: string) {
   return prisma.tarefa.findMany({ where: { usuarioId } });
@@ -26,5 +26,22 @@ export async function criarTarefa(dados: CriarTarefaDTO, usuarioId: string) {
       status: "PENDENTE",
       estaConcluida: false,
     },
+  });
+}
+
+export async function atualizarTarefa(
+  id: string,
+  usuarioId: string,
+  dados: AtualizarTarefaDTO,
+) {
+  return prisma.tarefa.update({
+    where: { id, usuarioId },
+    data: dados,
+  });
+}
+
+export async function deletarTarefaPorId(id: string, usuarioId: string) {
+  return prisma.tarefa.delete({
+    where: { id, usuarioId },
   });
 }
