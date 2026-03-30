@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 
-import Header from "../../components/Header";
+import Header from "@/app/components/Header";
 
 export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
