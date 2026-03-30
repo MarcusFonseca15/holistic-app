@@ -117,7 +117,7 @@ export default function SignupPage() {
             </div>
             <div>
               <h1 id="holismo-signup-title" style={{ margin: 0, fontSize: 20 }}>
-                Criar conta — Holismo
+                Criar conta — Holistik
               </h1>
               <p style={{ margin: 0, color: "#667085", fontSize: 13 }}>
                 Comece a gerenciar tarefas, eventos e prioridades.

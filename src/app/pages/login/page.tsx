@@ -103,7 +103,7 @@ export default function LoginPage() {
             </div>
             <div>
               <h1 id="holismo-login-title" style={{ margin: 0, fontSize: 20 }}>
-                Entrar — Holismo
+                Entrar — Holistik
               </h1>
               <p style={{ margin: 0, color: "#667085", fontSize: 13 }}>
                 Gerencie tarefas, eventos e prioridades.

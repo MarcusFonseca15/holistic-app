@@ -52,7 +52,7 @@ export default function Header({
         </div>
 
         <div>
-          <span style={{ fontWeight: 700, fontSize: 18 }}>Holismo</span>
+          <span style={{ fontWeight: 700, fontSize: 18 }}>Holistik</span>
           <div style={{ fontSize: 12, color: "#6b7280" }}>
             Gerencie tarefas, eventos e prioridades
           </div>
