@@ -40,7 +40,7 @@ export default function LoginPage() {
       });
 
       if (res.ok) {
-        router.push("/");
+        router.push('/profile');
       } else {
         const data = await res.json().catch(() => null);
         setError(data?.error ?? "Falha ao entrar. Verifique suas credenciais.");

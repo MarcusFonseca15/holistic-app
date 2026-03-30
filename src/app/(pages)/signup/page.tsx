@@ -54,7 +54,7 @@ export default function SignupPage() {
 
       if (res.ok) {
         // on success, redirect to home or onboarding
-        router.push("/");
+        router.push("/profile");
       } else {
         const data = await res.json().catch(() => null);
         setError(data?.error ?? "Falha ao criar conta.");
