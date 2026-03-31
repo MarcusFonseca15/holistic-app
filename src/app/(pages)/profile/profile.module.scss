@@ -1,0 +1,32 @@
+.main {
+  min-height: 100vh;
+  padding: 56px 20px 20px;
+}
+
+.card {
+  max-width: 680px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  padding: 24px;
+}
+
+.title {
+  margin-bottom: 12px;
+}
+
+.text {
+  margin: 0 0 8px;
+  color: #334155;
+}
+
+.textSpacing {
+  margin: 0 0 12px;
+  color: #334155;
+}
+
+.welcome {
+  margin-top: 20px;
+  color: #475569;
+}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 
 import Header from "@/app/components/Header";
+import styles from "./signup.module.scss";
 
 export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
@@ -14,7 +15,6 @@ export default function SignupPage() {
 
   useEffect(() => {
     nameRef.current?.focus();
-    // prefetch home to speed up transition
     void router.prefetch("/");
   }, [router]);
 
@@ -53,7 +53,6 @@ export default function SignupPage() {
       });
 
       if (res.ok) {
-        // on success, redirect to home or onboarding
         router.push("/profile");
       } else {
         const data = await res.json().catch(() => null);
@@ -70,67 +69,31 @@ export default function SignupPage() {
   return (
     <>
       <Header showAuth={true} showHome={true} variant="transparent" />
-      <main
-        style={{
-          minHeight: "calc(100vh - 90px)", // compensates header height
-          display: "grid",
-          placeItems: "center",
-          background: "linear-gradient(180deg,#f6fbff,#ffffff)",
-        }}
-      >
+
+      <main className={styles.main}>
         <div
           role="region"
           aria-labelledby="holismo-signup-title"
-          style={{
-            width: 520,
-            maxWidth: "96vw",
-            padding: 28,
-            borderRadius: 12,
-            boxShadow: "0 10px 30px rgba(16,24,40,0.08)",
-            background: "#fff",
-            border: "1px solid rgba(16,24,40,0.03)",
-          }}
+          className={styles.card}
         >
-          <header
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              marginBottom: 8,
-            }}
-          >
-            <div
-              aria-hidden
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 10,
-                background: "linear-gradient(135deg,#6c8ef5,#8bd0ff)",
-                display: "grid",
-                placeItems: "center",
-                color: "#fff",
-                fontWeight: 700,
-                fontSize: 20,
-              }}
-            >
+          <header className={styles.header}>
+            <div aria-hidden className={styles.logo}>
               H
             </div>
+
             <div>
-              <h1 id="holismo-signup-title" style={{ margin: 0, fontSize: 20 }}>
+              <h1 id="holismo-signup-title" className={styles.title}>
                 Criar conta — Holistik
               </h1>
-              <p style={{ margin: 0, color: "#667085", fontSize: 13 }}>
+              <p className={styles.subtitle}>
                 Comece a gerenciar tarefas, eventos e prioridades.
               </p>
             </div>
           </header>
 
-          <form
-            onSubmit={handleSubmit}
-            style={{ display: "grid", gap: 12, marginTop: 16 }}
-          >
-            <div style={{ display: "grid", gap: 6 }}>
-              <label htmlFor="name" style={{ fontSize: 13, color: "#344054" }}>
+          <form onSubmit={handleSubmit} className={styles.form}>
+            <div className={styles.field}>
+              <label htmlFor="name" className={styles.label}>
                 Nome
               </label>
               <input
@@ -141,18 +104,12 @@ export default function SignupPage() {
                 placeholder="Seu nome completo"
                 required
                 autoComplete="name"
-                style={{
-                  padding: "10px 12px",
-                  borderRadius: 8,
-                  border: "1px solid #e6e9ee",
-                  outline: "none",
-                  fontSize: 14,
-                }}
+                className={styles.input}
               />
             </div>
 
-            <div style={{ display: "grid", gap: 6 }}>
-              <label htmlFor="email" style={{ fontSize: 13, color: "#344054" }}>
+            <div className={styles.field}>
+              <label htmlFor="email" className={styles.label}>
                 Email
               </label>
               <input
@@ -162,21 +119,12 @@ export default function SignupPage() {
                 placeholder="seu@exemplo.com"
                 required
                 autoComplete="email"
-                style={{
-                  padding: "10px 12px",
-                  borderRadius: 8,
-                  border: "1px solid #e6e9ee",
-                  outline: "none",
-                  fontSize: 14,
-                }}
+                className={styles.input}
               />
             </div>
 
-            <div style={{ display: "grid", gap: 6 }}>
-              <label
-                htmlFor="password"
-                style={{ fontSize: 13, color: "#344054" }}
-              >
+            <div className={styles.field}>
+              <label htmlFor="password" className={styles.label}>
                 Senha
               </label>
               <input
@@ -186,21 +134,12 @@ export default function SignupPage() {
                 placeholder="Mínimo 6 caracteres"
                 required
                 autoComplete="new-password"
-                style={{
-                  padding: "10px 12px",
-                  borderRadius: 8,
-                  border: "1px solid #e6e9ee",
-                  outline: "none",
-                  fontSize: 14,
-                }}
+                className={styles.input}
               />
             </div>
 
-            <div style={{ display: "grid", gap: 6 }}>
-              <label
-                htmlFor="confirmPassword"
-                style={{ fontSize: 13, color: "#344054" }}
-              >
+            <div className={styles.field}>
+              <label htmlFor="confirmPassword" className={styles.label}>
                 Confirmar senha
               </label>
               <input
@@ -210,13 +149,7 @@ export default function SignupPage() {
                 placeholder="Repita a senha"
                 required
                 autoComplete="new-password"
-                style={{
-                  padding: "10px 12px",
-                  borderRadius: 8,
-                  border: "1px solid #e6e9ee",
-                  outline: "none",
-                  fontSize: 14,
-                }}
+                className={styles.input}
               />
             </div>
 
@@ -224,55 +157,22 @@ export default function SignupPage() {
               type="submit"
               disabled={isLoading}
               aria-busy={isLoading}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                padding: "10px 12px",
-                borderRadius: 8,
-                border: "none",
-                background: isLoading
-                  ? "linear-gradient(90deg,#aabffb,#cfeeff)"
-                  : "linear-gradient(90deg,#4f8ef7,#6cc1ff)",
-                color: "#fff",
-                fontWeight: 600,
-                cursor: isLoading ? "wait" : "pointer",
-                fontSize: 15,
-              }}
+              className={`${styles.button} ${
+                isLoading ? styles.buttonLoading : ""
+              }`}
             >
               {isLoading ? "Criando..." : "Criar conta"}
             </button>
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                gap: 8,
-                fontSize: 13,
-                color: "#667085",
-              }}
-            >
+            <div className={styles.footer}>
               <span>Já tem conta?</span>
-              <Link
-                href="/login"
-                style={{ color: "#2563eb", textDecoration: "none" }}
-              >
+              <Link href="/login" className={styles.link}>
                 Entrar
               </Link>
             </div>
 
             {error && (
-              <div
-                role="alert"
-                style={{
-                  color: "#b42318",
-                  background: "rgba(196, 45, 45, 0.06)",
-                  padding: 10,
-                  borderRadius: 8,
-                  fontSize: 13,
-                }}
-              >
+              <div role="alert" className={styles.error}>
                 {error}
               </div>
             )}

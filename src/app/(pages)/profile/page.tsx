@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/lib/auth";
+import styles from "./ProfilePage.module.scss";
 
 export default async function ProfilePage() {
   const sessao = await auth.api.getSession({ headers: await headers() });
@@ -13,26 +14,19 @@ export default async function ProfilePage() {
   const { name, email } = sessao.user;
 
   return (
-    <main style={{ minHeight: "100vh", padding: "56px 20px 20px" }}>
-      <div
-        style={{
-          maxWidth: 680,
-          margin: "0 auto",
-          background: "#fff",
-          borderRadius: 16,
-          boxShadow: "0 10px 30px rgba(15,23,42,0.08)",
-          padding: 24,
-        }}
-      >
-        <h1 style={{ marginBottom: 12 }}>Perfil do usuário</h1>
-        <p style={{ margin: "0 0 8px", color: "#334155" }}>
+    <main className={styles.main}>
+      <div className={styles.card}>
+        <h1 className={styles.title}>Perfil do usuário</h1>
+
+        <p className={styles.text}>
           <strong>Nome:</strong> {name ?? "Sem nome cadastrado"}
         </p>
-        <p style={{ margin: "0 0 12px", color: "#334155" }}>
+
+        <p className={styles.textSpacing}>
           <strong>Email:</strong> {email}
         </p>
 
-        <p style={{ marginTop: 20, color: "#475569" }}>
+        <p className={styles.welcome}>
           Bem vindo, {name ?? "usuário"}! Login confirmado com sessão ativa.
         </p>
       </div>
