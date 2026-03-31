@@ -11,7 +11,7 @@ export default function ApiDocsPage() {
         sources: [
           {
             url: "/openapi.json",
-            title: "Priorize API",
+            title: "Holistik API",
           },
           {
             url: "/api/auth-schema", // nossa rota intermediária
