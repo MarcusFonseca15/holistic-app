@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 
-import Header from "@/app/components/Header";
+import Header from "@/app/components/Header/Header";
 
 import styles from "./signup.module.scss";
 
