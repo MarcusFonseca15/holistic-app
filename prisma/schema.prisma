@@ -4,6 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  
 }
 
 model User {
@@ -103,13 +104,16 @@ model Evento {
   usuarioId String
   titulo    String
   descricao String?
-  inicio    DateTime?
-  fim       DateTime?
+  dataInicio    DateTime?
+  dataFim       DateTime?
+  duracaoEstimadaEmMin Int?
   eRotina   Boolean   @default(false)
   local     String?
   criadoEm  DateTime  @default(now())
   usuario   User      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   tags      ItemTag[]
+  frequencia Frequencia? @default(NENHUMA)
+  regraRecorrencia Json?
 }
 
 model Tag {
