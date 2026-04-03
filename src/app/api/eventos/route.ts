@@ -3,13 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
 
-import { CriarTarefaSchema } from "./eventos.dto";
-import { cadastrarTarefa, listarTarefas } from "./eventos.service";
+import { CriarEventoSchema } from "./eventos.dto";
+import { cadastrarEvento, listarEventos } from "./eventos.service";
 /**
- * Listar todas as tarefas
- * @description Retorna todas as tarefas do usuário autenticado.
- * @response TarefaSchema[]
- * @tag Tarefas
+ * Listar todos os Eventos
+ * @description Retorna todos os Eventos do usuário autenticado.
+ * @response EventoSchema[]
+ * @tag Eventos
  * @openapi
  */
 export async function GET() {
@@ -21,16 +21,16 @@ export async function GET() {
     );
   }
 
-  const tarefas = await listarTarefas(sessao.user.id);
-  return NextResponse.json(tarefas);
+  const Eventos = await listarEventos(sessao.user.id);
+  return NextResponse.json(Eventos);
 }
 
 /**
- * Criar nova tarefa
- * @description Cria uma nova tarefa para o usuário.
- * @body CriarTarefaSchema
- * @response 201:TarefaSchema
- * @tag Tarefas
+ * Criar novo Evento
+ * @description Cria um novo Evento para o usuário.
+ * @body CriarEventoSchema
+ * @response 201:EventoSchema
+ * @tag Eventos
  * @openapi
  */
 
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
 
-  const parsed = CriarTarefaSchema.safeParse(body);
+  const parsed = CriarEventoSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.flatten() },
@@ -54,8 +54,8 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const novaTarefa = await cadastrarTarefa(parsed.data, sessao.user.id);
-    return NextResponse.json(novaTarefa, { status: 201 });
+    const novaEvento = await cadastrarEvento(parsed.data, sessao.user.id);
+    return NextResponse.json(novaEvento, { status: 201 });
   } catch (error) {
     const mensagem = error instanceof Error ? error.message : "Erro interno";
     return NextResponse.json({ error: mensagem }, { status: 422 });
