@@ -1,13 +1,33 @@
 import { prisma } from "@/lib/prisma";
 
-import { AtualizarTarefaDTO, CriarTarefaDTO } from "./tarefas.dto";
+import {
+  AtualizarSubtarefaDTO,
+  AtualizarTarefaDTO,
+  CriarSubtarefaDTO,
+  CriarTarefaDTO,
+  SincronizarSubtarefaDTO,
+} from "./tarefas.dto";
 
-export async function buscarTodasTarefas(usuarioId: string) {
-  return prisma.tarefa.findMany({ where: { usuarioId } });
+export async function buscarTodasTarefas(usuarioId: string, termo?: string) {
+  return prisma.tarefa.findMany({
+    where: {
+      usuarioId,
+      ...(termo && {
+        OR: [
+          { titulo: { contains: termo, mode: "insensitive" } },
+          { descricao: { contains: termo, mode: "insensitive" } },
+        ],
+      }),
+    },
+    include: { subtarefas: { orderBy: { ordem: "asc" } } },
+  });
 }
 
 export async function buscarTarefaPorId(id: string, usuarioId: string) {
-  return prisma.tarefa.findUnique({ where: { id, usuarioId } });
+  return prisma.tarefa.findUnique({
+    where: { id, usuarioId },
+    include: { subtarefas: { orderBy: { ordem: "asc" } } },
+  });
 }
 
 export async function criarTarefa(dados: CriarTarefaDTO, usuarioId: string) {
@@ -25,18 +45,29 @@ export async function criarTarefa(dados: CriarTarefaDTO, usuarioId: string) {
       usuarioId: usuarioId,
       status: "PENDENTE",
       estaConcluida: false,
+
+      subtarefas: dados.subtarefas?.length
+        ? {
+            create: dados.subtarefas.map((s, index) => ({
+              titulo: s.titulo,
+              ordem: s.ordem ?? index,
+            })),
+          }
+        : undefined,
     },
+    include: { subtarefas: { orderBy: { ordem: "asc" } } },
   });
 }
 
 export async function atualizarTarefa(
   id: string,
   usuarioId: string,
-  dados: AtualizarTarefaDTO,
+  dados: Omit<AtualizarTarefaDTO, "subtarefas">,
 ) {
   return prisma.tarefa.update({
     where: { id, usuarioId },
     data: dados,
+    include: { subtarefas: { orderBy: { ordem: "asc" } } },
   });
 }
 
@@ -44,4 +75,63 @@ export async function deletarTarefaPorId(id: string, usuarioId: string) {
   return prisma.tarefa.delete({
     where: { id, usuarioId },
   });
+}
+
+// --- Sincronização de subtarefas no PUT da tarefa ---
+//Estratégia: deletar as que sumiram da lista, atualizar as que têm id, criar as novas
+export async function sincronizarSubtarefas(
+  tarefaId: string,
+  subtarefas: SincronizarSubtarefaDTO[],
+) {
+  const idsRecebidos = subtarefas
+    .filter((s) => s.id)
+    .map((s) => s.id as string);
+
+  // remove subtarefas que não vieram na lista (são deletadas no frontend)
+  await prisma.subtarefa.deleteMany({
+    where: { tarefaId, id: { notIn: idsRecebidos } },
+  });
+
+  // atualiza as existentes e cria as novas em paralelo
+  await Promise.all(
+    subtarefas.map((s, index) => {
+      if (s.id) {
+        return prisma.subtarefa.update({
+          where: { id: s.id },
+          data: { titulo: s.titulo, ordem: s.ordem ?? index },
+        });
+      }
+      return prisma.subtarefa.create({
+        data: { tarefaId, titulo: s.titulo, ordem: s.ordem ?? index },
+      });
+    }),
+  );
+}
+
+// --- Subtarefas individuais ---
+
+export async function criarSubtarefaIndividual(
+  tarefaId: string,
+  dados: CriarSubtarefaDTO,
+) {
+  // calcula a próxima ordem disponível
+  const count = await prisma.subtarefa.count({ where: { tarefaId } });
+  return prisma.subtarefa.create({
+    data: { tarefaId, titulo: dados.titulo, ordem: dados.ordem ?? count },
+  });
+}
+
+export async function atualizarSubtarefa(
+  id: string,
+  dados: AtualizarSubtarefaDTO,
+) {
+  return prisma.subtarefa.update({ where: { id }, data: dados });
+}
+
+export async function deletarSubtarefa(id: string) {
+  return prisma.subtarefa.delete({ where: { id } });
+}
+
+export async function buscarSubtarefaPorId(id: string) {
+  return prisma.subtarefa.findUnique({ where: { id } });
 }

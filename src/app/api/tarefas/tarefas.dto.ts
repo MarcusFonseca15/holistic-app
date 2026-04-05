@@ -1,5 +1,28 @@
 import { z } from "zod";
 
+//SUBTAREFAS
+
+export const SubtarefaSchema = z.object({
+  id: z.string().cuid(),
+  titulo: z.string().min(1),
+  estaConcluida: z.boolean(),
+  ordem: z.number().int(),
+});
+
+export const CriarSubtarefaSchema = z.object({
+  titulo: z.string().min(1, "O título da subtarefa é obrigatório"),
+  ordem: z.number().int().optional(),
+});
+
+// Usada no PUT de tarefa para sincronizar lista (itens com id = existentes, sem id = novos)
+export const SincronizarSubtarefaSchema = z.object({
+  id: z.string().cuid().optional(), // ausente = nova subtarefa
+  titulo: z.string().min(1),
+  ordem: z.number().int().optional(),
+});
+
+//TAREFAS
+
 export const TarefaSchema = z.object({
   id: z.string().cuid(),
   titulo: z.string().min(1),
@@ -17,6 +40,7 @@ export const TarefaSchema = z.object({
   estaConcluida: z.boolean(),
   criadaEm: z.coerce.date(),
   concluidaEm: z.coerce.date().nullable(),
+  subtarefas: z.array(SubtarefaSchema).optional(),
 });
 
 export const CriarTarefaSchema = z.object({
@@ -31,15 +55,31 @@ export const CriarTarefaSchema = z.object({
   frequencia: z
     .enum(["NENHUMA", "DIARIA", "SEMANAL", "MENSAL", "ANUAL"])
     .optional(),
+  subtarefas: z.array(CriarSubtarefaSchema).optional(),
 });
 
-export const AtualizarTarefaSchema = CriarTarefaSchema.partial();
+export const AtualizarTarefaSchema = CriarTarefaSchema.partial().extend({
+  subtarefas: z.array(SincronizarSubtarefaSchema).optional(),
+});
 
 export const DeletarTarefaSchema = z.object({
   id: z.string().cuid("ID da tarefa inválido"),
+});
+
+//Patch individual de subtarefa
+export const AtualizarSubtarefaSchema = z.object({
+  titulo: z.string().min(1).optional(),
+  estaConcluida: z.boolean().optional(),
+  ordem: z.number().int().optional(),
 });
 
 export type Tarefa = z.infer<typeof TarefaSchema>;
 export type CriarTarefaDTO = z.infer<typeof CriarTarefaSchema>;
 export type AtualizarTarefaDTO = z.infer<typeof AtualizarTarefaSchema>;
 export type DeletarTarefaDTO = z.infer<typeof DeletarTarefaSchema>;
+export type SubtarefaDTO = z.infer<typeof SubtarefaSchema>;
+export type CriarSubtarefaDTO = z.infer<typeof CriarSubtarefaSchema>;
+export type AtualizarSubtarefaDTO = z.infer<typeof AtualizarSubtarefaSchema>;
+export type SincronizarSubtarefaDTO = z.infer<
+  typeof SincronizarSubtarefaSchema
+>;

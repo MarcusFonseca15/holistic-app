@@ -35,6 +35,38 @@ export async function DELETE(
     return NextResponse.json({ error: mensagem }, { status: 422 });
   }
 }
+/**
+ * Buscar tarefa por ID
+ * @description Retorna uma tarefa específica com suas subtarefas.
+ * @response TarefaSchema
+ * @tag Tarefas
+ * @openapi
+ */
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const sessao = await auth.api.getSession({ headers: await headers() });
+  if (!sessao) {
+    return NextResponse.json(
+      { error: "Usuário não autorizado" },
+      { status: 401 },
+    );
+  }
+
+  const { id } = await params;
+  const { buscarTarefaPorId } = await import("../tarefas.repository");
+  const tarefa = await buscarTarefaPorId(id, sessao.user.id);
+
+  if (!tarefa) {
+    return NextResponse.json(
+      { error: "Tarefa não encontrada" },
+      { status: 404 },
+    );
+  }
+
+  return NextResponse.json(tarefa);
+}
 
 /**
  * Atualizar uma tarefa por ID
