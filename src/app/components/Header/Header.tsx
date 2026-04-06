@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+
 import styles from "./header.module.scss";
 
 type HeaderProps = {
@@ -29,7 +30,7 @@ export default function Header({
         </div>
 
         <div>
-          <span className={styles.brandTitle}>Holistik</span>
+          <span className={styles.brandTitle}>Holistic</span>
           <div className={styles.subtitle}>
             Gerencie tarefas, eventos e prioridades
           </div>
@@ -49,10 +50,7 @@ export default function Header({
               Entrar
             </a>
 
-            <a
-              href="/signup"
-              className={`${styles.link} ${styles.primary}`}
-            >
+            <a href="/signup" className={`${styles.link} ${styles.primary}`}>
               Criar Conta
             </a>
           </>

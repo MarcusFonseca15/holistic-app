@@ -72,7 +72,7 @@ export default function LoginPage() {
 
             <div>
               <h1 id="holismo-login-title" className={styles.title}>
-                Entrar — Holistik
+                Entrar — Holistic
               </h1>
               <p className={styles.subtitle}>
                 Gerencie tarefas, eventos e prioridades.

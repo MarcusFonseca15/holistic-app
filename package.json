@@ -1,14 +1,14 @@
 {
-  "name": "holistik-app",
+  "name": "holistic-app",
   "version": "1.0.0",
-  "description": "O Holistik é uma plataforma única para organização pessoal, integrando calendário, lista de tarefas inteligente com subtarefas e progresso, e um sistema de rotinas para automação de hábitos. O sistema funciona via navegador e conta com suporte para dispositivos móveis.",
-  "homepage": "https://github.com/MarcusFonseca15/holistik-app#readme",
+  "description": "O Holistic é uma plataforma única para organização pessoal, integrando calendário, lista de tarefas inteligente com subtarefas e progresso, e um sistema de rotinas para automação de hábitos. O sistema funciona via navegador e conta com suporte para dispositivos móveis.",
+  "homepage": "https://github.com/MarcusFonseca15/holistic-app#readme",
   "bugs": {
-    "url": "https://github.com/MarcusFonseca15/holistik-app/issues"
+    "url": "https://github.com/MarcusFonseca15/holistic-app/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MarcusFonseca15/holistik-app.git"
+    "url": "git+https://github.com/MarcusFonseca15/holistic-app.git"
   },
   "license": "ISC",
   "author": "",

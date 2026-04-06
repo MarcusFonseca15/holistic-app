@@ -35,7 +35,7 @@ export default function LandingPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ maxWidth: 680 }}>
             <h1 style={{ margin: 0, fontSize: 36, lineHeight: 1.05 }}>
-              Holistik — Priorize suas tarefas e eventos
+              Holistic — Priorize suas tarefas e eventos
             </h1>
             <p style={{ marginTop: 10, color: "#485569", fontSize: 15 }}>
               Visualize um resumo do seu dia, acompanhe progresso e melhore sua
@@ -446,7 +446,7 @@ export default function LandingPage() {
           color: "#6b7280",
         }}
       >
-        <div>© {new Date().getFullYear()} Holistik — Priorize suas ações</div>
+        <div>© {new Date().getFullYear()} Holistic — Priorize suas ações</div>
         <div style={{ display: "flex", gap: 12 }}>
           <a href="/terms" style={{ color: "#6b7280", textDecoration: "none" }}>
             Termos

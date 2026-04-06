@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="https://via.placeholder.com/800x250?text=HOLISTIK+PLATFORM" alt="holistik Banner" width="100%">
+  <img src="https://via.placeholder.com/800x250?text=HOLISTIC+PLATFORM" alt="holistic Banner" width="100%">
 
-# Holistik
+# Holistic
 
 > Por Ísis Karoline, Marcus Fonsêca e Pedro Mendes
 
@@ -18,7 +18,7 @@
 
 ## Sobre o Projeto
 
-O **Holistik** é uma plataforma única para organização pessoal, integrando calendário, lista de tarefas inteligente com subtarefas e progresso, e um sistema de rotinas para automação de hábitos. O sistema funciona via navegador e conta com suporte para dispositivos móveis.
+O **Holistic** é uma plataforma única para organização pessoal, integrando calendário, lista de tarefas inteligente com subtarefas e progresso, e um sistema de rotinas para automação de hábitos. O sistema funciona via navegador e conta com suporte para dispositivos móveis.
 
 ---
 

@@ -84,7 +84,7 @@ export default function SignupPage() {
 
             <div>
               <h1 id="holismo-signup-title" className={styles.title}>
-                Criar conta — Holistik
+                Criar conta — Holistic
               </h1>
               <p className={styles.subtitle}>
                 Comece a gerenciar tarefas, eventos e prioridades.
