@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://via.placeholder.com/800x250?text=HOLISTIC+PLATFORM" alt="holistic Banner" width="100%">
+  <img src="src/app/assets/header.png" alt="holistic Banner" width="100%">
 
 # Holistic
 

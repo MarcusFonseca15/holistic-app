@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import React from "react";
 
+import logo_branca from "../../assets/icon_logo_branco.png";
 import styles from "./header.module.scss";
 
 type HeaderProps = {
@@ -26,7 +28,13 @@ export default function Header({
     >
       <div className={styles.left}>
         <div aria-hidden className={styles.logo}>
-          H
+          <Image
+            src={logo_branca}
+            alt="H"
+            className={styles.logoImage}
+            width={40}
+            height={40}
+          />
         </div>
 
         <div>
