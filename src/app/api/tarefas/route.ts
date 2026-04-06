@@ -7,12 +7,13 @@ import { CriarTarefaSchema } from "./tarefas.dto";
 import { cadastrarTarefa, listarTarefas } from "./tarefas.service";
 /**
  * Listar todas as tarefas
- * @description Retorna todas as tarefas do usuário autenticado.
+ * @description Retorna todas as tarefas do usuário. Use ?q= para filtrar por termo no título ou descrição.
+ * @queryParam q string - Termo para busca no título e descrição
  * @response TarefaSchema[]
  * @tag Tarefas
  * @openapi
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
   const sessao = await auth.api.getSession({ headers: await headers() });
   if (!sessao) {
     return NextResponse.json(
@@ -21,7 +22,8 @@ export async function GET() {
     );
   }
 
-  const tarefas = await listarTarefas(sessao.user.id);
+  const termo = req.nextUrl.searchParams.get("q") ?? undefined;
+  const tarefas = await listarTarefas(sessao.user.id, termo);
   return NextResponse.json(tarefas);
 }
 
