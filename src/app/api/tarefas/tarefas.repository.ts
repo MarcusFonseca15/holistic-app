@@ -135,3 +135,17 @@ export async function deletarSubtarefa(id: string) {
 export async function buscarSubtarefaPorId(id: string) {
   return prisma.subtarefa.findUnique({ where: { id } });
 }
+
+///////////////
+
+export async function buscarTarefasPendentesAtrasadas(usuarioId: string) {
+  return prisma.tarefa.findMany({
+    where: {
+      usuarioId,
+      estaConcluida: false,
+      fimPrevisto: { lt: new Date() },
+    },
+    orderBy: [{ prioridade: "desc" }, { fimPrevisto: "asc" }],
+    include: { subtarefas: true },
+  });
+}
