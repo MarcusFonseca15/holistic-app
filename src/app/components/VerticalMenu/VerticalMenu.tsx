@@ -93,7 +93,7 @@ export default function VerticalMenu({ active: activeProp = null, onNavigate, co
             <LogoHolistik />
           </div>
           <div className={styles.logoText}>
-            <span className={styles.appName}>Holistik</span>
+            <span className={styles.appName}>Holistic</span>
             <span className={styles.tagline}>Organize tarefas e eventos</span>
           </div>
         </div>
