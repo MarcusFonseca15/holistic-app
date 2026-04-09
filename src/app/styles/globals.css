@@ -6,3 +6,16 @@ aqui vamos definir regras, propriedades e estilos pra todo o projeto
 - variáveis
 - comportamentos do body
 */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+

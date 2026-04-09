@@ -16,7 +16,7 @@ export default async function AgendaPage() {
     <div style={{ display: 'flex' }}>
       <VerticalMenu />
       <div style={{ flex: 1 }}>
-        <LogoutButton />
+        
       </div>
     </div>
   );

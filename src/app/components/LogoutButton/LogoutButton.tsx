@@ -1,7 +1,9 @@
 'use client';
+
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { authClient } from '@/lib/auth-client';
+import styles from './LogoutButton.module.scss'; // Corrigido o typo 'sytles' para 'styles'
 
 export default function LogoutButton() {
   const router = useRouter();
@@ -13,31 +15,45 @@ export default function LogoutButton() {
       await authClient.signOut({
         fetchOptions: {
           onSuccess: () => {
-            // redireciona após o signOut ter sido processado pelo servidor
             router.push('/login');
           },
           onError: (ctx) => {
-            // opcional: lidar com erro informado pela lib
             console.error('SignOut error:', ctx?.error);
+            setLoading(false);
           },
         },
       });
-
-      // Alguns apps precisam forçar uma atualização do estado de sessão
-      // Se você usa authClient.useSession() em outros componentes, chame refetch:
-      // const { refetch } = authClient.useSession(); refetch();
-      // ou forçar refresh do servidor: router.refresh();
     } catch (err) {
       console.error('Logout failed', err);
-      // opcional: mostrar toast/erro ao usuário
-    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <button onClick={handleLogout} disabled={loading}>
-      {loading ? 'Saindo...' : 'Sair'}
+    <button 
+      className={styles.button} 
+      onClick={handleLogout} 
+      disabled={loading}
+      aria-label="Sair da conta"
+    >
+      <div className={styles.icon}>
+        {loading ? (
+          /* Ícone de carregamento simples */
+          <svg className={styles.spinner} viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83" strokeWidth="2" strokeLinecap="round"/>
+          </svg>
+        ) : (
+          /* Ícone de Logout padrão */
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M9 21H5C3.89543 21 3 20.1046 3 19V5C3 3.89543 3.89543 3 5 3H9" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M16 17L21 12L16 7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M21 12H9" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        )}
+      </div>
+      <span className={styles.label}>
+        {loading ? 'Saindo...' : 'Sair'}
+      </span>
     </button>
   );
 }

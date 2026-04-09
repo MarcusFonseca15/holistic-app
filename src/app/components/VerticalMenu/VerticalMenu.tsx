@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styles from './VerticalMenu.module.scss';
+import LogoutButton from '@/app/components/LogoutButton/LogoutButton';
 
 type MenuItemKey = 'calendar' | 'routine' | 'agenda';
 
@@ -41,6 +42,36 @@ function IconAgenda() {
   );
 }
 
+function LogoHolistik() {
+  const brandColor = "#5843FF";
+
+  return (
+    <svg width="44" height="44" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Elipses de fundo (Órbitas) */}
+      <ellipse cx="50" cy="50" rx="18" ry="42" stroke="white" strokeWidth="3" />
+      <ellipse cx="50" cy="50" rx="30" ry="42" stroke="white" strokeWidth="3" />
+
+      {/* Círculo Central */}
+      <circle 
+        cx="50" 
+        cy="50" 
+        r="21" 
+        fill="white" 
+        stroke={brandColor} 
+        strokeWidth="3.5" 
+      />
+
+      {/* Brilho (Sparkle) - Movido para cima (Y de 18 para 15) e aumentado */}
+      <path 
+        d="M78 8C78 18 84 24 94 24C84 24 78 30 78 40C78 30 72 24 62 24C72 24 78 18 78 8Z" 
+        fill="white" 
+        stroke={brandColor} 
+        strokeWidth="2.5"
+      />
+    </svg>
+  );
+}
+
 export default function VerticalMenu({ active: activeProp = null, onNavigate, compact = false, className = '' }: VerticalMenuProps) {
   const pathname = usePathname();
 
@@ -59,7 +90,7 @@ export default function VerticalMenu({ active: activeProp = null, onNavigate, co
       <div className={styles.top}>
         <div className={styles.logoRow}>
           <div className={styles.logoMark} aria-hidden>
-            H
+            <LogoHolistik />
           </div>
           <div className={styles.logoText}>
             <span className={styles.appName}>Holistik</span>
@@ -95,9 +126,9 @@ export default function VerticalMenu({ active: activeProp = null, onNavigate, co
         </nav>
       </div>
 
-      {/* optional bottom area (keeps bottom aligned if you want actions like logout) */}
+      
       <div className={styles.bottom}>
-        {/* placeholder — você pode adicionar itens fixos aqui */}
+          <LogoutButton />
       </div>
     </aside>
   );

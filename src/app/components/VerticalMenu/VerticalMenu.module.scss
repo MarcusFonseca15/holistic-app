@@ -1,139 +1,107 @@
 /* VerticalMenu.module.scss */
 
-$bg: #ffffff;
-$border: rgba(15,23,36,0.04);
-$text: #334155;
-$text-muted: #64748b;
-$accent: #2563eb;
-$accent-light: linear-gradient(90deg,#eef6ff,#e6f2ff);
-$mark-bg: linear-gradient(135deg,#66a0ff,#9be2ff);
+$primary-bg: #5843ff;
+$text-white: #ffffff;
+$accent-cyan: #61e8e1;
+$muted-purple: #8c8cff;
 
 .container {
-  height: 100vh; /* full viewport height */
-  width: 160px;
-  min-width: 160px;
-  padding: 12px;
+  height: 100vh;
+  width: 250px; // Aumentado de 220px para 250px
+  padding: 32px 20px; // Aumentado o padding interno
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  background-color: $primary-bg;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
   box-sizing: border-box;
-  background: $bg;
-  border-right: 1px solid $border;
-  overflow-y: auto; /* permite rolagem se necessário */
 }
 
-/* top area groups logo + menu; bottom area stays at end */
-.top {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* bottom spacer area for actions aligned to bottom if desired */
-.bottom {
-  margin-top: auto; /* push to bottom */
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* compact variant */
-.compact {
-  width: 120px;
-  min-width: 120px;
-
-  .label {
-    display: none;
-  }
-}
-
-/* logo */
 .logoRow {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.logoMark {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: $mark-bg;
-  color: white;
-  font-weight: 800;
-  font-size: 18px;
+  gap: 14px; // Leve aumento no espaço
+  margin-bottom: 50px; // Mais respiro após o logo
 }
 
 .logoText {
-  display: flex;
-  flex-direction: column;
-
   .appName {
-    font-weight: 700;
-    font-size: 14px;
-    color: $text;
+    font-weight: 800;
+    font-size: 22px; // Aumentado de 18px para 22px
+    color: $text-white;
+    display: block;
+    letter-spacing: -0.5px;
   }
-
   .tagline {
-    font-size: 11px;
-    color: $text-muted;
+    font-size: 13px; // Já havíamos aumentado, vamos manter
+    color: #61e8e1; // Mudamos para o Ciano para dar um "brilho" e contraste imediato
+    font-weight: 500; // Peso médio para não sumir no fundo roxo
+    opacity: 0.9; // Quase opacidade total
+    letter-spacing: 0.2px; // Melhora a legibilidade em fontes menores
   }
 }
 
 .menu {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 6px;
+  gap: 14px; // Mais espaço entre os itens do menu
 }
 
-/* item */
 .item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 10px;
+  gap: 18px; // Mais espaço entre ícone e texto
+  padding: 16px 20px; // Itens mais altos e largos
+  border-radius: 14px;
   text-decoration: none;
-  color: $text;
-  background: transparent;
-  border: 1px solid transparent;
-  font-size: 14px;
-  box-sizing: border-box;
-  transition: background 120ms ease, border 120ms ease, color 120ms ease;
-
-  &:hover {
-    background: rgba(79,142,247,0.06);
-    color: $text;
-    cursor: pointer;
-  }
+  color: $text-white;
+  transition: all 0.2s ease-in-out;
 
   .icon {
-    width: 20px;
-    height: 20px;
-    color: $text-muted;
-    display: grid;
-    place-items: center;
+    width: 28px;  // Aumentado de 26px para 28px
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: $muted-purple;
 
     svg {
-      display: block;
+      width: 100%;
+      height: 100%;
     }
   }
 
   .label {
-    white-space: nowrap;
+    font-size: 17px; // Letras visivelmente maiores (era 15px)
+    font-weight: 500;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateX(4px); // Pequeno efeito visual ao passar o mouse
+
+    .icon {
+      color: $text-white;
+    }
   }
 }
 
-/* active state */
 .active {
-  background: $accent-light;
-  border: 1px solid rgba(79,142,247,0.12);
-  color: $text;
+  background: rgba(255, 255, 255, 0.2);
 
   .icon {
-    color: $accent;
+    color: $accent-cyan;
   }
+
+  .label {
+    font-weight: 700;
+  }
+}
+
+/* No seu VerticalMenu.module.scss */
+.bottom {
+  margin-top: auto; 
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1); // Linha divisória fina
+  display: flex;
+  flex-direction: column;
 }
