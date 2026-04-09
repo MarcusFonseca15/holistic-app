@@ -42,7 +42,7 @@ export default function LoginPage() {
       });
 
       if (res.ok) {
-        router.push("/profile");
+        router.push("/agenda");
       } else {
         const data = await res.json().catch(() => null);
         setError(data?.error ?? "Falha ao entrar. Verifique suas credenciais.");
