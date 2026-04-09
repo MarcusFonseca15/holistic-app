@@ -1,0 +1,110 @@
+/* VerticalMenu.module.scss */
+
+$primary-bg: #5843ff;
+$text-white: #ffffff;
+$accent-cyan: #61e8e1;
+$muted-purple: #8c8cff;
+
+.container {
+  height: 100vh;
+  width: 250px; 
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  background-color: $primary-bg;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  box-sizing: border-box;
+}
+
+.logoRow {
+  display: flex;
+  align-items: center;
+  gap: 14px; 
+  margin-bottom: 50px;
+}
+
+.logoText {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  .appName {
+    font-weight: 700;
+    font-size: 24px; 
+    color: #ffffff;
+    line-height: 1; 
+  }
+
+  .tagline {
+    font-size: 13px;
+    font-weight: 400; 
+    color: rgba(255, 255, 255, 0.85); 
+    margin-top: 4px;
+    letter-spacing: 0.2px; 
+  }
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 14px; 
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 18px; 
+  padding: 16px 20px; 
+  border-radius: 14px;
+  text-decoration: none;
+  color: $text-white;
+  transition: all 0.2s ease-in-out;
+
+  .icon {
+    width: 28px;  
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: $muted-purple;
+
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .label {
+    font-size: 17px; 
+    font-weight: 500;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateX(4px); 
+
+    .icon {
+      color: $text-white;
+    }
+  }
+}
+
+.active {
+  background: rgba(255, 255, 255, 0.2);
+
+  .icon {
+    color: $accent-cyan;
+  }
+
+  .label {
+    font-weight: 700;
+  }
+}
+
+.bottom {
+  margin-top: auto; 
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1); 
+  display: flex;
+  flex-direction: column;
+}

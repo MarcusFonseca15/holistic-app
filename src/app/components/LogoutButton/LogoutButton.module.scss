@@ -1,0 +1,63 @@
+/* LogoutButton.module.scss */
+
+$text-white: #ffffff;
+$muted-purple: #8c8cff;
+$danger-red: #ff5c5c; // Vermelho suave para o hover de logout
+
+.button {
+  display: flex;
+  align-items: center;
+  gap: 18px; // Mesma distância dos outros itens do menu (conforme ajustamos)
+  padding: 16px 20px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 14px;
+  color: $text-white;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+  font-family: inherit; // Garante que herde a fonte do projeto
+
+  .icon {
+    width: 28px;  // Tamanho 28px igual aos outros ícones do menu
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: $muted-purple;
+    transition: color 0.2s ease;
+
+    svg {
+      width: 100%;
+      height: 100%;
+      stroke-width: 2px; // Um pouco mais de peso para o ícone
+    }
+  }
+
+  .label {
+    font-size: 17px; // Tamanho 17px igual às outras letras
+    font-weight: 500;
+  }
+
+  &:hover {
+    background: rgba(255, 92, 92, 0.15); // Fundo vermelho bem sutil
+    color: $danger-red;
+    transform: translateX(4px); // Feedback de movimento igual ao menu
+
+    .icon {
+      color: $danger-red;
+    }
+  }
+
+  &:active {
+    transform: scale(0.98); // Efeito de clique
+  }
+}
+
+.spinner {
+  animation: rotate 2s linear infinite;
+}
+
+@keyframes rotate {
+  100% { transform: rotate(360deg); }
+}
