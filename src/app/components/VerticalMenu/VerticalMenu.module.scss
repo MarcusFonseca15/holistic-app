@@ -7,8 +7,8 @@ $muted-purple: #8c8cff;
 
 .container {
   height: 100vh;
-  width: 250px; // Aumentado de 220px para 250px
-  padding: 32px 20px; // Aumentado o padding interno
+  width: 250px; 
+  padding: 32px 20px;
   display: flex;
   flex-direction: column;
   background-color: $primary-bg;
@@ -19,45 +19,49 @@ $muted-purple: #8c8cff;
 .logoRow {
   display: flex;
   align-items: center;
-  gap: 14px; // Leve aumento no espaço
-  margin-bottom: 50px; // Mais respiro após o logo
+  gap: 14px; 
+  margin-bottom: 50px;
 }
 
 .logoText {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
   .appName {
-    font-weight: 800;
-    font-size: 22px; // Aumentado de 18px para 22px
-    color: $text-white;
-    display: block;
-    letter-spacing: -0.5px;
+    font-weight: 700;
+    font-size: 24px; 
+    color: #ffffff;
+    line-height: 1; 
   }
+
   .tagline {
-    font-size: 13px; // Já havíamos aumentado, vamos manter
-    color: #61e8e1; // Mudamos para o Ciano para dar um "brilho" e contraste imediato
-    font-weight: 500; // Peso médio para não sumir no fundo roxo
-    opacity: 0.9; // Quase opacidade total
-    letter-spacing: 0.2px; // Melhora a legibilidade em fontes menores
+    font-size: 13px;
+    font-weight: 400; 
+    color: rgba(255, 255, 255, 0.85); 
+    margin-top: 4px;
+    letter-spacing: 0.2px; 
   }
 }
 
 .menu {
   display: flex;
   flex-direction: column;
-  gap: 14px; // Mais espaço entre os itens do menu
+  gap: 14px; 
 }
 
 .item {
   display: flex;
   align-items: center;
-  gap: 18px; // Mais espaço entre ícone e texto
-  padding: 16px 20px; // Itens mais altos e largos
+  gap: 18px; 
+  padding: 16px 20px; 
   border-radius: 14px;
   text-decoration: none;
   color: $text-white;
   transition: all 0.2s ease-in-out;
 
   .icon {
-    width: 28px;  // Aumentado de 26px para 28px
+    width: 28px;  
     height: 28px;
     display: flex;
     align-items: center;
@@ -71,13 +75,13 @@ $muted-purple: #8c8cff;
   }
 
   .label {
-    font-size: 17px; // Letras visivelmente maiores (era 15px)
+    font-size: 17px; 
     font-weight: 500;
   }
 
   &:hover {
     background: rgba(255, 255, 255, 0.1);
-    transform: translateX(4px); // Pequeno efeito visual ao passar o mouse
+    transform: translateX(4px); 
 
     .icon {
       color: $text-white;
@@ -97,11 +101,10 @@ $muted-purple: #8c8cff;
   }
 }
 
-/* No seu VerticalMenu.module.scss */
 .bottom {
   margin-top: auto; 
   padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1); // Linha divisória fina
+  border-top: 1px solid rgba(255, 255, 255, 0.1); 
   display: flex;
   flex-direction: column;
 }
