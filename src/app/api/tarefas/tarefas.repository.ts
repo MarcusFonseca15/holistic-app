@@ -20,6 +20,33 @@ export async function buscarTodasTarefas(usuarioId: string, termo?: string) {
       }),
     },
     include: { subtarefas: { orderBy: { ordem: "asc" } } },
+    orderBy: [{ prioridade: "asc" }, { fimPrevisto: "asc" }],
+  });
+}
+
+export async function buscarTarefasFlutuantes(usuarioId: string) {
+  return prisma.tarefa.findMany({
+    where: {
+      usuarioId,
+      estaConcluida: false,
+      OR: [{ prioridade: "NORMAL" }, { prioridade: null }],
+    },
+    include: { subtarefas: { orderBy: { ordem: "asc" } } },
+    orderBy: { criadaEm: "asc" },
+  });
+}
+//Tarefas pendentes além do deadline
+//ordenada em ALTA > MEDIA > BAIXA, da mais antiga > recente
+export async function buscarTarefasAtrasadas(usuarioId: string) {
+  return prisma.tarefa.findMany({
+    where: {
+      usuarioId,
+      estaConcluida: false,
+      fimPrevisto: { lt: new Date() },
+      prioridade: { in: ["BAIXA", "MEDIA", "ALTA"] },
+    },
+    include: { subtarefas: { orderBy: { ordem: "asc" } } },
+    orderBy: [{ prioridade: "desc" }, { fimPrevisto: "asc" }],
   });
 }
 
@@ -134,18 +161,4 @@ export async function deletarSubtarefa(id: string) {
 
 export async function buscarSubtarefaPorId(id: string) {
   return prisma.subtarefa.findUnique({ where: { id } });
-}
-
-///////////////
-
-export async function buscarTarefasPendentesAtrasadas(usuarioId: string) {
-  return prisma.tarefa.findMany({
-    where: {
-      usuarioId,
-      estaConcluida: false,
-      fimPrevisto: { lt: new Date() },
-    },
-    orderBy: [{ prioridade: "desc" }, { fimPrevisto: "asc" }],
-    include: { subtarefas: true },
-  });
 }

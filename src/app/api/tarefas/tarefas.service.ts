@@ -1,3 +1,6 @@
+import { validarDatas } from "@/app/utils/datesValidator.utils";
+import { calcularStatusPorSubtarefas } from "@/app/utils/tarefa.utils";
+
 import {
   AtualizarSubtarefaDTO,
   AtualizarTarefaDTO,
@@ -9,6 +12,8 @@ import {
   atualizarTarefa as atualizarTarefaRepo,
   buscarSubtarefaPorId,
   buscarTarefaPorId,
+  buscarTarefasAtrasadas,
+  buscarTarefasFlutuantes,
   buscarTodasTarefas,
   criarSubtarefaIndividual,
   criarTarefa,
@@ -23,21 +28,19 @@ export async function listarTarefas(usuarioId: string, termo?: string) {
   return buscarTodasTarefas(usuarioId, termo);
 }
 
+export async function listarTarefasFlutuantes(usuarioId: string) {
+  return buscarTarefasFlutuantes(usuarioId);
+}
+
+export async function listarTarefasAtrasadas(usuarioId: string) {
+  return buscarTarefasAtrasadas(usuarioId);
+}
+
 export async function cadastrarTarefa(
   dados: CriarTarefaDTO,
   usuarioId: string,
 ) {
-  if (dados.inicioPrevisto && dados.fimPrevisto) {
-    if (dados.fimPrevisto < dados.inicioPrevisto) {
-      throw new Error("A data de fim não pode ser anterior à data de início.");
-    }
-  }
-
-  if (dados.inicioPrevisto && !dados.fimPrevisto) {
-    throw new Error(
-      "Tarefas com data de início devem ter uma data de fim prevista.",
-    );
-  }
+  validarDatas(dados.inicioPrevisto, dados.fimPrevisto);
   return criarTarefa(dados, usuarioId);
 }
 
@@ -107,7 +110,29 @@ export async function editarSubtarefa(
   const tarefa = await buscarTarefaPorId(subtarefa.tarefaId, usuarioId);
   if (!tarefa) throw new Error("Acesso não autorizado.");
 
-  return atualizarSubtarefaRepo(id, dados);
+  const subtarefaAtualizada = await atualizarSubtarefaRepo(id, dados);
+
+  //Se o campo estaConcluida foi alterado, recalcula o status da tarefa pai automaticamente
+  if (dados.estaConcluida !== undefined) {
+    const subtarefasAtualizadas = tarefa.subtarefas.map((s) =>
+      s.id === id ? { ...s, estaConcluida: dados.estaConcluida! } : s,
+    );
+
+    const novoStatus = calcularStatusPorSubtarefas(
+      subtarefasAtualizadas,
+      tarefa.status as "PENDENTE" | "EM_ANDAMENTO" | "CONCLUIDA",
+    );
+
+    const estaConcluida = novoStatus === "CONCLUIDA";
+
+    await atualizarTarefaRepo(tarefa.id, usuarioId, {
+      status: novoStatus,
+      estaConcluida,
+      concluidaEm: estaConcluida ? new Date() : null,
+    });
+  }
+
+  return subtarefaAtualizada;
 }
 
 export async function removerSubtarefa(id: string, usuarioId: string) {

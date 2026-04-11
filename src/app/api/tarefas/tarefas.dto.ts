@@ -59,7 +59,10 @@ export const CriarTarefaSchema = z.object({
 });
 
 export const AtualizarTarefaSchema = CriarTarefaSchema.partial().extend({
+  status: z.enum(["PENDENTE", "EM_ANDAMENTO", "CONCLUIDA"]).optional(),
   subtarefas: z.array(SincronizarSubtarefaSchema).optional(),
+  estaConcluida: z.boolean().optional(),
+  concluidaEm: z.coerce.date().nullable().optional(),
 });
 
 export const DeletarTarefaSchema = z.object({
