@@ -144,3 +144,24 @@ export async function removerSubtarefa(id: string, usuarioId: string) {
 
   return deletarSubtarefaRepo(id);
 }
+
+export async function concluirTarefa(id: string, usuarioId: string) {
+  const tarefa = await buscarTarefaPorId(id, usuarioId);
+  if (!tarefa) throw new Error("Tarefa não encontrada.");
+
+  //Se tem subtarefas, todas precisam estar concluídas
+  if (tarefa.subtarefas.length > 0) {
+    const pendentes = tarefa.subtarefas.filter((s) => !s.estaConcluida);
+    if (pendentes.length > 0) {
+      throw new Error(
+        `Ainda há ${pendentes.length} subtarefa(s) pendente(s). Conclua todas antes de finalizar a tarefa.`,
+      );
+    }
+  }
+
+  return atualizarTarefaRepo(id, usuarioId, {
+    status: "CONCLUIDA",
+    estaConcluida: true,
+    concluidaEm: new Date(),
+  });
+}
