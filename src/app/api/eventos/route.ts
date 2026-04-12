@@ -12,7 +12,7 @@ import { cadastrarEvento, listarEventos } from "./eventos.service";
  * @tag Eventos
  * @openapi
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
   const sessao = await auth.api.getSession({ headers: await headers() });
   if (!sessao) {
     return NextResponse.json(
@@ -21,7 +21,10 @@ export async function GET() {
     );
   }
 
-  const Eventos = await listarEventos(sessao.user.id);
+  const url = new URL(req.url);
+  const termo = url.searchParams.get("q") ?? undefined;
+
+  const Eventos = await listarEventos(sessao.user.id, termo);
   return NextResponse.json(Eventos);
 }
 

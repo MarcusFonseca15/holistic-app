@@ -2,9 +2,17 @@ import { prisma } from "@/lib/prisma";
 
 import { AtualizarEventoDTO, CriarEventoDTO } from "./eventos.dto";
 
-export async function buscarTodosEventos(usuarioId: string) {
+export async function buscarTodosEventos(usuarioId: string, termo?: string) {
   return prisma.evento.findMany({
-    where: { usuarioId },
+    where: {
+      usuarioId,
+      ...(termo && {
+        OR: [
+          { titulo: { contains: termo, mode: "insensitive" } },
+          { descricao: { contains: termo, mode: "insensitive" } },
+        ],
+      }),
+    },
     include: { tags: true },
   });
 }
