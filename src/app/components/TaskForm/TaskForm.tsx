@@ -14,7 +14,6 @@ type FormValues = {
   endTime?: string;
   duracaoEstimadaEmMin?: number | null;
   prioridade?: "BAIXA" | "NORMAL" | "ALTA";
-  status?: "PENDENTE" | "EM_ANDAMENTO" | "CONCLUIDA";
   ajusteAutomatico?: boolean;
   eRotina?: boolean;
   frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL";
@@ -49,7 +48,6 @@ export default function TaskForm({
       endTime: "",
       duracaoEstimadaEmMin: 60,
       prioridade: "NORMAL",
-      status: "PENDENTE",
       ajusteAutomatico: false,
       eRotina: false,
       frequencia: "NENHUMA",
@@ -89,9 +87,9 @@ export default function TaskForm({
     const hasEndTime = !!(watched.endTime && watched.endTime.trim());
     const hasEnd = hasEndDate || hasEndTime;
 
-    // If no end and no duration, it's invalid because start was provided
-    if (!hasEnd && !(watched.duracaoEstimadaEmMin && Number(watched.duracaoEstimadaEmMin) > 0)) {
-      return { valid: false, message: "Se Início Previsto for preenchido, informe Fim Previsto ou Duração Estimada." };
+    // If no end, it's invalid because start was provided
+    if (!hasEnd) {
+      return { valid: false, message: "Se Início Previsto for preenchido, informe Fim Previsto" };
     }
 
     // If has end fields, validate end >= start
@@ -128,32 +126,36 @@ export default function TaskForm({
       // End determination
       let endUtcIso: string | null = null;
 
-      if (data.endDate || data.endTime) {
-        const endDate = data.endDate ?? data.date;
-        const endTime = data.endTime ?? (data.time ?? "23:59:59.999");
-        const endLocalIso = `${endDate}T${endTime}`;
-        const endDt = DateTime.fromISO(endLocalIso, { zone }).set({ millisecond: 999 });
-        if (endDt < startDt) {
+    if (data.endDate || data.endTime) {
+      const endDate = data.endDate ?? data.date;
+      // Se não houver endTime, assumimos fim do dia
+      const endTime = (data.endTime ?? data.time) ? (data.endTime ?? data.time) : "23:59:59.999";
+
+      const endLocalIso = `${endDate}T${endTime}`;
+      const endDt = DateTime.fromISO(endLocalIso, { zone });
+
+      if (!endDt.isValid) {
+        console.warn("endDt inválido:", endLocalIso, endDt.invalidReason, endDt.invalidExplanation);
+        endUtcIso = null;
+      } else {
+        // garante milissegundos 999 (fim do segundo)
+        const endDtWithMs = endDt.set({ millisecond: 999 });
+        if (endDtWithMs < startDt) {
           alert("Fim Previsto deve ser posterior ou igual ao Início Previsto");
           return;
         }
-        endUtcIso = endDt.toUTC().toISO({ suppressMilliseconds: false });
-      } else if (data.duracaoEstimadaEmMin) {
-        const endDt = startDt.plus({ minutes: Number(data.duracaoEstimadaEmMin) });
-        endUtcIso = endDt.toUTC().toISO({ suppressMilliseconds: false });
-      } else {
-        endUtcIso = null;
+        endUtcIso = endDtWithMs.toUTC().toISO({ suppressMilliseconds: false });
       }
-
+    } else {
+      endUtcIso = null;
+    }
       // Build payload to send to backend. Use ISO strings (backend should parse into Date)
       const payload: any = {
         titulo: data.titulo,
-        descricao: data.descricao || null,
+        descricao: data.descricao || "",
         inicioPrevisto: startUtcIso,
         fimPrevisto: endUtcIso,
-        duracaoEstimadaEmMin: data.duracaoEstimadaEmMin ?? null,
         prioridade: data.prioridade,
-        status: data.status,
         ajusteAutomatico: !!data.ajusteAutomatico,
         eRotina: !!data.eRotina,
         frequencia: data.frequencia,
@@ -247,17 +249,17 @@ export default function TaskForm({
             {...register("date")}
             defaultValue={watch("date") || ""}
           />
+          <div className={styles.hint}>Se preenchido, Fim Previsto será requerido.</div>
         </div>
 
         <div className={styles.field}>
-          <label>Início Previsto - Hora (opcional)</label>
+          <label>Início Previsto - Hora</label>
           <input
             type="time"
             className={styles.control}
             {...register("time")}
             defaultValue={watch("time") || ""}
           />
-          <div className={styles.hint}>Se preenchido, fimPrevisto será requerido ou duracaoEstimadaEmMin deve existir.</div>
         </div>
 
         <div className={styles.field}>
@@ -271,27 +273,13 @@ export default function TaskForm({
         </div>
 
         <div className={styles.field}>
-          <label>Fim Previsto - Hora (opcional)</label>
+          <label>Fim Previsto - Hora</label>
           <input
             type="time"
             className={styles.control}
             {...register("endTime")}
             defaultValue={watch("endTime") || ""}
           />
-        </div>
-
-        {/* Duração estimada */}
-        <div className={styles.field}>
-          <label>Duração estimada (min)</label>
-          <input
-            type="number"
-            {...register("duracaoEstimadaEmMin", {
-              valueAsNumber: true,
-              min: { value: 1, message: "Duração mínima 1 min" },
-            })}
-            min={1}
-          />
-          {errors.duracaoEstimadaEmMin && <div className={styles.error}>{(errors.duracaoEstimadaEmMin as any).message}</div>}
         </div>
 
         {/* Prioridade */}
@@ -301,16 +289,6 @@ export default function TaskForm({
             <option value="BAIXA">BAIXA</option>
             <option value="NORMAL">NORMAL</option>
             <option value="ALTA">ALTA</option>
-          </select>
-        </div>
-
-        {/* Status */}
-        <div className={styles.field}>
-          <label>Status</label>
-          <select {...register("status")}>
-            <option value="PENDENTE">PENDENTE</option>
-            <option value="EM_ANDAMENTO">EM_ANDAMENTO</option>
-            <option value="CONCLUIDA">CONCLUIDA</option>
           </select>
         </div>
 
