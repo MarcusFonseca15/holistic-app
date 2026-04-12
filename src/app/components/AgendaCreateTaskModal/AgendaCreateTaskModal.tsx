@@ -1,7 +1,7 @@
-// app/agenda/components/AgendaCreateTaskModal.tsx
 "use client";
 
 import TaskForm from "../TaskForm/TaskForm";
+import styles from "./AgendaCreateTaskModal.module.scss";
 
 type Props = {
   open: boolean;
@@ -14,35 +14,25 @@ export default function AgendaCreateTaskModal({ open, onClose, initialDate, onCr
   if (!open) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      style={{
-        position: "fixed",
-        inset: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "rgba(0,0,0,0.4)",
-        zIndex: 9999,
-      }}
-    >
-      <div style={{ background: "#fff", padding: 18, borderRadius: 8, minWidth: 420 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-          <strong>Nova tarefa</strong>
-          <button onClick={onClose} aria-label="Fechar">
+    <div role="dialog" aria-modal="true" className={styles.backdrop}>
+      <div className={styles.panel}>
+        <div className={styles.header}>
+          <strong className={styles.title}>Nova tarefa</strong>
+          <button className={styles.closeBtn} onClick={onClose} aria-label="Fechar">
             ×
           </button>
         </div>
 
-        <TaskForm
-          initialDate={initialDate}
-          onCreated={(t) => {
-            onCreated?.(t);
-            onClose();
-          }}
-          onCancel={onClose}
-        />
+        <div className={styles.body}>
+          <TaskForm
+            initialDate={initialDate}
+            onCreated={(t) => {
+              onCreated?.(t);
+              onClose();
+            }}
+            onCancel={onClose}
+          />
+        </div>
       </div>
     </div>
   );
