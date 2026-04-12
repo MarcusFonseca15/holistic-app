@@ -1,5 +1,7 @@
 import { validarDatas } from "@/app/utils/datesValidator.utils";
 import { calcularStatusPorSubtarefas } from "@/app/utils/tarefa.utils";
+import { DateTime } from "luxon";
+import { listarTarefasPorData as listarTarefasPorDataRepo } from "./tarefas.repository";
 
 import {
   AtualizarSubtarefaDTO,
@@ -164,4 +166,51 @@ export async function concluirTarefa(id: string, usuarioId: string) {
     estaConcluida: true,
     concluidaEm: new Date(),
   });
+}
+
+/**
+ * Lista tarefas para uma data específica interpretada no timezone do cliente.
+ *
+ * @param usuarioId - id do usuário
+ * @param dateStr - 'YYYY-MM-DD' (se undefined, usa today no timezone fornecido)
+ * @param tz - IANA timezone (ex.: 'America/Sao_Paulo') — se undefined, usa Intl resolved zone
+ * @param termo - filtro de texto
+ * @param page - paginação
+ * @param limit - limite
+ */
+export async function listarTarefasPorData(
+  usuarioId: string,
+  dateStr?: string,
+  tz?: string,
+  termo?: string,
+  page = 1,
+  limit = 100,
+) {
+  const zone =
+    tz ??
+    (typeof Intl !== "undefined"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone
+      : "UTC");
+
+  // validação básica do zone — Intl lançará se inválido quando usado abaixo
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: zone });
+  } catch (err) {
+    throw new Error("Timezone inválido");
+  }
+
+  // data alvo (string ISO yyyy-MM-dd) — se não passada, pega hoje no timezone do cliente
+  const targetDate = dateStr ?? DateTime.now().setZone(zone).toISODate(); // ex: '2026-04-11'
+  console.log(targetDate);
+  
+  // criar inicio e fim do dia no timezone do cliente e converter para UTC
+  const start = DateTime.fromISO(targetDate, { zone }).startOf("day").toUTC();
+  const end = DateTime.fromISO(targetDate, { zone }).endOf("day").toUTC();
+
+  const startUtc = start.toJSDate();
+  const endUtc = end.toJSDate();
+  console.log(endUtc, startUtc, zone);
+
+  return listarTarefasPorDataRepo(usuarioId, startUtc, endUtc, termo, page, limit);
+  
 }

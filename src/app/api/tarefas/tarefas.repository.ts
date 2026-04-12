@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
+
+import { DateTime } from "luxon";
 
 import {
   AtualizarSubtarefaDTO,
@@ -162,3 +165,95 @@ export async function deletarSubtarefa(id: string) {
 export async function buscarSubtarefaPorId(id: string) {
   return prisma.subtarefa.findUnique({ where: { id } });
 }
+
+export async function listarTarefasPorData(
+  usuarioId: string,
+  startUtc: Date,
+  endUtc: Date,
+  termo?: string,
+  page = 1,
+  limit = 100,
+) {
+  const take = Math.min(limit, 1000);
+  const skip = (Math.max(page, 1) - 1) * take;
+
+  // - Priorizar concluidaEm se preenchida (ou seja: tarefa "ocorreu" na data de concluidaEm)
+  // - Caso contrário, usar fimPrevisto / inicioPrevisto / criadaEm conforme disponível
+  //
+  // A estratégia aqui é construir WHERE que capture tarefas cujo "ponto/intervalo relevante"
+  // intersecta [startUtc, endUtc].
+  //
+  // Dois grupos:
+  // 1) Tarefas com concluidaEm preenchida => incluímos quando concluidaEm entre startUtc..endUtc
+  // 2) Tarefas sem concluidaEm:
+  //    - Se tem inicioPrevisto e fimPrevisto => intervalos que intersectam o dia
+  //    - Se tem somente inicioPrevisto (fimPrevisto null) => inicioPrevisto dentro do dia
+  //    - Se não tem inicioPrevisto => usar criadaEm dentro do dia (fallback)
+
+  const where: Prisma.TarefaWhereInput = {
+    usuarioId,
+    AND: [
+      termo
+        ? {
+            OR: [
+              { titulo: { contains: termo, mode: "insensitive" } },
+              { descricao: { contains: termo, mode: "insensitive" } },
+            ],
+          }
+        : {},
+      {
+        OR: [
+          // 1) concluidaEm dentro do dia
+          { concluidaEm: { gte: startUtc, lte: endUtc } },
+
+          // 2a) inicioPrevisto && fimPrevisto both present and intervals intersect
+          {
+            AND: [
+              { inicioPrevisto: { lte: endUtc } }, // inicio <= endOfDay
+              { fimPrevisto: { gte: startUtc } }, // fim >= startOfDay
+              { concluidaEm: null }, // sem concluidaEm (evita duplicidade com regra 1)
+            ],
+          },
+
+          // 2b) somente inicioPrevisto (fimPrevisto null) e inicio dentro do dia
+          {
+            AND: [
+              { inicioPrevisto: { gte: startUtc } },
+              { inicioPrevisto: { lte: endUtc } },
+              { fimPrevisto: null },
+              { concluidaEm: null },
+            ],
+          },
+
+          // 2c) sem inicioPrevisto (null) => usar criadaEm dentro do dia
+          {
+            AND: [
+              { inicioPrevisto: null },
+              { criadaEm: { gte: startUtc, lte: endUtc } },
+              { concluidaEm: null },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const [tarefas, total] = await Promise.all([
+    prisma.tarefa.findMany({
+      where,
+      include: { subtarefas: { orderBy: { ordem: "asc" } } },
+      orderBy: [
+        // mantenha a ordenação desejada; por exemplo prioridade ASC (ou ajuste)
+        { prioridade: "asc" },
+        { fimPrevisto: "asc" },
+      ],
+      take,
+      skip,
+    }),
+    prisma.tarefa.count({ where }),
+  ]);
+
+ 
+  return { tarefas, total, page: Math.max(page, 1), limit: take };
+}
+
+

@@ -1,0 +1,227 @@
+/* app/agenda/components/AgendaCliente.module.scss */
+
+/* Paleta */
+$primary: #5843FF;
+$secondary: #8C8CFF;
+$accent-cyan: #61E8E1;
+$muted: #5D576B;
+$white: #ffffff;
+$muted-border: rgba(93, 87, 107, 0.08);
+
+/* Reset e lista */
+.taskList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Item de tarefa */
+.taskItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-bottom: 1px solid $muted-border;
+  transition: background 0.12s ease, transform 0.12s ease;
+  background: transparent;
+  border-radius: 8px;
+
+  &:hover {
+    background: rgba($primary, 0.03);
+    transform: translateY(-2px);
+  }
+}
+
+/* Topo do item: título e badges */
+.taskTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* Título e meta */
+.taskTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a; /* forte para legibilidade */
+}
+
+.taskMeta {
+  font-size: 13px;
+  color: $muted;
+  margin-top: 6px;
+  line-height: 1.35;
+}
+
+/* Badges (prioridade, status) */
+.badges {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.badge {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  height: 28px;
+  min-width: 48px;
+  text-align: center;
+  box-sizing: border-box;
+
+  &.solid {
+    background: $primary;
+    color: $white;
+  }
+
+  &.light {
+    background: rgba($primary, 0.08);
+    color: $primary;
+  }
+
+  &.status {
+    background: rgba($muted, 0.06);
+    color: $muted;
+    font-weight: 500;
+  }
+
+  &.priority-high {
+    background: rgba(255, 99, 99, 0.08);
+    color: #ff6363;
+  }
+}
+
+/* Barra de progresso */
+.progressWrap {
+  width: 100%;
+  height: 10px;
+  background: rgba($primary, 0.06);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.progressBar {
+  height: 100%;
+  background: linear-gradient(90deg, $primary, $accent-cyan);
+  transition: width 200ms ease;
+  width: 0%;
+}
+
+/* Rodapé do item */
+.taskFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: $muted;
+  margin-top: 6px;
+}
+
+/* Botões reutilizáveis */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 150ms ease;
+  text-decoration: none;
+}
+
+/* Primário */
+.buttonPrimary {
+  @extend .button;
+  background: $primary;
+  color: $white;
+  box-shadow: 0 6px 18px rgba(88, 67, 255, 0.08);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(0.98);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+}
+
+/* Secundário (opcional) */
+.buttonSecondary {
+  @extend .button;
+  background: $secondary;
+  color: $white;
+  box-shadow: 0 6px 18px rgba(140, 140, 255, 0.06);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+/* Ghost / discreto */
+.buttonGhost {
+  @extend .button;
+  background: transparent;
+  color: $primary;
+  border: 1px solid rgba(88, 67, 255, 0.08);
+
+  &:hover:not(:disabled) {
+    background: rgba(88, 67, 255, 0.04);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+/* Paginação area (se usar classe específica) */
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Input de busca (quando quiser mover do inline para module) */
+.searchInput {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #e6e9ef;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+/* Responsividade */
+@media (max-width: 900px) {
+  .taskTitle {
+    font-size: 15px;
+  }
+  .badge {
+    min-width: 40px;
+    padding: 5px 8px;
+    height: 26px;
+  }
+}
