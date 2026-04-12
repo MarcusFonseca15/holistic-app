@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { DateTime } from "luxon";
 import styles from "./AgendaCliente.module.scss";
 
@@ -28,7 +28,6 @@ export default function AgendaClient() {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   });
 
-  // initial date: today in client timezone
   const [date, setDate] = useState<string>(() =>
     DateTime.now().setZone(tz).toISODate()
   );
@@ -36,23 +35,23 @@ export default function AgendaClient() {
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
-  const [limit] = useState<number>(100); 
+  const pageSize = 3; // local pagination size
   const [total, setTotal] = useState<number | null>(null);
   const [q, setQ] = useState<string>("");
 
   useEffect(() => {
-    fetchForDate(date, page, q);
+    fetchForDate(date, 1, q);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function fetchForDate(targetDate: string, pageParam = 1, termo = "") {
+  async function fetchForDate(targetDate: string, _pageParam = 1, termo = "") {
     setLoading(true);
     try {
       const params = new URLSearchParams();
       params.set("date", targetDate);
       params.set("tz", tz);
-      params.set("page", String(pageParam));
-      params.set("limit", String(limit));
+      // request many so we can paginate locally
+      params.set("limit", String(1000));
       if (termo) params.set("q", termo);
 
       const res = await fetch(`/api/tarefas?${params.toString()}`, {
@@ -60,13 +59,10 @@ export default function AgendaClient() {
       });
       const json = await res.json();
       if (res.ok) {
-        if (json.data) {
-          setTarefas(json.data);
-          setTotal(json.meta?.total ?? null);
-        } else if (Array.isArray(json)) {
-          setTarefas(json);
-          setTotal(null);
-        }
+        const items: Tarefa[] = json.data ?? (Array.isArray(json) ? json : []);
+        setTarefas(items);
+        setTotal(items.length);
+        setPage(1); // reset to first page on new fetch
       } else {
         console.error("Erro na API", json);
       }
@@ -81,13 +77,14 @@ export default function AgendaClient() {
     const dt = DateTime.fromISO(date, { zone: tz }).plus({ days });
     const next = dt.toISODate();
     setDate(next);
-    setPage(1);
     fetchForDate(next, 1, q);
   }
 
   function goToPage(newPage: number) {
+    if (newPage < 1) return;
+    const totalPages = Math.max(1, Math.ceil((total ?? 0) / pageSize));
+    if (newPage > totalPages) return;
     setPage(newPage);
-    fetchForDate(date, newPage, q);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -97,9 +94,55 @@ export default function AgendaClient() {
       const done = subt.filter((s) => s.estaConcluida).length;
       return Math.round((done / subt.length) * 100);
     }
-    // sem subtarefas: 100% apenas se tarefa.estaConcluida === true
     return t.estaConcluida ? 100 : 0;
   }
+
+  // filter by search query (case-insensitive)
+  const filtered = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    if (!term) return tarefas;
+    return tarefas.filter((t) => {
+      return (
+        t.titulo.toLowerCase().includes(term) ||
+        (t.descricao ?? "").toLowerCase().includes(term)
+      );
+    });
+  }, [tarefas, q]);
+
+  const totalPages = useMemo(() => {
+    return Math.max(1, Math.ceil(filtered.length / pageSize));
+  }, [filtered.length]);
+
+  const paged = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filtered.slice(start, start + pageSize);
+  }, [filtered, page]);
+
+  // render page buttons (windowed)
+  const renderPageButtons = () => {
+    const pages = [];
+    const maxButtons = 5;
+    let start = Math.max(1, page - Math.floor(maxButtons / 2));
+    let end = start + maxButtons - 1;
+    if (end > totalPages) {
+      end = totalPages;
+      start = Math.max(1, end - maxButtons + 1);
+    }
+    for (let p = start; p <= end; p++) {
+      pages.push(
+        <button
+          key={p}
+          type="button"
+          className={`${styles.pageBtn} ${p === page ? "active" : ""}`}
+          onClick={() => goToPage(p)}
+          aria-current={p === page ? "page" : undefined}
+        >
+          {p}
+        </button>
+      );
+    }
+    return pages;
+  };
 
   return (
     <section>
@@ -123,29 +166,35 @@ export default function AgendaClient() {
           </button>
         </div>
 
-        <div>
-          <strong>{DateTime.fromISO(date, { zone: tz }).toLocaleString(DateTime.DATE_FULL)}</strong>
-          <span style={{ marginLeft: 8, color: "#64748b" }}>({tz})</span>
+        <div className={styles.dateWrap}>
+          <div className={styles.dateLabel}>
+            <strong>{DateTime.fromISO(date, { zone: tz }).toLocaleString(DateTime.DATE_FULL)}</strong>
+          </div>
+          <div className={styles.tzChip} aria-hidden>
+            ({tz})
+          </div>
         </div>
 
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <input
             placeholder="Buscar..."
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPage(1);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 setPage(1);
-                fetchForDate(date, 1, q);
               }
             }}
-            style={{ padding: "6px 8px", borderRadius: 6, border: "1px solid #e6e9ef" }}
+            className={styles.searchInput}
             aria-label="Pesquisar tarefas"
           />
           <button
             type="button"
             className={styles.buttonPrimary}
-            onClick={() => { setPage(1); fetchForDate(date, 1, q); }}
+            onClick={() => { setPage(1); }}
             aria-label="Buscar"
           >
             Buscar
@@ -158,24 +207,30 @@ export default function AgendaClient() {
       ) : (
         <>
           <ul className={styles.taskList}>
-            {tarefas.length === 0 ? (
+            {paged.length === 0 ? (
               <li style={{ padding: 12 }}>Nenhuma tarefa neste dia.</li>
             ) : (
-              tarefas.map((t) => {
+              paged.map((t) => {
                 const progress = calcProgress(t);
                 const subtCount = (t.subtarefas ?? []).length;
                 const doneCount = (t.subtarefas ?? []).filter((s) => s.estaConcluida).length;
+
+                const priorityClass = t.prioridade === "ALTA" ? `${styles.badge} ${styles["priority-high"]}` : `${styles.badge} ${styles.solid}`;
+
+                // status classname: apply status class by raw string
+                const statusClass = `${styles.badge} ${styles.status} ${t.status}`;
+
                 return (
                   <li key={t.id} className={styles.taskItem}>
                     <div className={styles.taskTop}>
                       <div>
                         <div className={styles.taskTitle}>{t.titulo}</div>
-                        <div className={styles.taskMeta}>{t.descricao}</div>
+                        {t.descricao && <div className={styles.taskMeta}>{t.descricao}</div>}
                       </div>
 
                       <div className={styles.badges}>
-                        <div className={`${styles.badge} ${styles.solid}`}>{t.prioridade ?? "NORMAL"}</div>
-                        <div className={`${styles.badge} ${styles.status}`}>{t.status}</div>
+                        <div className={priorityClass}>{t.prioridade ?? "NORMAL"}</div>
+                        <div className={statusClass}>{t.status}</div>
                       </div>
                     </div>
 
@@ -200,33 +255,32 @@ export default function AgendaClient() {
             )}
           </ul>
 
-          {/* paginação simples */}
-          {total !== null && total > limit && (
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12 }}>
-              <div>
-                Página {page} — {Math.min((page - 1) * limit + 1, total)}–{Math.min(page * limit, total)} de {total}
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button
-                  type="button"
-                  className={styles.buttonGhost}
-                  onClick={() => goToPage(page - 1)}
-                  disabled={page <= 1}
-                >
-                  Anterior
-                </button>
+          {/* pagination (local) */}
+          <div className={styles.paginationWrap}>
+            <div className={styles.pagination}>
+              <button
+                type="button"
+                className={styles.pageArrow}
+                onClick={() => goToPage(page - 1)}
+                disabled={page <= 1}
+                aria-label="Página anterior"
+              >
+                ‹
+              </button>
 
-                <button
-                  type="button"
-                  className={styles.buttonGhost}
-                  onClick={() => goToPage(page + 1)}
-                  disabled={page * limit >= total}
-                >
-                  Próxima
-                </button>
-              </div>
+              {renderPageButtons()}
+
+              <button
+                type="button"
+                className={styles.pageArrow}
+                onClick={() => goToPage(page + 1)}
+                disabled={page >= totalPages}
+                aria-label="Próxima página"
+              >
+                ›
+              </button>
             </div>
-          )}
+          </div>
         </>
       )}
     </section>

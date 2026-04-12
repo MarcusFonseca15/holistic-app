@@ -1,5 +1,4 @@
-/* app/agenda/components/AgendaCliente.module.scss */
-
+/* AgendaCliente.module.scss - atualizado */
 /* Paleta */
 $primary: #5843FF;
 $secondary: #8C8CFF;
@@ -8,31 +7,35 @@ $muted: #5D576B;
 $white: #ffffff;
 $muted-border: rgba(93, 87, 107, 0.08);
 
-/* Reset e lista */
+/* Lista */
 .taskList {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  gap: 12px;
 }
 
-/* Item de tarefa */
+/* Cada item agora tem fundo branco e sombra leve */
 .taskItem {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   padding: 14px;
-  border-bottom: 1px solid $muted-border;
-  transition: background 0.12s ease, transform 0.12s ease;
-  background: transparent;
-  border-radius: 8px;
+  background: $white;
+  border-radius: 12px;
+  border: 1px solid $muted-border;
+  box-shadow: 0 6px 18px rgba(89, 75, 180, 0.04);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  overflow: hidden;
 
   &:hover {
-    background: rgba($primary, 0.03);
-    transform: translateY(-2px);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(89, 75, 180, 0.08);
   }
 }
 
-/* Topo do item: título e badges */
+/* Topo: título, meta e badges alinhados */
 .taskTop {
   display: flex;
   justify-content: space-between;
@@ -40,18 +43,28 @@ $muted-border: rgba(93, 87, 107, 0.08);
   gap: 12px;
 }
 
-/* Título e meta */
+/* Chip do título - segue o userChip fornecido */
 .taskTitle {
-  font-size: 16px;
-  font-weight: 600;
-  color: #0f172a; /* forte para legibilidade */
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba($accent-cyan, 0.12), rgba($primary, 0.08));
+  color: $primary;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(88, 67, 255, 0.06);
 }
 
+/* Meta (descrição menor) */
 .taskMeta {
   font-size: 13px;
   color: $muted;
   margin-top: 6px;
   line-height: 1.35;
+  max-width: 100%;
+  word-break: break-word;
 }
 
 /* Badges (prioridade, status) */
@@ -61,6 +74,7 @@ $muted-border: rgba(93, 87, 107, 0.08);
   align-items: center;
 }
 
+/* Badge base */
 .badge {
   font-size: 12px;
   padding: 6px 10px;
@@ -71,33 +85,49 @@ $muted-border: rgba(93, 87, 107, 0.08);
   justify-content: center;
   white-space: nowrap;
   height: 28px;
-  min-width: 48px;
+  min-width: 56px;
   text-align: center;
   box-sizing: border-box;
+}
 
-  &.solid {
-    background: $primary;
-    color: $white;
+/* Badge variants */
+.badge.solid {
+  background: $primary;
+  color: $white;
+}
+
+.badge.light {
+  background: rgba($primary, 0.08);
+  color: $primary;
+}
+
+/* Priority high (ALTA) */
+.badge.priority-high {
+  background: rgba(255, 99, 99, 0.08);
+  color: #ff6363;
+}
+
+/* Status badge colors:
+   - CONCLUIDA: green
+   - PENDENTE: red
+   - EM_ANDAMENTO: gray
+*/
+.status {
+  &.CONCLUIDA {
+    background: rgba(34, 197, 94, 0.12);
+    color: #22c55e;
   }
-
-  &.light {
-    background: rgba($primary, 0.08);
-    color: $primary;
-  }
-
-  &.status {
-    background: rgba($muted, 0.06);
-    color: $muted;
-    font-weight: 500;
-  }
-
-  &.priority-high {
+  &.PENDENTE {
     background: rgba(255, 99, 99, 0.08);
     color: #ff6363;
   }
+  &.EM_ANDAMENTO {
+    background: rgba(99, 102, 241, 0.04);
+    color: $muted;
+  }
 }
 
-/* Barra de progresso */
+/* Progresso */
 .progressWrap {
   width: 100%;
   height: 10px;
@@ -114,17 +144,70 @@ $muted-border: rgba(93, 87, 107, 0.08);
   width: 0%;
 }
 
-/* Rodapé do item */
+/* Footer do item */
 .taskFooter {
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
   color: $muted;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
-/* Botões reutilizáveis */
+/* Pagination */
+.paginationWrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.pagination {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.pageBtn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  cursor: pointer;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.pageBtn.active {
+  background: $primary;
+  color: $white;
+  border-color: rgba(88, 67, 255, 0.16);
+  box-shadow: 0 6px 18px rgba(88, 67, 255, 0.06);
+}
+
+/* Arrow buttons */
+.pageArrow {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid rgba(15, 23, 42, 0.04);
+  cursor: pointer;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* Busca input */
+.searchInput {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #e6e9ef;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+/* Botões comuns */
 .button {
   display: inline-flex;
   align-items: center;
@@ -140,78 +223,43 @@ $muted-border: rgba(93, 87, 107, 0.08);
   text-decoration: none;
 }
 
-/* Primário */
 .buttonPrimary {
   @extend .button;
   background: $primary;
   color: $white;
   box-shadow: 0 6px 18px rgba(88, 67, 255, 0.08);
-
-  &:hover:not(:disabled) {
-    transform: translateY(-1px);
-    filter: brightness(0.98);
-  }
-
-  &:active {
-    transform: translateY(0);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    box-shadow: none;
-  }
 }
 
-/* Secundário (opcional) */
-.buttonSecondary {
-  @extend .button;
-  background: $secondary;
-  color: $white;
-  box-shadow: 0 6px 18px rgba(140, 140, 255, 0.06);
-
-  &:hover:not(:disabled) {
-    transform: translateY(-1px);
-    filter: brightness(0.98);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
-/* Ghost / discreto */
 .buttonGhost {
   @extend .button;
   background: transparent;
-  color: $primary;
+  color: $white;
   border: 1px solid rgba(88, 67, 255, 0.08);
-
-  &:hover:not(:disabled) {
-    background: rgba(88, 67, 255, 0.04);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
 }
 
-/* Paginação area (se usar classe específica) */
-.pagination {
+
+.dateWrap {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
-/* Input de busca (quando quiser mover do inline para module) */
-.searchInput {
-  padding: 6px 8px;
-  border-radius: 6px;
-  border: 1px solid #e6e9ef;
-  font-size: 14px;
-  color: #0f172a;
+.dateLabel {
+  strong {
+    font-size: 16px;
+    color: $muted;
+    display: block;
+  }
+}
+
+/* timezone chip — discreto, sem chamar muita atenção */
+.tzChip {
+  font-size: 13px;
+  color: #475569;
+  background: rgba(99, 102, 241, 0.04);
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.03);
 }
 
 /* Responsividade */
@@ -224,4 +272,8 @@ $muted-border: rgba(93, 87, 107, 0.08);
     padding: 5px 8px;
     height: 26px;
   }
+  .taskItem {
+    padding: 12px;
+  }
 }
+
