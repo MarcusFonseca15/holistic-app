@@ -1,0 +1,15 @@
+/* app/agenda/components/ActionBarClient.module.scss */
+.actionsRow {
+  display: flex;
+  gap: 8px;
+}
+
+.actionButton {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  background: #5843FF;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}

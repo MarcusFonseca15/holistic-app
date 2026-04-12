@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+
 //SUBTAREFAS
 
 export const SubtarefaSchema = z.object({
@@ -43,11 +44,18 @@ export const TarefaSchema = z.object({
   subtarefas: z.array(SubtarefaSchema).optional(),
 });
 
+
+const nullableDateOptional = z.preprocess((val) => {
+  // normalize "", null -> undefined so .optional() handles it
+  if (val === "" || val === null) return undefined;
+  return val;
+}, z.coerce.date().optional());
+
 export const CriarTarefaSchema = z.object({
   titulo: z.string().min(1, "O título é obrigatório"),
   descricao: z.string().optional(),
-  inicioPrevisto: z.coerce.date().optional(),
-  fimPrevisto: z.coerce.date().optional(),
+  inicioPrevisto: nullableDateOptional,
+  fimPrevisto: nullableDateOptional,
   duracaoEstimadaEmMin: z.number().optional(),
   prioridade: z.enum(["NORMAL", "BAIXA", "MEDIA", "ALTA"]).optional(),
   ajusteAutomatico: z.boolean().default(false),
