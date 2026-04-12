@@ -190,53 +190,53 @@ export async function listarTarefasPorData(
   //    - Se tem somente inicioPrevisto (fimPrevisto null) => inicioPrevisto dentro do dia
   //    - Se não tem inicioPrevisto => usar criadaEm dentro do dia (fallback)
 
+    const andClauses: Prisma.TarefaWhereInput[] = [];
+
+  // termo (opcional)
+  if (termo && termo.trim()) {
+    andClauses.push({
+      OR: [
+        { titulo: { contains: termo, mode: "insensitive" } },
+        { descricao: { contains: termo, mode: "insensitive" } },
+      ],
+    });
+  }
+
+  // main time logic as OR of cases:
+  const timeOr: Prisma.TarefaWhereInput[] = [];
+
+  // 1) concluidaEm dentro do dia
+  timeOr.push({
+    concluidaEm: { gte: startUtc, lte: endUtc },
+  });
+
+  // 2a) inicioPrevisto && fimPrevisto intersectam [start, end] AND concluidaEm is null
+  timeOr.push({
+    AND: [
+      { inicioPrevisto: { lte: endUtc } },
+      { fimPrevisto: { gte: startUtc } },
+      { concluidaEm: null },
+    ],
+  });
+
+  // 2b) inicioPrevisto null => usar criadaEm dentro do dia AND concluidaEm is null
+  timeOr.push({
+    AND: [
+      { inicioPrevisto: null },
+      { criadaEm: { gte: startUtc, lte: endUtc } },
+      { concluidaEm: null },
+    ],
+  });
+
+  // combine
+  andClauses.push({ OR: timeOr });
+
+  // finally build where
   const where: Prisma.TarefaWhereInput = {
     usuarioId,
-    AND: [
-      termo
-        ? {
-            OR: [
-              { titulo: { contains: termo, mode: "insensitive" } },
-              { descricao: { contains: termo, mode: "insensitive" } },
-            ],
-          }
-        : {},
-      {
-        OR: [
-          // 1) concluidaEm dentro do dia
-          { concluidaEm: { gte: startUtc, lte: endUtc } },
-
-          // 2a) inicioPrevisto && fimPrevisto both present and intervals intersect
-          {
-            AND: [
-              { inicioPrevisto: { lte: endUtc } }, // inicio <= endOfDay
-              { fimPrevisto: { gte: startUtc } }, // fim >= startOfDay
-              { concluidaEm: null }, // sem concluidaEm (evita duplicidade com regra 1)
-            ],
-          },
-
-          // 2b) somente inicioPrevisto (fimPrevisto null) e inicio dentro do dia
-          {
-            AND: [
-              { inicioPrevisto: { gte: startUtc } },
-              { inicioPrevisto: { lte: endUtc } },
-              { fimPrevisto: null },
-              { concluidaEm: null },
-            ],
-          },
-
-          // 2c) sem inicioPrevisto (null) => usar criadaEm dentro do dia
-          {
-            AND: [
-              { inicioPrevisto: null },
-              { criadaEm: { gte: startUtc, lte: endUtc } },
-              { concluidaEm: null },
-            ],
-          },
-        ],
-      },
-    ],
+    AND: andClauses,
   };
+
   const [tarefas, total] = await Promise.all([
     prisma.tarefa.findMany({
       where,
