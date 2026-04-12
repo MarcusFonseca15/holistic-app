@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { DateTime } from "luxon";
 
 import VerticalMenu from "@/app/components/VerticalMenu/VerticalMenu";
 import AgendaClient from "@/app/components/AgendaCliente/AgendaCliente";
@@ -17,6 +18,8 @@ export default async function AgendaPage() {
   }
 
   const nomeUsuario = sessao.user?.name ?? null;
+  const zone = "America/Bahia"; // or derive from session/user preference
+  const initialDate = DateTime.now().setZone(zone).toISODate(); // 'yyyy-MM-dd'
 
   return (
   <div className={styles.agendaContainer}>
@@ -30,7 +33,7 @@ export default async function AgendaPage() {
       </header>
 
       <div className={styles.agendaActions}>
-        <ActionBarClient />
+        <ActionBarClient initialDate={initialDate}/>
       </div>
 
       <main className={styles.agendaMain}>

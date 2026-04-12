@@ -42,7 +42,7 @@ export async function cadastrarTarefa(
   dados: CriarTarefaDTO,
   usuarioId: string,
 ) {
-  validarDatas(dados.inicioPrevisto, dados.fimPrevisto);
+  validarDatas(dados.inicioPrevisto, dados.fimPrevisto);  
   return criarTarefa(dados, usuarioId);
 }
 
@@ -201,7 +201,6 @@ export async function listarTarefasPorData(
 
   // data alvo (string ISO yyyy-MM-dd) — se não passada, pega hoje no timezone do cliente
   const targetDate = dateStr ?? DateTime.now().setZone(zone).toISODate(); // ex: '2026-04-11'
-  console.log(targetDate);
   
   // criar inicio e fim do dia no timezone do cliente e converter para UTC
   const start = DateTime.fromISO(targetDate, { zone }).startOf("day").toUTC();
@@ -209,8 +208,7 @@ export async function listarTarefasPorData(
 
   const startUtc = start.toJSDate();
   const endUtc = end.toJSDate();
-  console.log(endUtc, startUtc, zone);
-
+  
   return listarTarefasPorDataRepo(usuarioId, startUtc, endUtc, termo, page, limit);
   
 }
