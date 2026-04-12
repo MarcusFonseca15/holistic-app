@@ -7,10 +7,9 @@ import { buscarItemsPorTagsNomeService, cadastrarItemTag } from "./itemTag.servi
 /**
  * Buscar tarefas e eventos por tags
  * @description Busca tarefas e/ou eventos do usuário que possuem as tags especificadas.
- * @queryParam tags string - nomes das tags separadas por vírgula (obrigatório)
- * @queryParam tipo string - tipo de busca: TAREFA, EVENTO ou AMBOS (default: AMBOS)
- * @response 200 - Se tipo é TAREFA ou EVENTO: TarefaSchema[] ou EventoSchema[]
- * @response 200 - Se tipo é AMBOS: { tarefas: TarefaSchema[], eventos: EventoSchema[] }
+ * @queryParam tags string - Nomes das tags separadas por vírgula (obrigatório). Ex: "trabalho,urgente"
+ * @queryParam tipo string - Tipo de busca: TAREFA ou EVENTO (default: TAREFA) (optional)
+ * @response 200 - TarefaSchema[] ou EventoSchema[]
  * @response 400 - Parâmetros inválidos
  * @response 401 - Usuário não autorizado
  * @response 500 - Erro interno
@@ -29,7 +28,7 @@ export async function GET(request: Request) {
 
     const url = new URL(request.url);
     const tagsParam = url.searchParams.get("tags");
-    const tipoParam = url.searchParams.get("tipo") || "AMBOS";
+    const tipoParam = url.searchParams.get("tipo") || "TAREFA";
 
     if (!tagsParam) {
       return Response.json(

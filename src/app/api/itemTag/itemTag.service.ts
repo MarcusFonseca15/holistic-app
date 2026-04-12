@@ -15,15 +15,9 @@ export async function buscarItemsPorTagsNomeService(
 
   if (tipo === "TAREFA") {
     return buscarTarefasPorNomeTags(usuarioId, tags);
-  } else if (tipo === "EVENTO") {
-    return buscarEventosPorNomeTags(usuarioId, tags);
   } else {
-    // AMBOS - retorna tarefas e eventos
-    const [tarefas, eventos] = await Promise.all([
-      buscarTarefasPorNomeTags(usuarioId, tags),
-      buscarEventosPorNomeTags(usuarioId, tags),
-    ]);
-    return { tarefas, eventos };
+    // EVENTO
+    return buscarEventosPorNomeTags(usuarioId, tags);
   }
 }
 
