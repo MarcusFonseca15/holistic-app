@@ -17,7 +17,6 @@ type FormValues = {
   ajusteAutomatico?: boolean;
   eRotina?: boolean;
   frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL";
-  timezone?: string;
 };
 
 export default function TaskForm({
@@ -44,14 +43,13 @@ export default function TaskForm({
       descricao: "",
       date: initialDate ?? DateTime.now().setZone(defaultZone).toISODate(),
       time: "",
-      endDate: "",
+      endDate: initialDate ?? DateTime.now().setZone(defaultZone).toISODate(),
       endTime: "",
       duracaoEstimadaEmMin: 60,
       prioridade: "NORMAL",
       ajusteAutomatico: false,
       eRotina: false,
       frequencia: "NENHUMA",
-      timezone: defaultZone,
     },
   });
 
@@ -59,7 +57,7 @@ export default function TaskForm({
 
   // Helper to validate that if start is provided then end must be provided and end >= start
   const validateStartEnd = (): { valid: boolean; message?: string } => {
-    const zone = watched.timezone || defaultZone;
+    const zone = defaultZone;
 
     // Detect if user provided any start info
     const hasStartDate = !!(watched.date && watched.date.trim());
@@ -116,7 +114,7 @@ export default function TaskForm({
   const onSubmit = async (data: FormValues) => {
     try {
       // Basic validation: if user had start (date) and provided any end fields -> ensure presence & order
-      const zone = data.timezone || defaultZone;     
+      const zone = defaultZone;     
 
       // Start local
       const startLocalIso = data.time && data.time.trim() ? `${data.date}T${data.time}` : `${data.date}T00:00:00`;
@@ -159,7 +157,6 @@ export default function TaskForm({
         ajusteAutomatico: !!data.ajusteAutomatico,
         eRotina: !!data.eRotina,
         frequencia: data.frequencia,
-        timezone: zone,
       };
 
       console.log(payload);
@@ -321,13 +318,6 @@ export default function TaskForm({
             <option value="SEMANAL">SEMANAL</option>
             <option value="MENSAL">MENSAL</option>
           </select>
-        </div>
-
-        {/* Timezone */}
-        <div className={styles.field}>
-          <label>Timezone</label>
-          <input type="text" {...register("timezone")} />
-          <div className={styles.hint}>Padrão: {defaultZone}. Mantenha para garantir conversões corretas.</div>
         </div>
 
         {/* Errors from start/end validation */}
