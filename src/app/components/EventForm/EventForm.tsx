@@ -60,37 +60,55 @@ export default function EventoForm({
 
   const validateStartEnd = (): { valid: boolean; message?: string } => {
     const zone = defaultZone;
+    const norm = (v?: string) => (typeof v === "string" ? v.trim() : "");
 
-    const hasStartDate = !!(watched.dataInicio && watched.dataInicio.trim());
-    const hasStartTime = !!(watched.horaInicio && watched.horaInicio.trim());
+    const startDateVal = norm(watched.dataInicio);
+    const startTimeVal = norm(watched.horaInicio);
+    const endDateVal = norm(watched.dataFim);
+    const endTimeVal = norm(watched.horaFim);
+
+    const hasStartDate = startDateVal !== "";
+    const hasStartTime = startTimeVal !== "";
     const hasStart = hasStartDate || hasStartTime;
 
-    if (!hasStart) return { valid: true };
+    const hasEndDate = endDateVal !== "";
+    const hasEndTime = endTimeVal !== "";
+    const hasEnd = hasEndDate || hasEndTime;
+    console.log(hasEnd, hasStart);
+    // If neither start nor end provided, allow (no validation needed)
+    if (!hasStart && !hasEnd) {
+        return { valid: true };
+    }
 
-    const startDatePart = hasStartDate ? watched.dataInicio! : DateTime.now().setZone(zone).toISODate();
-    const startTimePart = hasStartTime ? ensureSeconds(watched.horaInicio!) || "00:00:00" : "00:00:00";
+    // If end provided but start not provided: we still validate end itself.
+    // Build start defaults for comparison (start defaults to start of day if missing)
+    const startDatePart = hasStartDate ? startDateVal : DateTime.now().setZone(zone).toISODate();
+    const startTimePart = hasStartTime ? (startTimeVal.length === 5 ? `${startTimeVal}:00` : startTimeVal) : "00:00:00";
     const startLocalIso = `${startDatePart}T${startTimePart}`;
     const startDt = DateTime.fromISO(startLocalIso, { zone }).set({ millisecond: 0 });
+    if (!startDt.isValid) {
+        return { valid: false, message: "Início Previsto inválido" };
+    }
 
-    if (!startDt.isValid) return { valid: false, message: "Início Previsto inválido" };
-
-    const hasEndDate = !!(watched.dataFim && watched.dataFim.trim());
-    const hasEndTime = !!(watched.horaFim && watched.horaFim.trim());
-    const hasEnd = hasEndDate || hasEndTime;
-
-    if (!hasEnd) return { valid: false, message: "Se Início Previsto for preenchido, informe Fim Previsto" };
-
-    const endDatePart = hasEndDate ? watched.dataFim! : startDatePart;
-    const endTimePart = hasEndTime ? ensureSeconds(watched.horaFim!) || (hasStartTime ? ensureSeconds(watched.horaInicio!) || "23:59:59.999" : "23:59:59.999") : (hasStartTime ? ensureSeconds(watched.horaInicio!) || "23:59:59.999" : "23:59:59.999");
+    // Build end with sensible fallbacks:
+    const endDatePart = hasEndDate ? endDateVal : startDatePart;
+    const endTimePart = hasEndTime
+        ? (endTimeVal.length === 5 ? `${endTimeVal}:00` : endTimeVal)
+        : (hasStartTime ? (startTimeVal.length === 5 ? `${startTimeVal}:00` : startTimeVal) : "23:59:59.999");
     const endLocalIso = `${endDatePart}T${endTimePart}`;
 
     const endDt = DateTime.fromISO(endLocalIso, { zone });
-    if (!endDt.isValid) return { valid: false, message: "Fim Previsto inválido" };
+    if (!endDt.isValid) {
+        return { valid: false, message: "Fim Previsto inválido" };
+    }
 
-    if (endDt < startDt) return { valid: false, message: "Fim Previsto deve ser posterior ou igual ao Início Previsto." };
+    // Compare only if both are meaningful
+    if (endDt < startDt) {
+        return { valid: false, message: "Fim Previsto deve ser posterior ou igual ao Início Previsto." };
+    }
 
     return { valid: true };
-  };
+};
 
   const onSubmit = async (data: FormValues) => {
     try {
@@ -99,8 +117,7 @@ export default function EventoForm({
       // Start
       const startTimePart = data.horaInicio && data.horaInicio.trim() ? ensureSeconds(data.horaInicio) : "00:00:00";
       const startLocalIso = `${data.dataInicio}T${startTimePart}`;
-      const startDt = DateTime.fromISO(startLocalIso, { zone }).set({ millisecond: 0 });
-      if (!startDt.isValid) throw new Error("Início Previsto inválido");
+      const startDt = DateTime.fromISO(startLocalIso, { zone }).set({ millisecond: 0 });     
       const inicioUtcIso = startDt.toUTC().toISO({ suppressMilliseconds: false });
 
       // End
