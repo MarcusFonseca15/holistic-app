@@ -7,6 +7,8 @@ import AgendaCreateTaskModal from "../AgendaCreateTaskModal/AgendaCreateTaskModa
 
 export default function ActionBarClient({ initialDate }: { initialDate?: string }) {
   const [openCreate, setOpenCreate] = useState(false);
+  const [formType, setFormType] = useState<"task" | "event">("task");
+
   return (
     <>
       <div className={styles.actionsRow}>
@@ -14,7 +16,7 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
           type="button"
           className={styles.actionButton}
           aria-label="Adicionar tarefa"
-          onClick={() => setOpenCreate(true)}
+          onClick={() => {setFormType("task"); setOpenCreate(true)}}
         >
           + Tarefa
         </button>
@@ -23,9 +25,7 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
           type="button"
           className={styles.actionButton}
           aria-label="Adicionar evento"
-          onClick={() => {
-            /* abrir modal criar evento */
-          }}
+          onClick={() => {setFormType("event"); setOpenCreate(true)}}
         >
           + Evento
         </button>
@@ -34,7 +34,9 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
       <AgendaCreateTaskModal
         open={openCreate}
         onClose={() => setOpenCreate(false)}
+        formType={formType}
         initialDate={initialDate}
+
       />
     </>
   );
