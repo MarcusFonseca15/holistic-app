@@ -123,11 +123,11 @@ export default function EventoForm({
 
       const payload = {
         titulo: data.titulo,
-        descricao: data.descricao || null,
+        descricao: data.descricao || "",
         dataInicio: inicioUtcIso,
         dataFim: fimUtcIso,
         eRotina: !!data.eRotina,
-        local: data.local || null,
+        local: data.local || "",
         frequencia: data.frequencia ?? "NENHUMA",
       };
 
