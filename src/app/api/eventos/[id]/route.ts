@@ -37,6 +37,39 @@ export async function DELETE(
 }
 
 /**
+ * Buscar evento por ID
+ * @description Retorna um evento específico com suas tags.
+ * @response EventoSchema
+ * @tag Eventos
+ * @openapi
+ */
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const sessao = await auth.api.getSession({ headers: await headers() });
+  if (!sessao) {
+    return NextResponse.json(
+      { error: "Usuário não autorizado" },
+      { status: 401 },
+    );
+  }
+
+  const { id } = await params;
+  const { buscarEventoPorId } = await import("../eventos.repository");
+  const evento = await buscarEventoPorId(id, sessao.user.id);
+
+  if (!evento) {
+    return NextResponse.json(
+      { error: "Evento não encontrado" },
+      { status: 404 },
+    );
+  }
+
+  return NextResponse.json(evento);
+}
+
+/**
  * Atualizar um Evento por ID
  * @description Atualiza parcialmente um Evento do usuário.
  * @body AtualizarEventoSchema

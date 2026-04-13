@@ -9,8 +9,8 @@ import {
 
 //REGRAS DE NEGOCIO
 
-export async function listarEventos(usuarioId: string) {
-  return buscarTodosEventos(usuarioId);
+export async function listarEventos(usuarioId: string, termo?: string) {
+  return buscarTodosEventos(usuarioId, termo);
 }
 
 export async function cadastrarEvento(

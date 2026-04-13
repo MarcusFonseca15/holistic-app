@@ -50,3 +50,6 @@ export function calcularCargaDoDia(
 ): number {
   return tarefas.reduce((soma, t) => soma + obterPeso(t.prioridade), 0);
 }
+
+//FUNÇÕES PARA OBSERVAÇÃO DE RENDIMENTO
+//Separar por categoria, nivel de prioridade, etc
