@@ -1,7 +1,7 @@
-import { validarDatas } from "@/app/utils/datesValidator.utils";
-import { calcularStatusPorSubtarefas } from "@/app/utils/tarefa.utils";
 import { DateTime } from "luxon";
-import { listarTarefasPorData as listarTarefasPorDataRepo } from "./tarefas.repository";
+
+import { validarDatas } from "@/app/utils/dates.utils";
+import { calcularStatusPorSubtarefas } from "@/app/utils/tarefa.utils";
 
 import {
   AtualizarSubtarefaDTO,
@@ -9,6 +9,7 @@ import {
   CriarSubtarefaDTO,
   CriarTarefaDTO,
 } from "./tarefas.dto";
+import { listarTarefasPorData as listarTarefasPorDataRepo } from "./tarefas.repository";
 import {
   atualizarSubtarefa as atualizarSubtarefaRepo,
   atualizarTarefa as atualizarTarefaRepo,
@@ -42,7 +43,7 @@ export async function cadastrarTarefa(
   dados: CriarTarefaDTO,
   usuarioId: string,
 ) {
-  validarDatas(dados.inicioPrevisto, dados.fimPrevisto);  
+  validarDatas(dados.inicioPrevisto, dados.fimPrevisto);
   return criarTarefa(dados, usuarioId);
 }
 
@@ -201,14 +202,20 @@ export async function listarTarefasPorData(
 
   // data alvo (string ISO yyyy-MM-dd) — se não passada, pega hoje no timezone do cliente
   const targetDate = dateStr ?? DateTime.now().setZone(zone).toISODate(); // ex: '2026-04-11'
-  
+
   // criar inicio e fim do dia no timezone do cliente e converter para UTC
   const start = DateTime.fromISO(targetDate, { zone }).startOf("day").toUTC();
   const end = DateTime.fromISO(targetDate, { zone }).endOf("day").toUTC();
 
   const startUtc = start.toJSDate();
   const endUtc = end.toJSDate();
-  
-  return listarTarefasPorDataRepo(usuarioId, startUtc, endUtc, termo, page, limit);
-  
+
+  return listarTarefasPorDataRepo(
+    usuarioId,
+    startUtc,
+    endUtc,
+    termo,
+    page,
+    limit,
+  );
 }

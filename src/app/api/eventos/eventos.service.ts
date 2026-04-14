@@ -1,3 +1,5 @@
+import { fimDoDia } from "@/app/utils/dates.utils";
+
 import { CriarEventoDTO } from "./eventos.dto";
 import {
   atualizarEvento as atualizarEventoRepo,
@@ -17,8 +19,10 @@ export async function cadastrarEvento(
   dados: CriarEventoDTO,
   usuarioId: string,
 ) {
+  const dataFim = dados.dataFim ?? fimDoDia(dados.dataInicio);
+
   if (dados.dataInicio && dados.dataFim) {
-    if (dados.dataFim < dados.dataInicio) {
+    if (dataFim < dados.dataInicio) {
       throw new Error("A data de fim não pode ser anterior à data de início.");
     }
   }

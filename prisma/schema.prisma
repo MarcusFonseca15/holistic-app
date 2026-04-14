@@ -104,8 +104,8 @@ model Evento {
   usuarioId String
   titulo    String
   descricao String?
-  dataInicio    DateTime?
-  dataFim       DateTime?
+  dataInicio    DateTime
+  dataFim       DateTime
   duracaoEstimadaEmMin Int?
   eRotina   Boolean   @default(false)
   local     String?

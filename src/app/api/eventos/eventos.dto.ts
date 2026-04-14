@@ -5,7 +5,9 @@ export const EventoSchema = z.object({
   id: z.string().cuid(),
   titulo: z.string().min(1),
   descricao: z.string().nullable(),
-  dataInicio: z.coerce.date().nullable(),
+  dataInicio: z.coerce.date({
+    message: "A data de início é obrigatória",
+  }),
   dataFim: z.coerce.date().nullable(),
   duracaoEstimadaEmMin: z.number().nullable(),
   frequencia: z.nativeEnum(Frequencia).nullable(),
@@ -17,8 +19,8 @@ export const EventoSchema = z.object({
 export const CriarEventoSchema = z.object({
   titulo: z.string().min(1, "O título é obrigatório"),
   descricao: z.string().optional(),
-  dataInicio: z.coerce.date().optional(),
-  dataFim: z.coerce.date().optional(),
+  dataInicio: z.coerce.date(),
+  dataFim: z.coerce.date(),
   duracaoEstimadaEmMin: z.number().optional(),
   frequencia: z.nativeEnum(Frequencia).optional(),
   eRotina: z.boolean().default(false),
