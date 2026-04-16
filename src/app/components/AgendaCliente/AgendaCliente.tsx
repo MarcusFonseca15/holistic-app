@@ -6,6 +6,7 @@ import styles from "./AgendaCliente.module.scss";
 
 type Subtarefa = {
   id: string;
+  titulo: string;
   estaConcluida: boolean;
 };
 
@@ -242,6 +243,28 @@ export default function AgendaClient() {
                         />
                       </div>
                     </div>
+
+                    {subtCount > 0 && (
+                      <div className={styles.subtarefasContainer}>
+                        <ul className={styles.subtarefasList}>
+                          {(t.subtarefas ?? []).map((sub) => (
+                            <li
+                              key={sub.id}
+                              className={`${styles.subtarefaItem} ${
+                                sub.estaConcluida ? styles.concluida : ""
+                              }`}
+                            >
+                              <span className={styles.subtarefaCheckbox}>
+                                {sub.estaConcluida ? "✓" : "○"}
+                              </span>
+                              <span className={styles.subtarefaTitulo}>
+                                {sub.titulo}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
 
                     <div className={styles.taskFooter}>
                       <div>

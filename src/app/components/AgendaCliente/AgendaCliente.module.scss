@@ -262,6 +262,70 @@ $muted-border: rgba(93, 87, 107, 0.08);
   border: 1px solid rgba(15, 23, 42, 0.03);
 }
 
+/* Subtarefas Container */
+.subtarefasContainer {
+  margin: 4px 0;
+}
+
+.subtarefasList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Item da subtarefa */
+.subtarefaItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: $muted;
+  border-radius: 6px;
+  background: rgba($primary, 0.03);
+  transition: all 100ms ease;
+
+  &:hover {
+    background: rgba($primary, 0.06);
+  }
+
+  /* Quando concluída */
+  &.concluida {
+    opacity: 0.6;
+
+    .subtarefaTitulo {
+      text-decoration: line-through;
+      color: #999;
+    }
+
+    .subtarefaCheckbox {
+      color: #22c55e;
+      font-weight: 700;
+    }
+  }
+}
+
+/* Checkbox visual */
+.subtarefaCheckbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  color: rgba($primary, 0.5);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+/* Título da subtarefa */
+.subtarefaTitulo {
+  flex: 1;
+  word-break: break-word;
+  line-height: 1.3;
+}
+
 /* Responsividade */
 @media (max-width: 900px) {
   .taskTitle {
@@ -274,6 +338,9 @@ $muted-border: rgba(93, 87, 107, 0.08);
   }
   .taskItem {
     padding: 12px;
+  }
+  .subtarefaItem {
+    font-size: 12px;
   }
 }
 
