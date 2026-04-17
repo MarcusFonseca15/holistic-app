@@ -3,6 +3,8 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { DateTime } from "luxon";
 import styles from "./AgendaCliente.module.scss";
+import TaskFormWrapper from "../TaskFormWrapper/TaskFormWrapper";
+import EventFormWrapper from "../EventFormWrapper/EventFormWrapper";
 
 type Subtarefa = {
   id: string;
@@ -24,6 +26,22 @@ type Tarefa = {
   subtarefas?: Subtarefa[];
 };
 
+type Evento = {
+  id: string;
+  titulo: string;
+  descricao?: string | null;
+  dataInicio: string;
+  dataFim?: string | null;
+  local?: string | null;
+  eRotina?: boolean;
+  frequencia?: string | null;
+};
+
+type SelectedItem = 
+  | { type: "tarefa"; data: Tarefa }
+  | { type: "subtarefa"; data: Subtarefa; tarefaId: string }
+  | { type: "evento"; data: Evento };
+
 export default function AgendaClient() {
   const [tz] = useState(() => {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -34,11 +52,17 @@ export default function AgendaClient() {
   );
 
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
+  const [eventos, setEventos] = useState<Evento[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
   const pageSize = 3; // local pagination size
   const [total, setTotal] = useState<number | null>(null);
   const [q, setQ] = useState<string>("");
+
+  // Seleção múltipla
+  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
+  const [editingItem, setEditingItem] = useState<SelectedItem | null>(null);
+  const [showEditForm, setShowEditForm] = useState(false);
 
   useEffect(() => {
     fetchForDate(date, 1, q);
@@ -67,10 +91,137 @@ export default function AgendaClient() {
       } else {
         console.error("Erro na API", json);
       }
+
+      // Carregar eventos
+      try {
+        const evRes = await fetch(`/api/eventos`);
+        if (evRes.ok) {
+          const evData = await evRes.json();
+          setEventos(Array.isArray(evData) ? evData : []);
+        }
+      } catch (err) {
+        console.error("Erro ao carregar eventos:", err);
+      }
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  }
+
+  // Selecionar/desselecionar item
+  function toggleItemSelection(itemId: string, event: React.MouseEvent) {
+    event.stopPropagation();
+    setSelectedItems((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(itemId)) {
+        newSet.delete(itemId);
+      } else {
+        newSet.add(itemId);
+      }
+      return newSet;
+    });
+  }
+
+  // Abrir formulário de edição
+  function openEditForm(item: SelectedItem) {
+    setEditingItem(item);
+    setShowEditForm(true);
+  }
+
+  // Fechar formulário de edição
+  function closeEditForm() {
+    setShowEditForm(false);
+    setEditingItem(null);
+  }
+
+  // Excluir items selecionados
+  async function handleDeleteSelected() {
+    if (selectedItems.size === 0) return;
+
+    if (!confirm(`Excluir ${selectedItems.size} item(ns)?`)) return;
+
+    try {
+      for (const itemId of selectedItems) {
+        // Determinar tipo (tarefa/subtarefa/evento)
+        const tarefa = tarefas.find((t) => t.id === itemId);
+        if (tarefa) {
+          await fetch(`/api/tarefas/${itemId}`, { method: "DELETE" });
+          setTarefas((prev) => prev.filter((t) => t.id !== itemId));
+        } else {
+          const evento = eventos.find((e) => e.id === itemId);
+          if (evento) {
+            await fetch(`/api/eventos/${itemId}`, { method: "DELETE" });
+            setEventos((prev) => prev.filter((e) => e.id !== itemId));
+          } else {
+            // Pode ser subtarefa - buscar em todas as tarefas
+            for (const t of tarefas) {
+              const sub = t.subtarefas?.find((s) => s.id === itemId);
+              if (sub) {
+                await fetch(`/api/subtarefas/${itemId}`, { method: "DELETE" });
+                setTarefas((prev) =>
+                  prev.map((tar) => ({
+                    ...tar,
+                    subtarefas: (tar.subtarefas ?? []).filter((s) => s.id !== itemId),
+                  }))
+                );
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      setSelectedItems(new Set());
+    } catch (err) {
+      console.error("Erro ao excluir:", err);
+      alert("Erro ao excluir item");
+    }
+  }
+
+  // Handler para atualização de tarefa via formulário
+  async function handleUpdateTarefa(updatedData: any) {
+    if (!editingItem || editingItem.type !== "tarefa") return;
+
+    try {
+      const res = await fetch(`/api/tarefas/${editingItem.data.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedData),
+      });
+
+      if (res.ok) {
+        const updated = await res.json();
+        setTarefas((prev) =>
+          prev.map((t) => (t.id === updated.id ? updated : t))
+        );
+        closeEditForm();
+      }
+    } catch (err) {
+      console.error("Erro ao atualizar tarefa:", err);
+    }
+  }
+
+  // Handler para atualização de evento via formulário
+  async function handleUpdateEvento(updatedData: any) {
+    if (!editingItem || editingItem.type !== "evento") return;
+
+    try {
+      const res = await fetch(`/api/eventos/${editingItem.data.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedData),
+      });
+
+      if (res.ok) {
+        const updated = await res.json();
+        setEventos((prev) =>
+          prev.map((e) => (e.id === updated.id ? updated : e))
+        );
+        closeEditForm();
+      }
+    } catch (err) {
+      console.error("Erro ao atualizar evento:", err);
     }
   }
 
@@ -286,6 +437,56 @@ export default function AgendaClient() {
         <p>Carregando...</p>
       ) : (
         <>
+          {/* Botões de ação quando há seleção */}
+          {selectedItems.size > 0 && (
+            <div className={styles.actionBar}>
+              <span>{selectedItems.size} item(ns) selecionado(s)</span>
+              <div className={styles.actionButtons}>
+                {selectedItems.size === 1 && (
+                  <button
+                    type="button"
+                    className={styles.btnEdit}
+                    onClick={() => {
+                      // Encontrar o item selecionado
+                      const itemId = Array.from(selectedItems)[0];
+                      const tarefa = tarefas.find((t) => t.id === itemId);
+                      if (tarefa) {
+                        openEditForm({ type: "tarefa", data: tarefa });
+                      } else {
+                        const evento = eventos.find((e) => e.id === itemId);
+                        if (evento) {
+                          openEditForm({ type: "evento", data: evento });
+                        } else {
+                          // Procurar subtarefa
+                          for (const t of tarefas) {
+                            const sub = t.subtarefas?.find((s) => s.id === itemId);
+                            if (sub) {
+                              openEditForm({
+                                type: "subtarefa",
+                                data: sub,
+                                tarefaId: t.id,
+                              });
+                              break;
+                            }
+                          }
+                        }
+                      }
+                    }}
+                  >
+                    Editar
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.btnDelete}
+                  onClick={handleDeleteSelected}
+                >
+                  Excluir
+                </button>
+              </div>
+            </div>
+          )}
+
           <ul className={styles.taskList}>
             {paged.length === 0 ? (
               <li style={{ padding: 12 }}>Nenhuma tarefa neste dia.</li>
@@ -301,7 +502,30 @@ export default function AgendaClient() {
                 const statusClass = `${styles.badge} ${styles.status} ${t.status}`;
 
                 return (
-                  <li key={t.id} className={styles.taskItem}>
+                  <li
+                    key={t.id}
+                    className={`${styles.taskItem} ${
+                      selectedItems.has(t.id) ? styles.selected : ""
+                    }`}
+                  >
+                    {/* Checkbox de seleção */}
+                    <button
+                      type="button"
+                      className={`${styles.selectCheckbox} ${
+                        selectedItems.has(t.id) ? styles.checked : ""
+                      }`}
+                      onClick={(e) => toggleItemSelection(t.id, e)}
+                      title="Selecionar"
+                      aria-label="Selecionar"
+                      style={{
+                        position: "absolute",
+                        top: 12,
+                        right: 12,
+                      }}
+                    >
+                      {selectedItems.has(t.id) ? "✓" : ""}
+                    </button>
+
                     <div className={styles.taskTop}>
                       <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
                         <button
@@ -342,18 +566,46 @@ export default function AgendaClient() {
                               key={sub.id}
                               className={`${styles.subtarefaItem} ${
                                 sub.estaConcluida ? styles.concluida : ""
-                              }`}
-                              onClick={() => handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida)}
-                              style={{ cursor: "pointer" }}
+                              } ${selectedItems.has(sub.id) ? styles.selected : ""}`}
+                              style={{
+                                cursor: "pointer",
+                                position: "relative",
+                              }}
                               role="button"
                               tabIndex={0}
                               onKeyDown={(e) => {
                                 if (e.key === "Enter" || e.key === " ") {
                                   e.preventDefault();
+                                  if (selectedItems.size > 0) {
+                                    toggleItemSelection(sub.id, e as any);
+                                  } else {
+                                    handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida);
+                                  }
+                                }
+                              }}
+                              onClick={(e) => {
+                                if (selectedItems.size > 0) {
+                                  toggleItemSelection(sub.id, e);
+                                } else {
                                   handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida);
                                 }
                               }}
                             >
+                              {/* Checkbox seleção subtarefa */}
+                              <button
+                                type="button"
+                                className={`${styles.selectCheckbox} ${
+                                  selectedItems.has(sub.id) ? styles.checked : ""
+                                }`}
+                                onClick={(e) => toggleItemSelection(sub.id, e)}
+                                style={{
+                                  position: "absolute",
+                                  top: -2,
+                                  right: -8,
+                                }}
+                              >
+                                {selectedItems.has(sub.id) ? "✓" : ""}
+                              </button>
                               <span className={styles.subtarefaCheckbox}>
                                 {sub.estaConcluida ? "✓" : "○"}
                               </span>
@@ -404,6 +656,44 @@ export default function AgendaClient() {
               </button>
             </div>
           </div>
+
+          {/* Modal de edição */}
+          {showEditForm && editingItem && (
+            <div className={styles.modal} onClick={closeEditForm}>
+              <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className={styles.closeBtn}
+                  onClick={closeEditForm}
+                  aria-label="Fechar"
+                >
+                  ✕
+                </button>
+
+                {editingItem.type === "tarefa" && (
+                  <TaskFormWrapper
+                    key={editingItem.data.id}
+                    defaultZone={tz}
+                    tarefaData={editingItem.data}
+                    isEditing={true}
+                    onCreated={handleUpdateTarefa}
+                    onCancel={closeEditForm}
+                  />
+                )}
+
+                {editingItem.type === "evento" && (
+                  <EventFormWrapper
+                    key={editingItem.data.id}
+                    defaultZone={tz}
+                    eventoData={editingItem.data}
+                    isEditing={true}
+                    onCreated={handleUpdateEvento}
+                    onCancel={closeEditForm}
+                  />
+                )}
+              </div>
+            </div>
+          )}
         </>
       )}
     </section>
