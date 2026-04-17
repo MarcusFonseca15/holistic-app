@@ -98,6 +98,85 @@ export default function AgendaClient() {
     return t.estaConcluida ? 100 : 0;
   }
 
+  // Toggle subtarefa entre concluída/pendente
+  async function handleToggleSubtarefa(tarefaId: string, subtarefaId: string, estaConcluida: boolean) {
+    try {
+      const res = await fetch(`/api/subtarefas/${subtarefaId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ estaConcluida: !estaConcluida }),
+      });
+
+      if (res.ok) {
+        // Atualiza localmente
+        setTarefas((prev) =>
+          prev.map((t) => {
+            if (t.id !== tarefaId) return t;
+            return {
+              ...t,
+              subtarefas: (t.subtarefas ?? []).map((s) =>
+                s.id === subtarefaId ? { ...s, estaConcluida: !estaConcluida } : s
+              ),
+            };
+          })
+        );
+      } else {
+        const error = await res.json();
+        console.error("Erro ao atualizar subtarefa:", error);
+      }
+    } catch (err) {
+      console.error("Erro:", err);
+    }
+  }
+
+  // Toggle tarefa entre concluída/pendente
+  async function handleToggleTarefa(tarefaId: string, estaConcluida: boolean) {
+    const tarefa = tarefas.find((t) => t.id === tarefaId);
+    if (!tarefa) return;
+
+    // Se tem subtarefas e quer marcar como concluída, valida
+    if (!estaConcluida && (tarefa.subtarefas ?? []).length > 0) {
+      const pendentes = (tarefa.subtarefas ?? []).filter((s) => !s.estaConcluida);
+      if (pendentes.length > 0) {
+        alert(`Você tem ${pendentes.length} subtarefa(s) pendente(s). Conclua todas antes.`);
+        return;
+      }
+    }
+
+    try {
+      const res = await fetch(`/api/tarefas/${tarefaId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          estaConcluida: !estaConcluida,
+          status: !estaConcluida ? "CONCLUIDA" : "PENDENTE",
+          concluidaEm: !estaConcluida ? new Date() : null,
+        }),
+      });
+
+      if (res.ok) {
+        // Atualiza localmente
+        setTarefas((prev) =>
+          prev.map((t) =>
+            t.id === tarefaId
+              ? {
+                  ...t,
+                  estaConcluida: !estaConcluida,
+                  status: !estaConcluida ? "CONCLUIDA" : "PENDENTE",
+                  concluidaEm: !estaConcluida ? new Date().toISOString() : null,
+                }
+              : t
+          )
+        );
+      } else {
+        const error = await res.json();
+        console.error("Erro ao atualizar tarefa:", error);
+      }
+    } catch (err) {
+      console.error("Erro:", err);
+    }
+  }
+
   // filter by search query (case-insensitive)
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -224,9 +303,20 @@ export default function AgendaClient() {
                 return (
                   <li key={t.id} className={styles.taskItem}>
                     <div className={styles.taskTop}>
-                      <div>
-                        <div className={styles.taskTitle}>{t.titulo}</div>
-                        {t.descricao && <div className={styles.taskMeta}>{t.descricao}</div>}
+                      <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                        <button
+                          type="button"
+                          className={styles.taskCheckButton}
+                          onClick={() => handleToggleTarefa(t.id, t.estaConcluida)}
+                          title={t.estaConcluida ? "Marcar como pendente" : "Marcar como concluída"}
+                          aria-label={t.estaConcluida ? "Marcar como pendente" : "Marcar como concluída"}
+                        >
+                          {t.estaConcluida ? "✓" : "○"}
+                        </button>
+                        <div>
+                          <div className={styles.taskTitle}>{t.titulo}</div>
+                          {t.descricao && <div className={styles.taskMeta}>{t.descricao}</div>}
+                        </div>
                       </div>
 
                       <div className={styles.badges}>
@@ -253,6 +343,16 @@ export default function AgendaClient() {
                               className={`${styles.subtarefaItem} ${
                                 sub.estaConcluida ? styles.concluida : ""
                               }`}
+                              onClick={() => handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida)}
+                              style={{ cursor: "pointer" }}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida);
+                                }
+                              }}
                             >
                               <span className={styles.subtarefaCheckbox}>
                                 {sub.estaConcluida ? "✓" : "○"}
