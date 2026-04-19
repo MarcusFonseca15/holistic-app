@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { DateTime } from "luxon";
 
-import AgendaTestClient from "./AgendaTestClient";
+import Calendar from "./Calendar"
 
 export default async function AgendaPage() {
   const sessao = await auth.api.getSession({ headers: await headers() });
@@ -13,8 +13,8 @@ export default async function AgendaPage() {
   }
 
   const nomeUsuario = sessao.user?.name ?? null;
-  const zone = "America/Bahia"; // or derive from session/user preference
+  const zone = "America/Bahia"; 
   const initialDate = DateTime.now().setZone(zone).toISODate(); // 'yyyy-MM-dd'
 
-  return <AgendaTestClient nomeUsuario={nomeUsuario} initialDate={initialDate} zone={zone} />;
+  return <Calendar nomeUsuario={nomeUsuario} initialDate={initialDate} zone={zone} />;
 }

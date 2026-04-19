@@ -7,9 +7,9 @@ import CalendarMonthView, { CalendarItem } from "@/app/components/CalendarMonthV
 import ActionBarClient from "@/app/components/ActionBarClient/ActionBarClient";
 import Greeting from "@/app/components/Greetings/Greetings";
 
-import styles from "./agenda.module.scss";
+import styles from "./calendar.module.scss";
 
-export default function AgendaTestClient({
+export default function Calendar({
   nomeUsuario,
   initialDate,
   zone,
