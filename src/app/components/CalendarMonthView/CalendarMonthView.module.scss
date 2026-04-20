@@ -1,70 +1,26 @@
-/* CalendarMonthView.module.scss */
-
 :root {
   --primary: #5843FF;
-  --secondary: #8C8CFF; /* tasks background */
-  --aux: #5D576B;       /* events background */
+  --secondary: #8C8CFF;
+  --aux: #5D576B;
   --accent-cyan: #61E8E1;
   --surface: #F7EBE8;
   --text: #0f172a;
   --muted: #64748b;
 }
 
-/* container */
 .calendarWrap {
   width: 100%;
   box-sizing: border-box;
-  --fc-event-max-width: 100%;
   font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
 }
 
-/* override FullCalendar base styles where useful */
-.fc {
-  color: var(--text);
-}
-
-/* Event colors by class */
-.fc-daygrid-event.fc-event-task .fc-event-main-frame,
-.fc-event-task {
-  background: var(--secondary) !important;
-  border-color: var(--secondary) !important;
-  color: #fff !important;
-}
-
-.fc-daygrid-event.fc-event-evt .fc-event-main-frame,
-.fc-event-evt {
-  background: var(--aux) !important;
-  border-color: var(--aux) !important;
-  color: #fff !important;
-}
-
-/* Event content padding & truncation */
-.fc .fc-event-main {
-  padding: 4px 6px;
-  font-size: 12px;
-  line-height: 1.1;
-}
-
-/* Make multi-day segments look contiguous (remove radius for middle segments) */
-.fc .fc-daygrid-event .fc-event-main-frame {
-  border-radius: 8px;
-  overflow: hidden;
+/* event content layout */
+.eventContent {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  gap: 2px;
 }
 
-/* start/end segment radiuses */
-.fc .fc-daygrid-event[data-start="true"] .fc-event-main-frame {
-  border-top-left-radius: 8px;
-  border-bottom-left-radius: 8px;
-}
-.fc .fc-daygrid-event[data-end="true"] .fc-event-main-frame {
-  border-top-right-radius: 8px;
-  border-bottom-right-radius: 8px;
-}
-
-/* small title truncation */
 .eventTitle {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -74,15 +30,31 @@
   color: inherit;
 }
 
-/* small date label for multi-day/timed events (optional) */
 .eventTime {
   font-size: 10px;
-  opacity: 0.9;
-  color: rgba(255,255,255,0.9);
+  opacity: 0.95;
+  color: rgba(255, 255, 255, 0.95);
 }
 
-/* more link style */
-.fc-daygrid-day-top a, /* default day number link */
+/* visual niceties for multi-day */
+.fc .fc-daygrid-event .fc-event-main-frame {
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fc .fc-daygrid-event[data-start="true"] .fc-event-main-frame {
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+.fc .fc-daygrid-event[data-end="true"] .fc-event-main-frame {
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
 .fc-daygrid-more-link {
   color: var(--primary);
   cursor: pointer;
@@ -90,22 +62,22 @@
   text-decoration: none;
 }
 
-/* Highlight on hover */
 .fc .fc-daygrid-event:hover .fc-event-main-frame {
   box-shadow: 0 6px 14px rgba(88, 67, 255, 0.12);
   transform: translateY(-2px);
 }
 
-/* Responsive adjustments */
+/* responsive tweaks */
 @media (max-width: 720px) {
   .calendarWrap {
     font-size: 13px;
   }
+
   .fc .fc-event-main {
     padding: 3px 5px;
     font-size: 11px;
   }
-  /* reduce daycell height a bit to fit */
+
   .fc-daygrid-day-frame {
     min-height: 64px;
   }
