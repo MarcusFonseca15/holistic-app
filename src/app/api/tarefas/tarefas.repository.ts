@@ -1,7 +1,7 @@
-import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
-
 import { DateTime } from "luxon";
+
+import { prisma } from "@/lib/prisma";
 
 import {
   AtualizarSubtarefaDTO,
@@ -190,7 +190,7 @@ export async function listarTarefasPorData(
   //    - Se tem somente inicioPrevisto (fimPrevisto null) => inicioPrevisto dentro do dia
   //    - Se não tem inicioPrevisto => usar criadaEm dentro do dia (fallback)
 
-    const andClauses: Prisma.TarefaWhereInput[] = [];
+  const andClauses: Prisma.TarefaWhereInput[] = [];
 
   // termo (opcional)
   if (termo && termo.trim()) {
@@ -252,8 +252,9 @@ export async function listarTarefasPorData(
     prisma.tarefa.count({ where }),
   ]);
 
- 
   return { tarefas, total, page: Math.max(page, 1), limit: take };
 }
 
+//------ ROTINAS ------
 
+export async function buscarRotinaTarefas(usuarioId) {}
