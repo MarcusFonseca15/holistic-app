@@ -32,20 +32,27 @@ export async function listarRotina(
         titulo: true,
         inicioPrevisto: true,
         fimPrevisto: true,
+        diaSemana: true,
       },
     }),
     prisma.evento.findMany({
-      where: { usuarioId, eRotina: true },
-      select: { id: true, titulo: true, dataInicio: true, dataFim: true },
+      where: { usuarioId, eRotina: true, estaConcluida: false },
+      select: {
+        id: true,
+        titulo: true,
+        inicioPrevisto: true,
+        fimPrevisto: true,
+        diaSemana: true,
+      },
     }),
   ]);
 
-  const compromissosTarefas: CompromissoRotina[] = tarefas
-    .filter((t) => t.inicioPrevisto && t.fimPrevisto)
+  const compromissosTarefas = tarefas
+    .filter((t) => t.inicioPrevisto && t.fimPrevisto && t.diaSemana !== null)
     .map((t) => ({
       id: t.id,
       titulo: t.titulo,
-      diaSemana: extrairDia(t.inicioPrevisto!),
+      diaSemana: diasemanaEnumParaNumero(t.diaSemana!), // converte enum → 0-6
       horaInicio: extrairHora(t.inicioPrevisto!),
       horaFim: extrairHora(t.fimPrevisto!),
       tipo: "TAREFA" as const,
@@ -61,6 +68,20 @@ export async function listarRotina(
   }));
 
   return [...compromissosTarefas, ...compromissosEventos];
+}
+
+const ENUM_PARA_NUMERO: Record<string, DiaSemana> = {
+  DOMINGO: 0,
+  SEGUNDA: 1,
+  TERCA: 2,
+  QUARTA: 3,
+  QUINTA: 4,
+  SEXTA: 5,
+  SABADO: 6,
+};
+
+function diasemanaEnumParaNumero(dia: string): DiaSemana {
+  return ENUM_PARA_NUMERO[dia] ?? 1;
 }
 
 // ── Verificação de colisão ────────────────────────────────────────────────────
