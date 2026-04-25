@@ -1,0 +1,94 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 52px repeat(7, 1fr);
+  border-bottom: 1px solid #e2e8f0;
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 2;
+}
+
+.headerHora {
+  border-right: 1px solid #e2e8f0;
+}
+
+.headerDia {
+  padding: 10px 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  border-right: 1px solid #e2e8f0;
+
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.corpo {
+  display: grid;
+  grid-template-columns: 52px repeat(7, 1fr);
+  overflow-y: auto;
+  max-height: 540px;
+}
+
+.colunaHoras {
+  border-right: 1px solid #e2e8f0;
+}
+
+.slotHora {
+  height: 32px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding-right: 8px;
+  font-size: 11px;
+  color: #94a3b8;
+  padding-top: 2px;
+  box-sizing: border-box;
+}
+
+.colunaDia {
+  position: relative;
+  border-right: 1px solid #e2e8f0;
+
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.slot {
+  width: 100%;
+  box-sizing: border-box;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background 0.1s;
+
+  &:nth-child(even) {
+    border-bottom: 1px dashed #e2e8f0;
+  }
+}
+
+.slotHover {
+  background: #eff6ff;
+}
+
+.preview {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  border-radius: 6px;
+  background: rgba(79, 142, 247, 0.25);
+  border: 2px dashed #4f8ef7;
+  pointer-events: none;
+  z-index: 1;
+}
