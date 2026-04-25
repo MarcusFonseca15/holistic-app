@@ -1,0 +1,39 @@
+.bloco {
+  border-radius: 6px;
+  padding: 4px 7px;
+  cursor: pointer;
+  overflow: hidden;
+  z-index: 1;
+  transition: opacity 0.15s, filter 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+
+  &:hover {
+    filter: brightness(0.93);
+  }
+}
+
+.tarefa {
+  background: linear-gradient(135deg, #4f8ef7, #6cc1ff);
+  color: #fff;
+}
+
+.evento {
+  background: linear-gradient(135deg, #10b981, #34d399);
+  color: #fff;
+}
+
+.titulo {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.horario {
+  font-size: 11px;
+  opacity: 0.85;
+}
