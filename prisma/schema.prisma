@@ -81,6 +81,7 @@ model Tarefa {
   status               Status      @default(PENDENTE)
   ajusteAutomatico     Boolean     @default(false)
   eRotina              Boolean     @default(false)
+  diaSemana DiaSemana?
   frequencia           Frequencia?
   estaConcluida        Boolean     @default(false)
   concluidaEm          DateTime?
@@ -108,6 +109,7 @@ model Evento {
   dataFim       DateTime
   duracaoEstimadaEmMin Int?
   eRotina   Boolean   @default(false)
+  diaSemana DiaSemana?
   local     String?
   criadoEm  DateTime  @default(now())
   usuario   User      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
@@ -164,4 +166,14 @@ enum Frequencia {
   SEMANAL
   MENSAL
   ANUAL
+}
+
+enum DiaSemana {
+  DOMINGO
+  SEGUNDA
+  TERCA
+  QUARTA
+  QUINTA
+  SEXTA
+  SABADO
 }
