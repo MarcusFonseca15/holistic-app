@@ -254,7 +254,3 @@ export async function listarTarefasPorData(
 
   return { tarefas, total, page: Math.max(page, 1), limit: take };
 }
-
-//------ ROTINAS ------
-
-export async function buscarRotinaTarefas(usuarioId) {}

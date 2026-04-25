@@ -64,7 +64,3 @@ export async function deletarEventoPorId(id: string, usuarioId: string) {
     where: { id, usuarioId },
   });
 }
-
-//------ ROTINAS ------
-
-export async function buscarRotinaEventos(usuarioId) {}
