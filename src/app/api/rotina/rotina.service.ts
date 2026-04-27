@@ -36,12 +36,12 @@ export async function listarRotina(
       },
     }),
     prisma.evento.findMany({
-      where: { usuarioId, eRotina: true, estaConcluida: false },
+      where: { usuarioId, eRotina: true},
       select: {
         id: true,
         titulo: true,
-        inicioPrevisto: true,
-        fimPrevisto: true,
+        dataInicio: true,
+        dataFim: true,
         diaSemana: true,
       },
     }),
@@ -61,9 +61,9 @@ export async function listarRotina(
   const compromissosEventos: CompromissoRotina[] = eventos.map((e) => ({
     id: e.id,
     titulo: e.titulo,
-    diaSemana: extrairDia(e.dataInicio),
-    horaInicio: extrairHora(e.dataInicio),
-    horaFim: extrairHora(e.dataFim),
+    diaSemana: diasemanaEnumParaNumero(e.diaSemana!),
+    horaInicio: extrairHora(e.dataInicio),   // era e.inicioPrevisto
+    horaFim: extrairHora(e.dataFim),         // era e.fimPrevisto
     tipo: "EVENTO" as const,
   }));
 
