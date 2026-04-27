@@ -162,7 +162,6 @@ enum Status {
 
 enum Frequencia {
   NENHUMA
-  DIARIA
   SEMANAL
   MENSAL
   ANUAL

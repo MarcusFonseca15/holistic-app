@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
 import { DateTime } from "luxon";
-import VerticalMenu from "@/app/components/VerticalMenu/VerticalMenu";
-import CalendarMonthView, { CalendarItem } from "@/app/components/CalendarMonthView/CalendarMonthView";
+import { useCallback, useRef,useState } from "react";
+
 import ActionBarClient from "@/app/components/ActionBarClient/ActionBarClient";
+import CalendarMonthView, { CalendarItem } from "@/app/components/CalendarMonthView/CalendarMonthView";
 import Greeting from "@/app/components/Greetings/Greetings";
+import VerticalMenu from "@/app/components/VerticalMenu/VerticalMenu";
 
 import styles from "./calendar.module.scss";
 
