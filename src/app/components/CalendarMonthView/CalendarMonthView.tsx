@@ -25,14 +25,14 @@ export type CalendarItem = {
   start: string;
   end?: string | null;
   allDay?: boolean;
-  color?: string; // optional per-item color override (hex/string)
+  color?: string;
   extended?: any;
 };
 
 type Props = {
   events: CalendarItem[];
   timezone?: string;
-  initialDate?: string; // yyyy-MM-dd
+  initialDate?: string;
   onMoreClick?: (dateIso: string, items: CalendarItem[]) => void;
   onEventClick?: (item: CalendarItem) => void;
   onEventsChange?: (payload: {
@@ -56,20 +56,30 @@ export default function CalendarMonthView({
   const [currentDate, setCurrentDate] = useState<string | undefined>(initialDate);
   const draggingSetRef = useRef<CalendarItem[] | null>(null);
 
-  // Map CalendarItem -> FullCalendar EventInput using documented props
+  // Normalize and memoize EventInput list to avoid recreating unchanged event objects.
+  // We key by item.id and reuse previous objects from a ref-cache when the fields didn't change.
+  const prevFcEventMapRef = useRef<Map<string, EventInput>>(new Map());
   const fcEvents: EventInput[] = useMemo(() => {
-    return events.map((it) => {
+    const nextMap = new Map<string, EventInput>();
+    const out: EventInput[] = [];
+
+    for (const it of events) {
+      const id = String(it.id);
       const isTask = it.type === "task";
-      const bg = it.color ?? (isTask ? "#5843FF"  : "#484456");
+      const bg = it.color ?? (isTask ? "#5843FF" : "#484456");
       const border = bg;
       const text = "#ffffff";
 
-      return {
-        id: it.id,
+      // Normalize end: undefined when not present
+      const endVal = it.end ? it.end : undefined;
+      const allDayVal = !!it.allDay;
+
+      const newObj: EventInput = {
+        id,
         title: it.title,
         start: it.start,
-        end: it.end ?? undefined,
-        allDay: !!it.allDay,
+        end: endVal,
+        allDay: allDayVal,
         backgroundColor: bg,
         borderColor: border,
         textColor: text,
@@ -78,11 +88,34 @@ export default function CalendarMonthView({
           calendarItem: it,
           masterId: it.masterId ?? null,
         },
-      } as EventInput;
-    });
+      };
+
+      const prev = prevFcEventMapRef.current.get(id);
+      // compare relevant fields shallowly to decide if we can reuse previous object
+      const equal =
+        prev &&
+        prev.title === newObj.title &&
+        prev.start === newObj.start &&
+        (prev.end ?? undefined) === (newObj.end ?? undefined) &&
+        prev.allDay === newObj.allDay &&
+        JSON.stringify(prev.extendedProps?.calendarItem?.masterId) === JSON.stringify(newObj.extendedProps.calendarItem.masterId) &&
+        prev.backgroundColor === newObj.backgroundColor;
+
+      if (equal && prev) {
+        // reuse previous reference
+        out.push(prev);
+        nextMap.set(id, prev);
+      } else {
+        out.push(newObj);
+        nextMap.set(id, newObj);
+      }
+    }
+
+    // swap cache
+    prevFcEventMapRef.current = nextMap;
+    return out;
   }, [events]);
 
-  // Render event content (title + optional time)
   const renderEventContent = (arg: EventContentArg) => {
     const title = arg.event.title;
     const start = arg.event.start;
@@ -198,6 +231,44 @@ export default function CalendarMonthView({
     draggingSetRef.current = null;
   };
 
+  // add above the return()
+const handleEventDidMount = (info: any) => {
+  try {
+    const el = info.el as HTMLElement;
+    if (!el) return;
+    if (el.dataset.__styled === "1") return;
+    el.dataset.__styled = "1";
+
+    const frame = el.querySelector<HTMLElement>(".fc-event-main-frame, .fc-event-main") as HTMLElement | null;
+    if (frame) {
+      frame.style.overflow = "hidden";
+      frame.style.boxSizing = "border-box";
+      frame.style.maxWidth = "100%";
+      frame.style.transform = "none";
+      // ensure child text doesn't wrap to multiple lines or escape
+      frame.style.whiteSpace = "nowrap";
+    }
+
+    const titleNode = el.querySelector<HTMLElement>(".fc-event-title, .eventTitle, .fc-event-title-inner") as HTMLElement | null;
+    if (titleNode) {
+      titleNode.style.overflow = "hidden";
+      titleNode.style.textOverflow = "ellipsis";
+      titleNode.style.whiteSpace = "nowrap";
+      titleNode.style.display = "block";
+      titleNode.style.maxWidth = "100%";
+      titleNode.style.boxSizing = "border-box";
+    }
+
+    const dayCell = el.closest(".fc-daygrid-day-frame") as HTMLElement | null;
+    if (dayCell) {
+      dayCell.style.overflow = "hidden";
+      dayCell.style.position = dayCell.style.position || "relative";
+    }
+  } catch (err) {
+    console.debug("eventDidMount error", err);
+  }
+};
+
   return (
     <div className={styles.calendarWrap}>
       <FullCalendar
@@ -206,6 +277,7 @@ export default function CalendarMonthView({
         initialView="dayGridMonth"
         locale={ptBr}
         initialDate={initialDate}
+        eventDidMount={handleEventDidMount}
         headerToolbar={{ left: "prev,next today", center: "title", right: "" }}
         dayMaxEvents={4}
         moreLinkContent={(args) => `+${args.num} mais`}

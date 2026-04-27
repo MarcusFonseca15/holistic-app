@@ -172,7 +172,6 @@ export async function buscarItensPorIntervalo(
  * - Will validate basic constraints (end >= start; tasks concluded cannot be moved).
  */
 export async function aplicarBulkUpdate(usuarioId: string, payload: any) {
-  const prismaTxn = prisma.$transaction;
   const newStarts: Array<{ id: string; newStart?: string; newEnd?: string; type?: "task" | "event" }> = Array.isArray(payload.newStarts) ? payload.newStarts : [];
   const moved: Array<{ id: string; type?: "task" | "event" }> = Array.isArray(payload.moved) ? payload.moved : [];
   const deltaDays: number | undefined = typeof payload.deltaDays === "number" ? payload.deltaDays : undefined;
@@ -180,37 +179,51 @@ export async function aplicarBulkUpdate(usuarioId: string, payload: any) {
   const updated: any[] = [];
   const failed: any[] = [];
 
-  // Use transaction - all or nothing
-  return await prismaTxn(async (tx) => {
-    // helper to attempt update a task
+  // Run transaction directly on prisma
+  return await prisma.$transaction(async (tx) => {
+    // helper to attempt update a task using transactional client
     const tryUpdateTask = async (id: string, data: any) => {
       try {
-        // validate not concluded
         const tarefa = await tx.tarefa.findUnique({ where: { id } });
         if (!tarefa) throw new Error("Tarefa não encontrada");
+        if (tarefa.usuarioId !== usuarioId) throw new Error("Acesso negado");
         if (tarefa.estaConcluida) throw new Error("Tarefa concluída não pode ser movida");
-        // prepare update payload
+
         const updatePayload: any = {};
         if (data.newStart) updatePayload.inicioPrevisto = DateTime.fromISO(data.newStart, { zone: "utc" }).toJSDate();
         if (data.newEnd !== undefined) updatePayload.fimPrevisto = data.newEnd ? DateTime.fromISO(data.newEnd, { zone: "utc" }).toJSDate() : null;
-        // update using repo function atualizarTarefaRepo which expects (id, usuarioId, dados)
-        const updatedTarefa = await atualizarTarefaRepo(id, usuarioId, updatePayload);
+        console.log("######################", data.newStart);
+        console.log(data.newEnd);
+
+        const updatedTarefa = await tx.tarefa.update({
+          where: { id },
+          data: updatePayload,
+        });
+
         return { ok: true, item: updatedTarefa };
       } catch (err: any) {
         return { ok: false, reason: err?.message ?? String(err) };
       }
     };
 
-    // helper to attempt update an event
+    // helper to attempt update an event using transactional client
     const tryUpdateEvent = async (id: string, data: any) => {
       try {
         const evento = await tx.evento.findUnique({ where: { id } });
         if (!evento) throw new Error("Evento não encontrado");
-        // prepare update payload
+        if (evento.usuarioId !== usuarioId) throw new Error("Acesso negado");
+
         const updatePayload: any = {};
         if (data.newStart) updatePayload.dataInicio = DateTime.fromISO(data.newStart, { zone: "utc" }).toJSDate();
         if (data.newEnd !== undefined) updatePayload.dataFim = data.newEnd ? DateTime.fromISO(data.newEnd, { zone: "utc" }).toJSDate() : null;
-        const updatedEvento = await atualizarEventoRepo(id, usuarioId, updatePayload);
+
+        console.log(data.newStart);
+        console.log(data.newEnd);
+        const updatedEvento = await tx.evento.update({
+          where: { id },
+          data: updatePayload,
+        });
+
         return { ok: true, item: updatedEvento };
       } catch (err: any) {
         return { ok: false, reason: err?.message ?? String(err) };
@@ -235,7 +248,6 @@ export async function aplicarBulkUpdate(usuarioId: string, payload: any) {
       } else if (type === "event") {
         res = await tryUpdateEvent(id, ns);
       } else {
-        // try task first, then event
         res = await tryUpdateTask(id, ns);
         if (!res.ok) {
           const res2 = await tryUpdateEvent(id, ns);
@@ -254,13 +266,15 @@ export async function aplicarBulkUpdate(usuarioId: string, payload: any) {
       for (const m of moved) {
         const id = m.id;
         const type = m.type as "task" | "event" | undefined;
-        // fetch current and shift
-        let res;
+
         if (type === "task") {
-          // fetch task
           const tarefa = await tx.tarefa.findUnique({ where: { id } });
           if (!tarefa) {
             failed.push({ id, reason: "Tarefa não encontrada" });
+            continue;
+          }
+          if (tarefa.usuarioId !== usuarioId) {
+            failed.push({ id, reason: "Acesso negado" });
             continue;
           }
           if (tarefa.estaConcluida) {
@@ -270,7 +284,7 @@ export async function aplicarBulkUpdate(usuarioId: string, payload: any) {
           const s = tarefa.inicioPrevisto ? DateTime.fromJSDate(tarefa.inicioPrevisto).plus({ days: deltaDays }).toUTC().toJSDate() : null;
           const e = tarefa.fimPrevisto ? DateTime.fromJSDate(tarefa.fimPrevisto).plus({ days: deltaDays }).toUTC().toJSDate() : null;
           try {
-            const updatedTarefa = await atualizarTarefaRepo(id, usuarioId, { inicioPrevisto: s, fimPrevisto: e });
+            const updatedTarefa = await tx.tarefa.update({ where: { id }, data: { inicioPrevisto: s, fimPrevisto: e } });
             updated.push({ id, item: updatedTarefa });
           } catch (err: any) {
             failed.push({ id, reason: err?.message ?? String(err) });
@@ -281,10 +295,14 @@ export async function aplicarBulkUpdate(usuarioId: string, payload: any) {
             failed.push({ id, reason: "Evento não encontrado" });
             continue;
           }
+          if (evento.usuarioId !== usuarioId) {
+            failed.push({ id, reason: "Acesso negado" });
+            continue;
+          }
           const s = evento.dataInicio ? DateTime.fromJSDate(evento.dataInicio).plus({ days: deltaDays }).toUTC().toJSDate() : null;
           const e = evento.dataFim ? DateTime.fromJSDate(evento.dataFim).plus({ days: deltaDays }).toUTC().toJSDate() : null;
           try {
-            const updatedEvento = await atualizarEventoRepo(id, usuarioId, { dataInicio: s, dataFim: e });
+            const updatedEvento = await tx.evento.update({ where: { id }, data: { dataInicio: s, dataFim: e } });
             updated.push({ id, item: updatedEvento });
           } catch (err: any) {
             failed.push({ id, reason: err?.message ?? String(err) });
@@ -293,6 +311,10 @@ export async function aplicarBulkUpdate(usuarioId: string, payload: any) {
           // try task then event
           const tarefa = await tx.tarefa.findUnique({ where: { id } });
           if (tarefa) {
+            if (tarefa.usuarioId !== usuarioId) {
+              failed.push({ id, reason: "Acesso negado" });
+              continue;
+            }
             if (tarefa.estaConcluida) {
               failed.push({ id, reason: "Tarefa concluída não pode ser movida" });
               continue;
@@ -300,7 +322,7 @@ export async function aplicarBulkUpdate(usuarioId: string, payload: any) {
             const s = tarefa.inicioPrevisto ? DateTime.fromJSDate(tarefa.inicioPrevisto).plus({ days: deltaDays }).toUTC().toJSDate() : null;
             const e = tarefa.fimPrevisto ? DateTime.fromJSDate(tarefa.fimPrevisto).plus({ days: deltaDays }).toUTC().toJSDate() : null;
             try {
-              const updatedTarefa = await atualizarTarefaRepo(id, usuarioId, { inicioPrevisto: s, fimPrevisto: e });
+              const updatedTarefa = await tx.tarefa.update({ where: { id }, data: { inicioPrevisto: s, fimPrevisto: e } });
               updated.push({ id, item: updatedTarefa });
               continue;
             } catch (err: any) {
@@ -310,10 +332,14 @@ export async function aplicarBulkUpdate(usuarioId: string, payload: any) {
           }
           const evento = await tx.evento.findUnique({ where: { id } });
           if (evento) {
+            if (evento.usuarioId !== usuarioId) {
+              failed.push({ id, reason: "Acesso negado" });
+              continue;
+            }
             const s = evento.dataInicio ? DateTime.fromJSDate(evento.dataInicio).plus({ days: deltaDays }).toUTC().toJSDate() : null;
             const e = evento.dataFim ? DateTime.fromJSDate(evento.dataFim).plus({ days: deltaDays }).toUTC().toJSDate() : null;
             try {
-              const updatedEvento = await atualizarEventoRepo(id, usuarioId, { dataInicio: s, dataFim: e });
+              const updatedEvento = await tx.evento.update({ where: { id }, data: { dataInicio: s, dataFim: e } });
               updated.push({ id, item: updatedEvento });
               continue;
             } catch (err: any) {
