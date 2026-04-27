@@ -168,11 +168,11 @@ enum Frequencia {
 }
 
 enum DiaSemana {
-  DOMINGO
+  SABADO
   SEGUNDA
   TERCA
   QUARTA
   QUINTA
   SEXTA
-  SABADO
+  DOMINGO
 }
