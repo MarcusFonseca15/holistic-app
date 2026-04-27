@@ -58,6 +58,8 @@ export default function AgendaClient() {
   const pageSize = 3; // local pagination size
   const [total, setTotal] = useState<number | null>(null);
   const [q, setQ] = useState<string>("");
+  const [searchType, setSearchType] = useState<"termo" | "tag">("termo");
+  const [tagInput, setTagInput] = useState<string>("");
 
   // Seleção múltipla
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
@@ -69,28 +71,110 @@ export default function AgendaClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function fetchForDate(targetDate: string, _pageParam = 1, termo = "") {
+  // Filtrar tarefas pelo dia selecionado (mesma lógica do backend)
+  function filterTarefasByDate(tarefas: Tarefa[], targetDate: string, timezone: string): Tarefa[] {
+    const start = DateTime.fromISO(targetDate, { zone: timezone }).startOf("day").toUTC();
+    const end = DateTime.fromISO(targetDate, { zone: timezone }).endOf("day").toUTC();
+
+    const startUtc = start.toJSDate();
+    const endUtc = end.toJSDate();
+
+    return tarefas.filter((t) => {
+      // 1) Se concluidaEm está preenchida, verifica se está no dia
+      if (t.concluidaEm) {
+        const concluidaDate = new Date(t.concluidaEm);
+        return concluidaDate >= startUtc && concluidaDate <= endUtc;
+      }
+
+      // 2a) Se tem inicioPrevisto e fimPrevisto, verifica se intersecta o dia
+      if (t.inicioPrevisto && t.fimPrevisto) {
+        const inicioDate = new Date(t.inicioPrevisto);
+        const fimDate = new Date(t.fimPrevisto);
+        return inicioDate <= endUtc && fimDate >= startUtc;
+      }
+
+      // 2b) Se tem só inicioPrevisto, verifica se está no dia
+      if (t.inicioPrevisto && !t.fimPrevisto) {
+        const inicioDate = new Date(t.inicioPrevisto);
+        return inicioDate >= startUtc && inicioDate <= endUtc;
+      }
+
+      // 2c) Se não tem inicioPrevisto, usa criadaEm
+      if (!t.inicioPrevisto) {
+        const criadaDate = new Date(t.criadaEm);
+        return criadaDate >= startUtc && criadaDate <= endUtc;
+      }
+
+      return false;
+    });
+  }
+
+  async function fetchForDate(targetDate: string, _pageParam = 1, searchQuery = "", type = "termo") {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      params.set("date", targetDate);
-      params.set("tz", tz);
-      // request many so we can paginate locally
-      params.set("limit", String(1000));
-      if (termo) params.set("q", termo);
+      let tarefasData: Tarefa[] = [];
 
-      const res = await fetch(`/api/tarefas?${params.toString()}`, {
-        method: "GET",
-      });
-      const json = await res.json();
-      if (res.ok) {
-        const items: Tarefa[] = json.data ?? (Array.isArray(json) ? json : []);
-        setTarefas(items);
-        setTotal(items.length);
-        setPage(1); // reset to first page on new fetch
-      } else {
-        console.error("Erro na API", json);
+      if (type === "tag" && searchQuery.trim()) {
+        // Busca por tag
+        const tagNames = searchQuery
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter((tag) => tag.length > 0);
+
+        if (tagNames.length === 0) {
+          setTarefas([]);
+          setTotal(0);
+          setPage(1);
+          setLoading(false);
+          return;
+        }
+
+        const params = new URLSearchParams();
+        params.set("tags", tagNames.join(","));
+        params.set("tipo", "TAREFA");
+
+        try {
+          const res = await fetch(`/api/itemTag?${params.toString()}`, {
+            method: "GET",
+          });
+          const json = await res.json();
+          if (res.ok) {
+            // Filtrar tarefas pelo dia selecionado (mesma lógica de listarTarefasPorData)
+            const allTarefas = Array.isArray(json) ? json : [];
+            tarefasData = filterTarefasByDate(allTarefas, targetDate, tz);
+          } else {
+            console.error("Erro na busca por tag", json);
+            tarefasData = [];
+          }
+        } catch (err) {
+          console.error("Erro ao chamar /api/itemTag:", err);
+          tarefasData = [];
+        }
+      } else if (type === "termo" || !searchQuery.trim()) {
+        // Busca por termo (comportamento original)
+        const params = new URLSearchParams();
+        params.set("date", targetDate);
+        params.set("tz", tz);
+        params.set("limit", String(1000));
+        if (searchQuery.trim()) {
+          params.set("q", searchQuery);
+        }
+
+        const res = await fetch(`/api/tarefas?${params.toString()}`, {
+          method: "GET",
+        });
+        const json = await res.json();
+        if (res.ok) {
+          tarefasData = json.data ?? (Array.isArray(json) ? json : []);
+        } else {
+          console.error("Erro na API", json);
+          tarefasData = [];
+        }
       }
+
+      setTarefas(tarefasData);
+      setTotal(tarefasData.length);
+      setPage(1);
 
       // Carregar eventos
       try {
@@ -229,7 +313,8 @@ export default function AgendaClient() {
     const dt = DateTime.fromISO(date, { zone: tz }).plus({ days });
     const next = dt.toISODate();
     setDate(next);
-    fetchForDate(next, 1, q);
+    const searchQuery = searchType === "tag" ? tagInput : q;
+    fetchForDate(next, 1, searchQuery, searchType);
   }
 
   function goToPage(newPage: number) {
@@ -328,8 +413,15 @@ export default function AgendaClient() {
     }
   }
 
-  // filter by search query (case-insensitive)
+  // filter by search query (case-insensitive) - only for "termo" search type
+  // For "tag" search, filtering is done by API
   const filtered = useMemo(() => {
+    if (searchType === "tag") {
+      // When searching by tag, results already come filtered from API
+      return tarefas;
+    }
+    
+    // For term search, filter locally
     const term = q.trim().toLowerCase();
     if (!term) return tarefas;
     return tarefas.filter((t) => {
@@ -338,7 +430,7 @@ export default function AgendaClient() {
         (t.descricao ?? "").toLowerCase().includes(term)
       );
     });
-  }, [tarefas, q]);
+  }, [tarefas, q, searchType]);
 
   const totalPages = useMemo(() => {
     return Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -407,25 +499,63 @@ export default function AgendaClient() {
         </div>
 
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <input
-            placeholder="Buscar..."
-            value={q}
+          <select
+            value={searchType}
             onChange={(e) => {
-              setQ(e.target.value);
+              setSearchType(e.target.value as "termo" | "tag");
               setPage(1);
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                setPage(1);
-              }
-            }}
             className={styles.searchInput}
-            aria-label="Pesquisar tarefas"
-          />
+            aria-label="Tipo de busca"
+          >
+            <option value="termo">Termo</option>
+            <option value="tag">Tag</option>
+          </select>
+
+          {searchType === "termo" ? (
+            <input
+              placeholder="Buscar por termo..."
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  setPage(1);
+                  fetchForDate(date, 1, q, "termo");
+                }
+              }}
+              className={styles.searchInput}
+              aria-label="Pesquisar tarefas por termo"
+            />
+          ) : (
+            <input
+              placeholder="Tags separadas por vírgula (ex: trabalho, urgente)"
+              value={tagInput}
+              onChange={(e) => {
+                setTagInput(e.target.value);
+                setPage(1);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  setPage(1);
+                  fetchForDate(date, 1, tagInput, "tag");
+                }
+              }}
+              className={styles.searchInput}
+              aria-label="Pesquisar tarefas por tag"
+            />
+          )}
+
           <button
             type="button"
             className={styles.buttonPrimary}
-            onClick={() => { setPage(1); }}
+            onClick={() => {
+              setPage(1);
+              const searchQuery = searchType === "tag" ? tagInput : q;
+              fetchForDate(date, 1, searchQuery, searchType);
+            }}
             aria-label="Buscar"
           >
             Buscar
