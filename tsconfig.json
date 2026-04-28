@@ -6,11 +6,7 @@
     "skipLibCheck": true,
     "strict": true,
     "outDir": "./dist", //arquivos compilados ficam aqui
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
+    "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "noEmit": true,
     "incremental": true,
@@ -19,9 +15,7 @@
     "isolatedModules": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./src/*"]
     },
     "jsx": "react-jsx", //// Next.js precisa de "preserve" para o JSX — ele mesmo faz o transform
     "plugins": [
@@ -33,10 +27,8 @@
   "include": [
     "src",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    "Prisma.config.local.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "dist"
-  ]
+  "exclude": ["node_modules", "dist"]
 }

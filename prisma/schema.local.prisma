@@ -1,0 +1,124 @@
+// Schema para uso LOCAL (SQLite)
+
+// Para gerar o client local:
+//   npx prisma generate --schema=prisma/schema.local.prisma
+
+// Para criar/atualizar o banco local:
+//   npx prisma migrate dev --schema=prisma/schema.local.prisma --name init_local
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma-local" // client separado do cloud
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ── Enums não existem no SQLite — substituídos por String com valores validados na camada de service/dto
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  criadoEm  DateTime @default(now())
+
+  tarefas   Tarefa[]
+  eventos   Evento[]
+  tags      Tag[]
+}
+
+model Tarefa {
+  id                   String    @id @default(cuid())
+  usuarioId            String
+  titulo               String
+  descricao            String?
+  inicioPrevisto       DateTime?
+  fimPrevisto          DateTime?
+  duracaoEstimadaEmMin Int?
+  prioridade           String?   @default("NORMAL") // NORMAL|BAIXA|MEDIA|ALTA
+  status               String    @default("PENDENTE") // PENDENTE|EM_ANDAMENTO|CONCLUIDA
+  ajusteAutomatico     Boolean   @default(false)
+  eRotina              Boolean   @default(false)
+  diaSemana            String?   // DOMINGO|SEGUNDA|TERCA|QUARTA|QUINTA|SEXTA|SABADO
+  frequencia           String?   @default("NENHUMA") // NENHUMA|SEMANAL|MENSAL|ANUAL
+  estaConcluida        Boolean   @default(false)
+  concluidaEm          DateTime?
+  criadaEm             DateTime  @default(now())
+
+  // ── Campos de sincronização ───────────────────────────────────────
+  atualizadoEm  DateTime  @default(now()) @updatedAt
+  sincronizado  Boolean   @default(false) // false = precisa enviar para a nuvem
+  deletadoEm    DateTime? // soft delete — null = ativo, preenchido = deletado offline
+
+  usuario    User        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  subtarefas Subtarefa[]
+  tags       ItemTag[]
+}
+
+model Subtarefa {
+  id            String   @id @default(cuid())
+  tarefaId      String
+  titulo        String
+  estaConcluida Boolean  @default(false)
+  ordem         Int
+
+  // ── Campos de sincronização
+  atualizadoEm DateTime  @default(now()) @updatedAt
+  sincronizado  Boolean  @default(false)
+  deletadoEm    DateTime?
+
+  tarefa Tarefa @relation(fields: [tarefaId], references: [id], onDelete: Cascade)
+}
+
+model Evento {
+  id         String   @id @default(cuid())
+  usuarioId  String
+  titulo     String
+  descricao  String?
+  dataInicio DateTime
+  dataFim    DateTime
+  eRotina    Boolean  @default(false)
+  diaSemana  String?
+  local      String?
+  frequencia String?  @default("NENHUMA")
+  criadoEm   DateTime @default(now())
+
+  // ── Campos de sincronização
+  atualizadoEm DateTime  @default(now()) @updatedAt
+  sincronizado  Boolean  @default(false)
+  deletadoEm    DateTime?
+
+  usuario User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tags    ItemTag[]
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  usuarioId String
+  nome      String
+  cor       String
+  criadoEm  DateTime @default(now())
+
+  atualizadoEm DateTime  @default(now()) @updatedAt
+  sincronizado  Boolean  @default(false)
+  deletadoEm    DateTime?
+
+  usuario User      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  itens   ItemTag[]
+}
+
+model ItemTag {
+  id       String  @id @default(cuid())
+  tagId    String
+  tarefaId String?
+  eventoId String?
+
+  atualizadoEm DateTime  @default(now()) @updatedAt
+  sincronizado  Boolean  @default(false)
+  deletadoEm    DateTime?
+
+  tag    Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  tarefa Tarefa? @relation(fields: [tarefaId], references: [id], onDelete: Cascade)
+  evento Evento? @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+}

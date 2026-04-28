@@ -9,7 +9,6 @@ import {
   CriarSubtarefaDTO,
   CriarTarefaDTO,
 } from "./tarefas.dto";
-import { listarTarefasPorData as listarTarefasPorDataRepo } from "./tarefas.repository";
 import {
   atualizarSubtarefa as atualizarSubtarefaRepo,
   atualizarTarefa as atualizarTarefaRepo,
@@ -22,12 +21,15 @@ import {
   criarTarefa,
   deletarSubtarefa as deletarSubtarefaRepo,
   deletarTarefaPorId,
+  listarTarefasPorData as listarTarefasPorDataRepo,
   sincronizarSubtarefas,
 } from "./tarefas.repository";
 
 //REGRAS DE NEGOCIO
 
 export async function listarTarefas(usuarioId: string, termo?: string) {
+  //const repo = obterTarefaRepository();
+  //return repo.buscarTodas(usuarioId, termo);
   return buscarTodasTarefas(usuarioId, termo);
 }
 

@@ -89,6 +89,7 @@ model Tarefa {
   tags                 ItemTag[]
   subtarefas           Subtarefa[]
   usuario              User        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  atualizadoEm DateTime @updatedAt
 }
 
 model Subtarefa {
@@ -98,6 +99,7 @@ model Subtarefa {
   estaConcluida Boolean @default(false)
   ordem         Int
   tarefa        Tarefa  @relation(fields: [tarefaId], references: [id], onDelete: Cascade)
+  atualizadoEm DateTime @updatedAt
 }
 
 model Evento {
@@ -116,6 +118,7 @@ model Evento {
   tags      ItemTag[]
   frequencia Frequencia? @default(NENHUMA)
   regraRecorrencia Json?
+  atualizadoEm DateTime @updatedAt
 }
 
 model Tag {
@@ -125,6 +128,7 @@ model Tag {
   cor       String
   itens     ItemTag[]
   usuario   User      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  atualizadoEm DateTime @updatedAt
 }
 
 model ItemTag {
@@ -135,6 +139,7 @@ model ItemTag {
   evento   Evento? @relation(fields: [eventoId], references: [id], onDelete: Cascade)
   tag      Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
   tarefa   Tarefa? @relation(fields: [tarefaId], references: [id], onDelete: Cascade)
+  atualizadoEm DateTime @updatedAt
 }
 
 model RegistroProdutividade {
