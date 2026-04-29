@@ -15,11 +15,11 @@ import {
   atualizarTarefa as atualizarTarefaRepo,
   buscarSubtarefaPorId,
   buscarTarefaPorId,
-  buscarTarefasAtrasadas,
-  buscarTarefasFlutuantes,
-  buscarTodasTarefas,
+  //buscarTarefasAtrasadas,
+  //buscarTarefasFlutuantes,
+  //buscarTodasTarefas,
   criarSubtarefaIndividual,
-  criarTarefa,
+  //criarTarefa,
   deletarSubtarefa as deletarSubtarefaRepo,
   deletarTarefaPorId,
   listarTarefasPorData as listarTarefasPorDataRepo,
@@ -27,29 +27,35 @@ import {
 } from "./tarefas.repository";
 //REGRAS DE NEGOCIO
 
+console.log(
+  "[service] carregado. modo offline:",
+  process.env.NEXT_PUBLIC_MODO_OFFLINE,
+);
+
 export async function listarTarefas(usuarioId: string, termo?: string) {
-  //const repo = obterTarefaRepository();
-  //return repo.buscarTodas(usuarioId, termo);
-  return buscarTodasTarefas(usuarioId, termo);
+  const repo = obterTarefaRepository();
+  return repo.buscarTodas(usuarioId, termo);
 }
 
 export async function listarTarefasFlutuantes(usuarioId: string) {
-  return buscarTarefasFlutuantes(usuarioId);
+  const repo = obterTarefaRepository();
+  return repo.buscarFlutuantes(usuarioId);
 }
 
 export async function listarTarefasAtrasadas(usuarioId: string) {
-  return buscarTarefasAtrasadas(usuarioId);
+  const repo = obterTarefaRepository();
+  return repo.buscarAtrasadas(usuarioId);
 }
 
 export async function cadastrarTarefa(
   dados: CriarTarefaDTO,
   usuarioId: string,
 ) {
+  console.log("[cadastrarTarefa] chamado");
   validarDatas(dados.inicioPrevisto, dados.fimPrevisto);
 
-  //const repo = obterTarefaRepository();
-  //return repo.criar(dados, usuarioId);
-  return criarTarefa(dados, usuarioId);
+  const repo = obterTarefaRepository();
+  return repo.criar(dados, usuarioId);
 }
 
 export async function atualizarTarefa(
@@ -57,6 +63,8 @@ export async function atualizarTarefa(
   usuarioId: string,
   dados: AtualizarTarefaDTO,
 ) {
+  const repo = obterTarefaRepository();
+
   const tarefa = await buscarTarefaPorId(id, usuarioId);
   if (!tarefa) {
     throw new Error("Tarefa não encontrada ou não pertence ao usuário.");
@@ -77,7 +85,7 @@ export async function atualizarTarefa(
   const { subtarefas, ...dadosTarefa } = dados;
 
   const [tarefaAtualizada] = await Promise.all([
-    atualizarTarefaRepo(id, usuarioId, dadosTarefa),
+    repo.atualizar(id, usuarioId, dadosTarefa),
     subtarefas !== undefined
       ? sincronizarSubtarefas(id, subtarefas)
       : Promise.resolve(),
@@ -87,7 +95,8 @@ export async function atualizarTarefa(
 }
 
 export async function deletarTarefa(id: string, usuarioId: string) {
-  const tarefa = await buscarTarefaPorId(id, usuarioId);
+  const repo = obterTarefaRepository();
+  const tarefa = await repo.buscarPorId(id, usuarioId);
   if (!tarefa) {
     throw new Error("Tarefa não encontrada ou não pertence ao usuário.");
   }
@@ -154,7 +163,8 @@ export async function removerSubtarefa(id: string, usuarioId: string) {
 }
 
 export async function concluirTarefa(id: string, usuarioId: string) {
-  const tarefa = await buscarTarefaPorId(id, usuarioId);
+  const repo = obterTarefaRepository();
+  const tarefa = await repo.buscarPorId(id, usuarioId);
   if (!tarefa) throw new Error("Tarefa não encontrada.");
 
   //Se tem subtarefas, todas precisam estar concluídas

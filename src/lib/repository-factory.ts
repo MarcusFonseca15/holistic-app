@@ -22,6 +22,7 @@ export function setModoOffline(offline: boolean) {
 }
 
 export function obterTarefaRepository(): ITarefaRepository {
+  console.log("[factory] modo offline:", estaOffline());
   return estaOffline()
     ? new TarefaRepositoryLocal()
     : new TarefaRepositoryCloud();

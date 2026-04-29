@@ -7,8 +7,9 @@
 //   npx prisma migrate dev --schema=prisma/schema.local.prisma --name init_local
 
 generator clientLocal {
-  provider = "prisma-client-js"
-  output   = "../src/generated/prisma-local"
+  provider        = "prisma-client-js"
+  output          = "../../src/generated/prisma-local"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
