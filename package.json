@@ -19,7 +19,11 @@
     "build": "next-openapi-gen generate && next build",
     "start": "next start",
     "lint": "next lint",
-    "generate:api": "next-openapi-gen generate"
+    "generate:api": "next-openapi-gen generate",
+    "db:local": "npx prisma migrate dev --schema ./prisma/sqlite/schema.local.prisma",
+    "gen:local": "npx prisma generate --schema ./prisma/sqlite/schema.local.prisma",
+    "db:neon": "npx prisma migrate dev --schema ./prisma/postgres/schema.prisma",
+    "gen:neon": "npx prisma generate --schema ./prisma/postgres/schema.prisma"
   },
   "engines": {
     "node": "22.x"
