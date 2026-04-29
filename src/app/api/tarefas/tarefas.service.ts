@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 
 import { validarDatas } from "@/app/utils/dates.utils";
 import { calcularStatusPorSubtarefas } from "@/app/utils/tarefa.utils";
+import { obterTarefaRepository } from "@/lib/repository-factory";
 
 import {
   AtualizarSubtarefaDTO,
@@ -24,7 +25,6 @@ import {
   listarTarefasPorData as listarTarefasPorDataRepo,
   sincronizarSubtarefas,
 } from "./tarefas.repository";
-
 //REGRAS DE NEGOCIO
 
 export async function listarTarefas(usuarioId: string, termo?: string) {
@@ -46,6 +46,9 @@ export async function cadastrarTarefa(
   usuarioId: string,
 ) {
   validarDatas(dados.inicioPrevisto, dados.fimPrevisto);
+
+  //const repo = obterTarefaRepository();
+  //return repo.criar(dados, usuarioId);
   return criarTarefa(dados, usuarioId);
 }
 

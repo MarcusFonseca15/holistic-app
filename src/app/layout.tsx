@@ -1,5 +1,6 @@
-import './styles/globals.css';
+import "./styles/globals.css";
 
+import { SyncProvider } from "@/app/components/SyncProvider/SyncProvider";
 // src/app/layout.tsx
 export default function RootLayout({
   children,
@@ -8,7 +9,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-br">
-      <body>{children}</body>
+      <body>
+        <SyncProvider>{children}</SyncProvider>
+      </body>
     </html>
   );
 }

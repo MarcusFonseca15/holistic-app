@@ -36,7 +36,8 @@ export function useSyncEngine() {
     try {
       // Importação dinâmica para não incluir o sync engine no bundle do browser
       // quando não for necessário
-      const { executarSync } = await import("@/repositories/sync/sync-engine");
+      const { executarSync } =
+        await import("../../../repositories/sync/sync-engine");
       const resultado = await executarSync();
 
       setStatus((s) => ({

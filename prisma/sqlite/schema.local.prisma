@@ -6,9 +6,9 @@
 // Para criar/atualizar o banco local:
 //   npx prisma migrate dev --schema=prisma/schema.local.prisma --name init_local
 
-generator client {
+generator clientLocal {
   provider = "prisma-client-js"
-  output   = "../src/generated/prisma-local" // client separado do cloud
+  output   = "../src/generated/prisma-local"
 }
 
 datasource db {
