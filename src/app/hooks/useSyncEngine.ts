@@ -8,10 +8,9 @@
  *
  * <SyncProvider /> — componente wrapper que usa este hook
  */
-
 import { useCallback, useEffect, useState } from "react";
 
-import { setModoOffline } from "@/lib/repository-factory";
+import { setModoOffline } from "@/lib/modo-offline"; // ← só o estado, sem banco
 
 export interface SyncStatus {
   online: boolean;
@@ -21,44 +20,33 @@ export interface SyncStatus {
 }
 
 export function useSyncEngine() {
-  const [status, setStatus] = useState<SyncStatus>({
+  const [status, setStatus] = useState({
     online: typeof navigator !== "undefined" ? navigator.onLine : true,
     sincronizando: false,
-    ultimoSync: null,
-    erros: [],
+    ultimoSync: null as Date | null,
+    erros: [] as string[],
   });
 
   const sincronizar = useCallback(async () => {
     if (status.sincronizando) return;
-
     setStatus((s) => ({ ...s, sincronizando: true, erros: [] }));
 
     try {
-      // Importação dinâmica para não incluir o sync engine no bundle do browser
-      // quando não for necessário
-      const { executarSync } =
-        await import("../../../repositories/sync/sync-engine");
-      const resultado = await executarSync();
+      // Importação dinâmica — o sync engine só é carregado no servidor via API
+      const res = await fetch("/api/sync", { method: "POST" });
+      const resultado = await res.json();
 
       setStatus((s) => ({
         ...s,
         sincronizando: false,
         ultimoSync: new Date(),
-        erros: resultado.erros,
+        erros: resultado.erros ?? [],
       }));
-
-      if (resultado.erros.length > 0) {
-        console.warn("[Sync] Erros durante sincronização:", resultado.erros);
-      } else {
-        console.info(
-          `[Sync] Concluído: ${resultado.enviados} enviados, ${resultado.deletados} deletados, ${resultado.conflitos.length} conflitos.`,
-        );
-      }
     } catch (err) {
       setStatus((s) => ({
         ...s,
         sincronizando: false,
-        erros: [err instanceof Error ? err.message : "Erro desconhecido"],
+        erros: [err instanceof Error ? err.message : "Erro de rede"],
       }));
     }
   }, [status.sincronizando]);
@@ -67,10 +55,8 @@ export function useSyncEngine() {
     function aoFicarOnline() {
       setModoOffline(false);
       setStatus((s) => ({ ...s, online: true }));
-      // Dispara sync automaticamente ao reconectar
       sincronizar();
     }
-
     function aoFicarOffline() {
       setModoOffline(true);
       setStatus((s) => ({ ...s, online: false }));
@@ -78,7 +64,6 @@ export function useSyncEngine() {
 
     window.addEventListener("online", aoFicarOnline);
     window.addEventListener("offline", aoFicarOffline);
-
     return () => {
       window.removeEventListener("online", aoFicarOnline);
       window.removeEventListener("offline", aoFicarOffline);
