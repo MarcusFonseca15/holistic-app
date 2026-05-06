@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
+import { obterTarefaRepository } from "@/lib/repository-factory";
 
 import { AtualizarTarefaSchema } from "../tarefas.dto";
 import { atualizarTarefa, deletarTarefa } from "../tarefas.service";
@@ -55,8 +56,8 @@ export async function GET(
   }
 
   const { id } = await params;
-  const { buscarTarefaPorId } = await import("../tarefas.repository");
-  const tarefa = await buscarTarefaPorId(id, sessao.user.id);
+  const repo = obterTarefaRepository();
+  const tarefa = await repo.buscarPorId(id, sessao.user.id);
 
   if (!tarefa) {
     return NextResponse.json(

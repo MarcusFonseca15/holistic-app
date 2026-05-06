@@ -8,7 +8,7 @@ import {
   NOMES_DIA,
   toMinutos,
 } from "@/app/utils/rotina.utils";
-import CompromissoBloco from "./CompromissoBloco";
+import CompromissoBloco from "../CompromissoBloco/CompromissoBloco";
 import styles from "./GradeSemanal.module.scss";
 
 interface SlotSelecionado {

@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-import styles from "/rotina.module.scss";
-import Header from "@/app/components/Header";
-import GradeSemanal from "@/app/components/rotina/GradeSemanal";
-import ModalColisao from "@/app/components/rotina/ModalColisao";
+import styles from "./rotina.module.scss";
+import Header from "@/app/components/Header/Header";
+import GradeSemanal from "@/app/components/GradeSemanal/GradeSemanal";
+import ModalColisao from "@/app/components/ModalColisao/ModalColisao";
 import {
   type CompromissoRotina,
   type DiaSemana,

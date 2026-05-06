@@ -4,8 +4,9 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     const session = await auth.api.getSession({
       headers: await headers(),
@@ -36,7 +37,7 @@ export async function GET(
     if (!itemTag) {
       return Response.json(
         { error: "ItemTag não encontrado" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -49,9 +50,6 @@ export async function GET(
     return Response.json(itemTag);
   } catch (error) {
     console.error("Erro ao buscar ItemTag:", error);
-    return Response.json(
-      { error: "Erro ao buscar ItemTag" },
-      { status: 500 }
-    );
+    return Response.json({ error: "Erro ao buscar ItemTag" }, { status: 500 });
   }
 }

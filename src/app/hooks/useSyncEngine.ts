@@ -33,7 +33,12 @@ export function useSyncEngine() {
 
     try {
       // Importação dinâmica — o sync engine só é carregado no servidor via API
-      const res = await fetch("/api/sync", { method: "POST" });
+      const res = await fetch("/api/sync", {
+        method: "POST",
+        headers: {
+          "x-offline-mode": status.online ? "false" : "true",
+        },
+      });
       const resultado = await res.json();
 
       setStatus((s) => ({

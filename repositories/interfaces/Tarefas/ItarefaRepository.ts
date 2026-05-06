@@ -4,6 +4,14 @@
  * Isso permite trocar SQLite ↔ PostgreSQL sem alterar nenhuma regra de negócio.
  */
 
+export interface SubtarefaBase {
+  id: string;
+  tarefaId: string;
+  titulo: string;
+  estaConcluida: boolean;
+  ordem: number;
+}
+
 export interface TarefaBase {
   id: string;
   usuarioId: string;
@@ -20,14 +28,6 @@ export interface TarefaBase {
   concluidaEm: Date | null;
   criadaEm: Date;
   subtarefas: SubtarefaBase[];
-}
-
-export interface SubtarefaBase {
-  id: string;
-  tarefaId: string;
-  titulo: string;
-  estaConcluida: boolean;
-  ordem: number;
 }
 
 export interface CriarTarefaInput {
@@ -49,6 +49,30 @@ export interface AtualizarTarefaInput extends Partial<CriarTarefaInput> {
   concluidaEm?: Date | null;
 }
 
+export interface CriarSubtarefaInput {
+  titulo: string;
+  ordem?: number;
+}
+
+export interface AtualizarSubtarefaInput {
+  titulo?: string;
+  estaConcluida?: boolean;
+  ordem?: number;
+}
+
+export interface SincronizarSubtarefaInput {
+  id?: string;
+  titulo: string;
+  ordem?: number;
+}
+
+export interface ListaTarefasPorDataResult {
+  tarefas: TarefaBase[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 export interface ITarefaRepository {
   buscarTodas(usuarioId: string, termo?: string): Promise<TarefaBase[]>;
   buscarPorId(id: string, usuarioId: string): Promise<TarefaBase | null>;
@@ -61,4 +85,26 @@ export interface ITarefaRepository {
     dados: AtualizarTarefaInput,
   ): Promise<TarefaBase>;
   deletar(id: string, usuarioId: string): Promise<void>;
+  listarPorData(
+    usuarioId: string,
+    startUtc: Date,
+    endUtc: Date,
+    termo?: string,
+    page?: number,
+    limit?: number,
+  ): Promise<ListaTarefasPorDataResult>;
+  buscarSubtarefaPorId(id: string): Promise<SubtarefaBase | null>;
+  sincronizarSubtarefas(
+    tarefaId: string,
+    subtarefas: SincronizarSubtarefaInput[],
+  ): Promise<void>;
+  criarSubtarefaIndividual(
+    tarefaId: string,
+    dados: CriarSubtarefaInput,
+  ): Promise<SubtarefaBase>;
+  atualizarSubtarefa(
+    id: string,
+    dados: AtualizarSubtarefaInput,
+  ): Promise<SubtarefaBase>;
+  deletarSubtarefa(id: string): Promise<void>;
 }

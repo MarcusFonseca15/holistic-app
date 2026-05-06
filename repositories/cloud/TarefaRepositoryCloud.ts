@@ -1,9 +1,16 @@
+import { Prisma } from "@prisma/client";
+
 import { prisma } from "@/lib/prisma"; // client Neon/PostgreSQL
 
 import type {
+  AtualizarSubtarefaInput,
   AtualizarTarefaInput,
+  CriarSubtarefaInput,
   CriarTarefaInput,
   ITarefaRepository,
+  ListaTarefasPorDataResult,
+  SincronizarSubtarefaInput,
+  SubtarefaBase,
   TarefaBase,
 } from "../interfaces/Tarefas/ItarefaRepository";
 
@@ -103,5 +110,136 @@ export class TarefaRepositoryCloud implements ITarefaRepository {
 
   async deletar(id: string, usuarioId: string): Promise<void> {
     await prisma.tarefa.delete({ where: { id, usuarioId } });
+  }
+
+  async buscarSubtarefaPorId(id: string): Promise<SubtarefaBase | null> {
+    return prisma.subtarefa.findUnique({
+      where: { id },
+    }) as unknown as SubtarefaBase | null;
+  }
+
+  async sincronizarSubtarefas(
+    tarefaId: string,
+    subtarefas: SincronizarSubtarefaInput[],
+  ): Promise<void> {
+    const idsRecebidos = subtarefas
+      .filter((sub) => sub.id)
+      .map((sub) => sub.id as string);
+
+    const operations = subtarefas.map((sub, index) =>
+      sub.id
+        ? prisma.subtarefa.update({
+            where: { id: sub.id },
+            data: { titulo: sub.titulo, ordem: sub.ordem ?? index },
+          })
+        : prisma.subtarefa.create({
+            data: {
+              tarefaId,
+              titulo: sub.titulo,
+              ordem: sub.ordem ?? index,
+            },
+          }),
+    );
+
+    await prisma.$transaction([
+      prisma.subtarefa.deleteMany({
+        where: { tarefaId, id: { notIn: idsRecebidos } },
+      }),
+      ...operations,
+    ]);
+  }
+
+  async criarSubtarefaIndividual(
+    tarefaId: string,
+    dados: CriarSubtarefaInput,
+  ): Promise<SubtarefaBase> {
+    const count = await prisma.subtarefa.count({ where: { tarefaId } });
+    return prisma.subtarefa.create({
+      data: {
+        tarefaId,
+        titulo: dados.titulo,
+        ordem: dados.ordem ?? count,
+      },
+    }) as unknown as SubtarefaBase;
+  }
+
+  async atualizarSubtarefa(
+    id: string,
+    dados: AtualizarSubtarefaInput,
+  ): Promise<SubtarefaBase> {
+    return prisma.subtarefa.update({
+      where: { id },
+      data: dados,
+    }) as unknown as SubtarefaBase;
+  }
+
+  async deletarSubtarefa(id: string): Promise<void> {
+    await prisma.subtarefa.delete({ where: { id } });
+  }
+
+  async listarPorData(
+    usuarioId: string,
+    startUtc: Date,
+    endUtc: Date,
+    termo?: string,
+    page = 1,
+    limit = 100,
+  ): Promise<ListaTarefasPorDataResult> {
+    const take = Math.min(limit, 1000);
+    const skip = (Math.max(page, 1) - 1) * take;
+
+    const andClauses: Prisma.TarefaWhereInput[] = [];
+
+    if (termo && termo.trim()) {
+      andClauses.push({
+        OR: [
+          { titulo: { contains: termo, mode: "insensitive" } },
+          { descricao: { contains: termo, mode: "insensitive" } },
+        ],
+      });
+    }
+
+    const timeOr: Prisma.TarefaWhereInput[] = [
+      { concluidaEm: { gte: startUtc, lte: endUtc } },
+      {
+        AND: [
+          { inicioPrevisto: { lte: endUtc } },
+          { fimPrevisto: { gte: startUtc } },
+          { concluidaEm: null },
+        ],
+      },
+      {
+        AND: [
+          { inicioPrevisto: null },
+          { criadaEm: { gte: startUtc, lte: endUtc } },
+          { concluidaEm: null },
+        ],
+      },
+    ];
+
+    andClauses.push({ OR: timeOr });
+
+    const where: Prisma.TarefaWhereInput = {
+      usuarioId,
+      AND: andClauses,
+    };
+
+    const [tarefas, total] = await Promise.all([
+      prisma.tarefa.findMany({
+        where,
+        include: INCLUDE_SUBTAREFAS,
+        orderBy: [{ prioridade: "asc" }, { fimPrevisto: "asc" }],
+        take,
+        skip,
+      }),
+      prisma.tarefa.count({ where }),
+    ]);
+
+    return {
+      tarefas: tarefas as unknown as TarefaBase[],
+      total,
+      page: Math.max(page, 1),
+      limit: take,
+    };
   }
 }

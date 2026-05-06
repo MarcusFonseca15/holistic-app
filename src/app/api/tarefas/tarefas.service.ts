@@ -10,21 +10,7 @@ import {
   CriarSubtarefaDTO,
   CriarTarefaDTO,
 } from "./tarefas.dto";
-import {
-  atualizarSubtarefa as atualizarSubtarefaRepo,
-  atualizarTarefa as atualizarTarefaRepo,
-  buscarSubtarefaPorId,
-  buscarTarefaPorId,
-  //buscarTarefasAtrasadas,
-  //buscarTarefasFlutuantes,
-  //buscarTodasTarefas,
-  criarSubtarefaIndividual,
-  //criarTarefa,
-  deletarSubtarefa as deletarSubtarefaRepo,
-  deletarTarefaPorId,
-  listarTarefasPorData as listarTarefasPorDataRepo,
-  sincronizarSubtarefas,
-} from "./tarefas.repository";
+
 //REGRAS DE NEGOCIO
 
 console.log(
@@ -65,7 +51,7 @@ export async function atualizarTarefa(
 ) {
   const repo = obterTarefaRepository();
 
-  const tarefa = await buscarTarefaPorId(id, usuarioId);
+  const tarefa = await repo.buscarPorId(id, usuarioId);
   if (!tarefa) {
     throw new Error("Tarefa não encontrada ou não pertence ao usuário.");
   }
@@ -87,7 +73,7 @@ export async function atualizarTarefa(
   const [tarefaAtualizada] = await Promise.all([
     repo.atualizar(id, usuarioId, dadosTarefa),
     subtarefas !== undefined
-      ? sincronizarSubtarefas(id, subtarefas)
+      ? repo.sincronizarSubtarefas(id, subtarefas)
       : Promise.resolve(),
   ]);
 
@@ -100,7 +86,8 @@ export async function deletarTarefa(id: string, usuarioId: string) {
   if (!tarefa) {
     throw new Error("Tarefa não encontrada ou não pertence ao usuário.");
   }
-  return deletarTarefaPorId(id, usuarioId);
+
+  return repo.deletar(id, usuarioId);
 }
 
 //---Subtarefas---
@@ -110,10 +97,11 @@ export async function adicionarSubtarefa(
   usuarioId: string,
   dados: CriarSubtarefaDTO,
 ) {
-  const tarefa = await buscarTarefaPorId(tarefaId, usuarioId);
+  const repo = obterTarefaRepository();
+  const tarefa = await repo.buscarPorId(tarefaId, usuarioId);
   if (!tarefa) throw new Error("Tarefa não encontrada.");
 
-  return criarSubtarefaIndividual(tarefaId, dados);
+  return repo.criarSubtarefaIndividual(tarefaId, dados);
 }
 
 export async function editarSubtarefa(
@@ -121,13 +109,14 @@ export async function editarSubtarefa(
   usuarioId: string,
   dados: AtualizarSubtarefaDTO,
 ) {
-  const subtarefa = await buscarSubtarefaPorId(id);
+  const repo = obterTarefaRepository();
+  const subtarefa = await repo.buscarSubtarefaPorId(id);
   if (!subtarefa) throw new Error("Subtarefa não encontrada.");
 
-  const tarefa = await buscarTarefaPorId(subtarefa.tarefaId, usuarioId);
+  const tarefa = await repo.buscarPorId(subtarefa.tarefaId, usuarioId);
   if (!tarefa) throw new Error("Acesso não autorizado.");
 
-  const subtarefaAtualizada = await atualizarSubtarefaRepo(id, dados);
+  const subtarefaAtualizada = await repo.atualizarSubtarefa(id, dados);
 
   //Se o campo estaConcluida foi alterado, recalcula o status da tarefa pai automaticamente
   if (dados.estaConcluida !== undefined) {
@@ -142,7 +131,7 @@ export async function editarSubtarefa(
 
     const estaConcluida = novoStatus === "CONCLUIDA";
 
-    await atualizarTarefaRepo(tarefa.id, usuarioId, {
+    await repo.atualizar(tarefa.id, usuarioId, {
       status: novoStatus,
       estaConcluida,
       concluidaEm: estaConcluida ? new Date() : null,
@@ -153,13 +142,14 @@ export async function editarSubtarefa(
 }
 
 export async function removerSubtarefa(id: string, usuarioId: string) {
-  const subtarefa = await buscarSubtarefaPorId(id);
+  const repo = obterTarefaRepository();
+  const subtarefa = await repo.buscarSubtarefaPorId(id);
   if (!subtarefa) throw new Error("Subtarefa não encontrada.");
 
-  const tarefa = await buscarTarefaPorId(subtarefa.tarefaId, usuarioId);
+  const tarefa = await repo.buscarPorId(subtarefa.tarefaId, usuarioId);
   if (!tarefa) throw new Error("Acesso não autorizado.");
 
-  return deletarSubtarefaRepo(id);
+  return repo.deletarSubtarefa(id);
 }
 
 export async function concluirTarefa(id: string, usuarioId: string) {
@@ -177,7 +167,7 @@ export async function concluirTarefa(id: string, usuarioId: string) {
     }
   }
 
-  return atualizarTarefaRepo(id, usuarioId, {
+  return repo.atualizar(id, usuarioId, {
     status: "CONCLUIDA",
     estaConcluida: true,
     concluidaEm: new Date(),
@@ -188,7 +178,7 @@ export async function concluirTarefa(id: string, usuarioId: string) {
  * Lista tarefas para uma data específica interpretada no timezone do cliente.
  *
  * @param usuarioId - id do usuário
- * @param dateStr - 'YYYY-MM-DD' (se undefined, usa today no timezone fornecido)
+ * @param dateStr - 'YYYY-MM-DD' (se undefined, usa today no timezone do cliente)
  * @param tz - IANA timezone (ex.: 'America/Sao_Paulo') — se undefined, usa Intl resolved zone
  * @param termo - filtro de texto
  * @param page - paginação
@@ -216,7 +206,10 @@ export async function listarTarefasPorData(
   }
 
   // data alvo (string ISO yyyy-MM-dd) — se não passada, pega hoje no timezone do cliente
-  const targetDate = dateStr ?? DateTime.now().setZone(zone).toISODate(); // ex: '2026-04-11'
+  const targetDate =
+    dateStr ??
+    DateTime.now().setZone(zone).toISODate() ??
+    DateTime.now().setZone(zone).toFormat("yyyy-MM-dd"); // ex: '2026-04-11'
 
   // criar inicio e fim do dia no timezone do cliente e converter para UTC
   const start = DateTime.fromISO(targetDate, { zone }).startOf("day").toUTC();
@@ -225,12 +218,6 @@ export async function listarTarefasPorData(
   const startUtc = start.toJSDate();
   const endUtc = end.toJSDate();
 
-  return listarTarefasPorDataRepo(
-    usuarioId,
-    startUtc,
-    endUtc,
-    termo,
-    page,
-    limit,
-  );
+  const repo = obterTarefaRepository();
+  return repo.listarPorData(usuarioId, startUtc, endUtc, termo, page, limit);
 }

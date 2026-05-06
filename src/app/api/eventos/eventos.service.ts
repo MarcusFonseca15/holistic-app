@@ -1,18 +1,13 @@
 import { fimDoDia } from "@/app/utils/dates.utils";
+import { obterEventoRepository } from "@/lib/repository-factory";
 
 import { CriarEventoDTO } from "./eventos.dto";
-import {
-  atualizarEvento as atualizarEventoRepo,
-  buscarEventoPorId,
-  buscarTodosEventos,
-  criarEvento,
-  deletarEventoPorId,
-} from "./eventos.repository";
 
 //REGRAS DE NEGOCIO
 
 export async function listarEventos(usuarioId: string, termo?: string) {
-  return buscarTodosEventos(usuarioId, termo);
+  const repo = obterEventoRepository();
+  return repo.buscarTodos(usuarioId, termo);
 }
 
 export async function cadastrarEvento(
@@ -32,7 +27,9 @@ export async function cadastrarEvento(
       "Eventos com data de início devem ter uma data de fim prevista.",
     );
   }
-  return criarEvento(dados, usuarioId);
+
+  const repo = obterEventoRepository();
+  return repo.criar(dados, usuarioId);
 }
 
 export async function atualizarEvento(
@@ -40,7 +37,8 @@ export async function atualizarEvento(
   usuarioId: string,
   dados: Partial<CriarEventoDTO>,
 ) {
-  const evento = await buscarEventoPorId(id, usuarioId);
+  const repo = obterEventoRepository();
+  const evento = await repo.buscarPorId(id, usuarioId);
   if (!evento) {
     throw new Error("Evento não encontrado ou não pertence ao usuário.");
   }
@@ -57,13 +55,20 @@ export async function atualizarEvento(
     );
   }
 
-  return atualizarEventoRepo(id, usuarioId, dados);
+  return repo.atualizar(id, usuarioId, dados);
+}
+
+export async function buscarEventoPorId(id: string, usuarioId: string) {
+  const repo = obterEventoRepository();
+  return repo.buscarPorId(id, usuarioId);
 }
 
 export async function deletarEvento(id: string, usuarioId: string) {
-  const evento = await buscarEventoPorId(id, usuarioId);
+  const repo = obterEventoRepository();
+  const evento = await repo.buscarPorId(id, usuarioId);
   if (!evento) {
     throw new Error("Evento não encontrado ou não pertence ao usuário.");
   }
-  return deletarEventoPorId(id, usuarioId);
+  return repo.deletar(id, usuarioId);
 }
+

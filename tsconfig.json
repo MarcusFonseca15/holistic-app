@@ -26,6 +26,7 @@
   },
   "include": [
     "src",
+    "repositories",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "Prisma.config.local.ts"

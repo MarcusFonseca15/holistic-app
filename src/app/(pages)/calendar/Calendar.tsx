@@ -1,17 +1,22 @@
 "use client";
 
 import { DateTime } from "luxon";
-import { useCallback, useRef,useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import ActionBarClient from "@/app/components/ActionBarClient/ActionBarClient";
-import CalendarMonthView, { CalendarItem } from "@/app/components/CalendarMonthView/CalendarMonthView";
+import CalendarMonthView, {
+  CalendarItem,
+} from "@/app/components/CalendarMonthView/CalendarMonthView";
 import Greeting from "@/app/components/Greetings/Greetings";
 import VerticalMenu from "@/app/components/VerticalMenu/VerticalMenu";
 
 import styles from "./calendar.module.scss";
 
 /** ---------- Helpers de data (Luxon) ---------- */
-function isAllDayByConvention(startIso?: string | null, endIso?: string | null) {
+function isAllDayByConvention(
+  startIso?: string | null,
+  endIso?: string | null,
+) {
   if (!startIso || !endIso) return false;
   const s = DateTime.fromISO(startIso, { zone: "utc" });
   const e = DateTime.fromISO(endIso, { zone: "utc" });
@@ -31,7 +36,9 @@ function setDateKeepTime(originalIso: string, targetDateIso: string) {
   const orig = DateTime.fromISO(originalIso, { zone: "utc" });
   const target = DateTime.fromISO(targetDateIso, { zone: "utc" });
   if (!orig.isValid || !target.isValid) return null;
-  const out = orig.set({ year: target.year, month: target.month, day: target.day }).toUTC();
+  const out = orig
+    .set({ year: target.year, month: target.month, day: target.day })
+    .toUTC();
   return out.toISO();
 }
 
@@ -49,17 +56,28 @@ function buildNewStartNewEnd(item: any, targetDateIso: string) {
 
   if (allDay) {
     if (item.start && item.end) {
-      const origStart = DateTime.fromISO(item.start, { zone: "utc" }).startOf("day");
-      const origEnd = DateTime.fromISO(item.end, { zone: "utc" }).startOf("day");
+      const origStart = DateTime.fromISO(item.start, { zone: "utc" }).startOf(
+        "day",
+      );
+      const origEnd = DateTime.fromISO(item.end, { zone: "utc" }).startOf(
+        "day",
+      );
       const daysSpan = Math.round(origEnd.diff(origStart, "days").days);
-      const newStartDt = DateTime.fromISO(targetDateIso, { zone: "utc" }).startOf("day");
+      const newStartDt = DateTime.fromISO(targetDateIso, {
+        zone: "utc",
+      }).startOf("day");
       const newEndDt = newStartDt.plus({ days: daysSpan }).endOf("day");
-      return { newStart: newStartDt.toUTC().toISO(), newEnd: newEndDt.toUTC().toISO() };
+      return {
+        newStart: newStartDt.toUTC().toISO(),
+        newEnd: newEndDt.toUTC().toISO(),
+      };
     } else {
       return allDayForTarget(targetDateIso);
     }
   } else {
-    const newStart = item.start ? setDateKeepTime(item.start, targetDateIso) : null;
+    const newStart = item.start
+      ? setDateKeepTime(item.start, targetDateIso)
+      : null;
     let newEnd = undefined;
     if (item.end) {
       const origStart = DateTime.fromISO(item.start, { zone: "utc" });
@@ -89,13 +107,18 @@ export default function Calendar({
   zone: string;
 }) {
   // visible range (UTC ISO strings)
-  const [currentRange, setCurrentRange] = useState<{ start?: string; end?: string }>({});
+  const [currentRange, setCurrentRange] = useState<{
+    start?: string;
+    end?: string;
+  }>({});
   const currentRangeRef = useRef<{ start?: string; end?: string }>({});
 
   // itens (inicialmente vazio)
   const [items, setItems] = useState<CalendarItem[]>([]);
   // pending overrides (para evitar flicker): Map<id, { start?, end?, expiresAt }>
-  const pendingOverridesRef = useRef<Map<string, { start?: string; end?: string; expiresAt: number }>>(new Map());
+  const pendingOverridesRef = useRef<
+    Map<string, { start?: string; end?: string; expiresAt: number }>
+  >(new Map());
 
   // Aplica overrides a uma lista base (retornada pelo servidor)
   const applyOverridesTo = useCallback((baseItems: CalendarItem[]) => {
@@ -111,10 +134,13 @@ export default function Calendar({
   }, []);
 
   // Marca override (ttl em ms)
-  const addPendingOverride = useCallback((id: string, start?: string, end?: string, ttlMs = 10000) => {
-    const expiresAt = Date.now() + ttlMs;
-    pendingOverridesRef.current.set(id, { start, end, expiresAt });
-  }, []);
+  const addPendingOverride = useCallback(
+    (id: string, start?: string, end?: string, ttlMs = 10000) => {
+      const expiresAt = Date.now() + ttlMs;
+      pendingOverridesRef.current.set(id, { start, end, expiresAt });
+    },
+    [],
+  );
 
   // Limpa overrides expirados
   const cleanupExpiredOverrides = useCallback(() => {
@@ -125,98 +151,101 @@ export default function Calendar({
     }
   }, []);
 
-  
   // substitua sua função fetchRange existente por esta versão
-const fetchRange = useCallback(
-  async (startIso: string, endIso: string) => {
-    try {
-      setCurrentRange({ start: startIso, end: endIso });
-      currentRangeRef.current = { start: startIso, end: endIso };
+  const fetchRange = useCallback(
+    async (startIso: string, endIso: string) => {
+      try {
+        setCurrentRange({ start: startIso, end: endIso });
+        currentRangeRef.current = { start: startIso, end: endIso };
 
-      const params = new URLSearchParams({
-        start: startIso,
-        end: endIso,
-        tz: zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-      });
-      const res = await fetch(`/api/calendar/events?${params.toString()}`, {
-        method: "GET",
-        credentials: "include",
-        headers: { Accept: "application/json" },
-      });
-
-      if (!res.ok) {
-        console.error("Erro ao buscar eventos:", await res.text());
-        return;
-      }
-
-      const json = await res.json();
-      const data: any[] = json.data ?? [];
-
-      // Map server items to CalendarItem
-      const mappedServer: CalendarItem[] = data.map((it: any) => ({
-        id: String(it.id),
-        type: it.type === "event" ? "event" : "task",
-        title: it.title,
-        start: it.start,
-        end: it.end ?? undefined,
-        allDay: !!it.allDay,
-        masterId: it.masterId ?? null,
-      }));
-
-      // Build a map of previous items by id for reference reuse
-      setItems((prevItems) => {
-        const prevMap = new Map(prevItems.map((i) => [i.id, i]));
-        // Reuse object references for items that didn't change to avoid FullCalendar flicker
-        const nextItems = mappedServer.map((srv) => {
-          const prev = prevMap.get(srv.id);
-          if (
-            prev &&
-            prev.start === srv.start &&
-            (prev.end ?? undefined) === (srv.end ?? undefined) &&
-            prev.title === srv.title &&
-            prev.allDay === srv.allDay
-          ) {
-            return prev; // reuse same object reference
-          }
-          // preserve any extra fields that existed on prev (like local-only flags) by merging
-          return { ...(prev ?? {}), ...srv };
+        const params = new URLSearchParams({
+          start: startIso,
+          end: endIso,
+          tz: zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+        });
+        const res = await fetch(`/api/calendar/events?${params.toString()}`, {
+          method: "GET",
+          credentials: "include",
+          headers: { Accept: "application/json" },
         });
 
-        // Also keep any currently pending overrides for items not present in server response:
-        // If there are overrides for IDs that server didn't return (maybe server omits temporarily),
-        // keep them visible by ensuring they exist in nextItems (append or replace).
-        const overrides = Array.from(pendingOverridesRef.current.entries());
-        for (const [id, ov] of overrides) {
-          if (!nextItems.find((it) => it.id === id)) {
-            // Try to find in prev map and apply override; otherwise create minimal stub
-            const prev = prevMap.get(id);
-            if (prev) {
-              nextItems.push({ ...prev, start: ov.start ?? prev.start, end: ov.end ?? prev.end });
-            } else {
-              nextItems.push({
-                id,
-                type: "event",
-                title: "…",
-                start: ov.start ?? undefined,
-                end: ov.end ?? undefined,
-                allDay: false,
-                masterId: null,
-              });
-            }
-          }
+        if (!res.ok) {
+          console.error("Erro ao buscar eventos:", await res.text());
+          return;
         }
 
-        return nextItems;
-      });
-    } catch (err) {
-      console.error("fetchRange error", err);
-      // no state clearing here — keep existing items
-    } finally {
-      cleanupExpiredOverrides();
-    }
-  },
-  [zone, cleanupExpiredOverrides],
-);
+        const json = await res.json();
+        const data: any[] = json.data ?? [];
+
+        // Map server items to CalendarItem
+        const mappedServer: CalendarItem[] = data.map((it: any) => ({
+          id: String(it.id),
+          type: it.type === "event" ? "event" : "task",
+          title: it.title,
+          start: it.start,
+          end: it.end ?? undefined,
+          allDay: !!it.allDay,
+          masterId: it.masterId ?? null,
+        }));
+
+        // Build a map of previous items by id for reference reuse
+        setItems((prevItems) => {
+          const prevMap = new Map(prevItems.map((i) => [i.id, i]));
+          // Reuse object references for items that didn't change to avoid FullCalendar flicker
+          const nextItems = mappedServer.map((srv) => {
+            const prev = prevMap.get(srv.id);
+            if (
+              prev &&
+              prev.start === srv.start &&
+              (prev.end ?? undefined) === (srv.end ?? undefined) &&
+              prev.title === srv.title &&
+              prev.allDay === srv.allDay
+            ) {
+              return prev; // reuse same object reference
+            }
+            // preserve any extra fields that existed on prev (like local-only flags) by merging
+            return { ...(prev ?? {}), ...srv };
+          });
+
+          // Also keep any currently pending overrides for items not present in server response:
+          // If there are overrides for IDs that server didn't return (maybe server omits temporarily),
+          // keep them visible by ensuring they exist in nextItems (append or replace).
+          const overrides = Array.from(pendingOverridesRef.current.entries());
+          for (const [id, ov] of overrides) {
+            if (!nextItems.find((it) => it.id === id)) {
+              // Try to find in prev map and apply override; otherwise create minimal stub
+              const prev = prevMap.get(id);
+              if (prev) {
+                nextItems.push({
+                  ...prev,
+                  start: ov.start ?? prev.start,
+                  end: ov.end ?? prev.end,
+                });
+              } else {
+                nextItems.push({
+                  id,
+                  type: "event",
+                  title: "…",
+                  start: ov.start ?? "",
+                  end: ov.end ?? "",
+                  allDay: false,
+                  masterId: null,
+                });
+              }
+            }
+          }
+
+          return nextItems;
+        });
+      } catch (err) {
+        console.error("fetchRange error", err);
+        // no state clearing here — keep existing items
+      } finally {
+        cleanupExpiredOverrides();
+      }
+    },
+    [zone, cleanupExpiredOverrides],
+  );
   const handleDatesSet = useCallback(
     (startIso: string, endIso: string) => {
       fetchRange(startIso, endIso);
@@ -234,31 +263,60 @@ const fetchRange = useCallback(
       if (Array.isArray(newStarts) && newStarts.length > 0) {
         computedNewStarts = newStarts.map((ns: any) => {
           const original = items.find((it: any) => it.id === ns.id);
-          const targetDateIso = ns.targetDate ?? ns.newStart ?? ns.newEnd ?? ns.date ?? ns.dateIso;
+          const targetDateIso =
+            ns.targetDate ?? ns.newStart ?? ns.newEnd ?? ns.date ?? ns.dateIso;
           const targetIso = targetDateIso ?? ns.newStart ?? ns.newEnd;
-          if (!original) return { id: ns.id, newStart: targetIso, newEnd: undefined, type: ns.type };
+          if (!original)
+            return {
+              id: ns.id,
+              newStart: targetIso,
+              newEnd: undefined,
+              type: ns.type,
+            };
           const { newStart, newEnd } = buildNewStartNewEnd(original, targetIso);
-          return { id: ns.id, newStart, newEnd, type: ns.type ?? original.type };
+          return {
+            id: ns.id,
+            newStart,
+            newEnd,
+            type: ns.type ?? original.type,
+          };
         });
       }
 
       if (computedNewStarts && Array.isArray(computedNewStarts)) {
         computedNewStarts.forEach((ns) => {
-          addPendingOverride(ns.id, ns.newStart ?? undefined, ns.newEnd ?? undefined, 10000);
+          addPendingOverride(
+            ns.id,
+            ns.newStart ?? undefined,
+            ns.newEnd ?? undefined,
+            10000,
+          );
         });
 
         setItems((prevItems) =>
           prevItems.map((p) => {
             const ns = computedNewStarts!.find((n) => n.id === p.id);
-            return ns && ns.newStart ? { ...p, start: ns.newStart, end: ns.newEnd ?? p.end } : p;
+            return ns && ns.newStart
+              ? { ...p, start: ns.newStart, end: ns.newEnd ?? p.end }
+              : p;
           }),
         );
       } else if (deltaDays && Array.isArray(moved)) {
         moved.forEach((m: any) => {
           const found = items.find((it) => it.id === m.id);
           if (found) {
-            const s = DateTime.fromISO(found.start, { zone: "utc" }).plus({ days: deltaDays }).toUTC().toISO();
-            const e = found.end ? DateTime.fromISO(found.end, { zone: "utc" }).plus({ days: deltaDays }).toUTC().toISO() : undefined;
+            const s =
+              DateTime.fromISO(found.start, { zone: "utc" })
+                .plus({ days: deltaDays })
+                .toUTC()
+                .toISO() ?? found.start;
+            const eRaw = found.end
+              ? DateTime.fromISO(found.end, { zone: "utc" })
+                  .plus({ days: deltaDays })
+                  .toUTC()
+                  .toISO()
+              : undefined;
+            const e: string | undefined = eRaw ?? undefined;
             addPendingOverride(m.id, s, e, 10000);
           }
         });
@@ -266,8 +324,18 @@ const fetchRange = useCallback(
         setItems((prevItems) =>
           prevItems.map((p) => {
             if (moved.find((m: any) => m.id === p.id)) {
-              const s = DateTime.fromISO(p.start, { zone: "utc" }).plus({ days: deltaDays }).toUTC().toISO();
-              const e = p.end ? DateTime.fromISO(p.end, { zone: "utc" }).plus({ days: deltaDays }).toUTC().toISO() : undefined;
+              const s =
+                DateTime.fromISO(p.start, { zone: "utc" })
+                  .plus({ days: deltaDays })
+                  .toUTC()
+                  .toISO() ?? p.start;
+              const eRaw = p.end
+                ? DateTime.fromISO(p.end, { zone: "utc" })
+                    .plus({ days: deltaDays })
+                    .toUTC()
+                    .toISO()
+                : undefined;
+              const e: string | undefined = eRaw ?? undefined;
               return { ...p, start: s, end: e };
             }
             return p;
@@ -280,7 +348,12 @@ const fetchRange = useCallback(
         deltaDays: typeof deltaDays === "number" ? deltaDays : undefined,
         newStarts:
           Array.isArray(computedNewStarts) && computedNewStarts.length > 0
-            ? computedNewStarts.map((n) => ({ id: n.id, newStart: n.newStart, newEnd: n.newEnd, type: n.type }))
+            ? computedNewStarts.map((n) => ({
+                id: n.id,
+                newStart: n.newStart,
+                newEnd: n.newEnd,
+                type: n.type,
+              }))
             : undefined,
       };
 
@@ -288,7 +361,10 @@ const fetchRange = useCallback(
         const res = await fetch("/api/calendar/events", {
           method: "POST",
           credentials: "include",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
           body: JSON.stringify(payload),
         });
 
@@ -297,7 +373,10 @@ const fetchRange = useCallback(
           console.error("Erro persistindo movimento:", txt);
           pendingOverridesRef.current.clear();
           if (currentRangeRef.current.start && currentRangeRef.current.end) {
-            await fetchRange(currentRangeRef.current.start, currentRangeRef.current.end);
+            await fetchRange(
+              currentRangeRef.current.start,
+              currentRangeRef.current.end,
+            );
           } else {
             setItems(prev);
           }
@@ -309,15 +388,16 @@ const fetchRange = useCallback(
         const failed = json.failed ?? [];
 
         if (Array.isArray(updated) && updated.length > 0) {
-          const updatedMapped = updated.map((it: any) => ({
-            id: it.id,
-            type: it.type === "event" ? "event" : "task",
-            title: it.title,
-            start: it.start,
-            end: it.end ?? undefined,
-            allDay: !!it.allDay,
-            masterId: it.masterId ?? null,
-          }));
+          const updatedMapped: Array<Partial<CalendarItem> & { id: string }> =
+            updated.map((it: any) => ({
+              id: it.id,
+              type: it.type === "event" ? "event" : "task",
+              title: it.title,
+              start: it.start,
+              end: it.end ?? undefined,
+              allDay: !!it.allDay,
+              masterId: it.masterId ?? null,
+            }));
 
           setItems((prevItems) =>
             prevItems.map((p) => {
@@ -335,7 +415,10 @@ const fetchRange = useCallback(
         cleanupExpiredOverrides();
         if (currentRangeRef.current.start && currentRangeRef.current.end) {
           // background fetch (await to ensure merge happens before next user action)
-          await fetchRange(currentRangeRef.current.start, currentRangeRef.current.end);
+          await fetchRange(
+            currentRangeRef.current.start,
+            currentRangeRef.current.end,
+          );
         }
 
         // reconcile overrides based on server response (remove if identical)
@@ -343,10 +426,18 @@ const fetchRange = useCallback(
           updated.forEach((u: any) => {
             const ov = pendingOverridesRef.current.get(u.id);
             if (ov) {
-              const ovStart = ov.start ? DateTime.fromISO(ov.start, { zone: "utc" }).toISO() : null;
-              const ovEnd = ov.end ? DateTime.fromISO(ov.end, { zone: "utc" }).toISO() : null;
-              const srvStart = u.start ? DateTime.fromISO(u.start, { zone: "utc" }).toISO() : null;
-              const srvEnd = u.end ? DateTime.fromISO(u.end, { zone: "utc" }).toISO() : null;
+              const ovStart = ov.start
+                ? DateTime.fromISO(ov.start, { zone: "utc" }).toISO()
+                : null;
+              const ovEnd = ov.end
+                ? DateTime.fromISO(ov.end, { zone: "utc" }).toISO()
+                : null;
+              const srvStart = u.start
+                ? DateTime.fromISO(u.start, { zone: "utc" }).toISO()
+                : null;
+              const srvEnd = u.end
+                ? DateTime.fromISO(u.end, { zone: "utc" }).toISO()
+                : null;
               if (ovStart === srvStart && ovEnd === srvEnd) {
                 pendingOverridesRef.current.delete(u.id);
               }
@@ -360,7 +451,10 @@ const fetchRange = useCallback(
         console.error("Erro ao persistir alterações:", err);
         pendingOverridesRef.current.clear();
         if (currentRangeRef.current.start && currentRangeRef.current.end) {
-          await fetchRange(currentRangeRef.current.start, currentRangeRef.current.end);
+          await fetchRange(
+            currentRangeRef.current.start,
+            currentRangeRef.current.end,
+          );
         } else {
           setItems(prev);
         }
@@ -369,9 +463,12 @@ const fetchRange = useCallback(
     [items, fetchRange, addPendingOverride, cleanupExpiredOverrides],
   );
 
-  const handleMoreClick = useCallback((dateIso: string, itemsForDay: CalendarItem[]) => {
-    console.log("More for", dateIso, itemsForDay);
-  }, []);
+  const handleMoreClick = useCallback(
+    (dateIso: string, itemsForDay: CalendarItem[]) => {
+      console.log("More for", dateIso, itemsForDay);
+    },
+    [],
+  );
 
   const handleEventClick = useCallback((item: CalendarItem) => {
     console.log("Event clicked:", item);

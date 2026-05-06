@@ -19,27 +19,28 @@ export default async function AgendaPage() {
 
   const nomeUsuario = sessao.user?.name ?? null;
   const zone = "America/Bahia"; // or derive from session/user preference
-  const initialDate = DateTime.now().setZone(zone).toISODate(); // 'yyyy-MM-dd'
+  const initialDate =
+    DateTime.now().setZone(zone).toISODate() ?? DateTime.now().toISODate()!; // 'yyyy-MM-dd'
 
   return (
-  <div className={styles.agendaContainer}>
-    <aside className={styles.agendaMenu}>
-      <VerticalMenu />
-    </aside>
+    <div className={styles.agendaContainer}>
+      <aside className={styles.agendaMenu}>
+        <VerticalMenu />
+      </aside>
 
-    <div className={styles.agendaContent}>
-      <header className={styles.agendaHeader}>
-        <Greeting nome={nomeUsuario}/>
-      </header>
+      <div className={styles.agendaContent}>
+        <header className={styles.agendaHeader}>
+          <Greeting nome={nomeUsuario} />
+        </header>
 
-      <div className={styles.agendaActions}>
-        <ActionBarClient initialDate={initialDate}/>
+        <div className={styles.agendaActions}>
+          <ActionBarClient initialDate={initialDate} />
+        </div>
+
+        <main className={styles.agendaMain}>
+          <AgendaClient />
+        </main>
       </div>
-
-      <main className={styles.agendaMain}>
-        <AgendaClient />
-      </main>
     </div>
-  </div>
-);
+  );
 }

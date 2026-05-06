@@ -4,7 +4,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 
 import { AtualizarEventoSchema } from "../eventos.dto";
-import { atualizarEvento, deletarEvento } from "../eventos.service";
+import {
+  atualizarEvento,
+  buscarEventoPorId,
+  deletarEvento,
+} from "../eventos.service";
 
 /**
  * Deletar uma Evento por ID
@@ -14,7 +18,7 @@ import { atualizarEvento, deletarEvento } from "../eventos.service";
  * @openapi
  */
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const sessao = await auth.api.getSession({ headers: await headers() });
@@ -56,7 +60,6 @@ export async function GET(
   }
 
   const { id } = await params;
-  const { buscarEventoPorId } = await import("../eventos.repository");
   const evento = await buscarEventoPorId(id, sessao.user.id);
 
   if (!evento) {
