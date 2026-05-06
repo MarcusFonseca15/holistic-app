@@ -8,7 +8,7 @@ import LogoutButton from "@/app/components/LogoutButton/LogoutButton";
 
 import styles from "./VerticalMenu.module.scss";
 
-type MenuItemKey = "calendar" | "routine" | "agenda";
+type MenuItemKey = "calendar" | "routine" | "agenda" | "profile";
 
 type VerticalMenuProps = {
   active?: MenuItemKey | null;
@@ -70,6 +70,24 @@ function IconAgenda() {
         d="M8 10h8M8 14h8"
         stroke="currentColor"
         strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function IconProfile() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M4 21c0-3.866 3.134-7 7-7s7 3.134 7 7"
+        stroke="currentColor"
+        strokeWidth="1.5"
         strokeLinecap="round"
       />
     </svg>
@@ -139,6 +157,7 @@ export default function VerticalMenu({
       icon: <IconRoutine />,
     },
     { key: "agenda", label: "Agenda", href: "/agenda", icon: <IconAgenda /> },
+    { key: "profile", label: "Perfil", href: "/profile", icon: <IconProfile /> },
   ];
 
   const activeKey: MenuItemKey | null =
