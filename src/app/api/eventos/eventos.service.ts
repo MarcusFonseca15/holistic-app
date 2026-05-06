@@ -1,5 +1,8 @@
 import { fimDoDia } from "@/app/utils/dates.utils";
+import { estaOffline } from "@/lib/modo-offline";
+import { prismaLocal } from "@/lib/prisma-local";
 import { obterEventoRepository } from "@/lib/repository-factory";
+import { pullDaNuvem } from "@/repositories/sync/sync-engine";
 
 import { CriarEventoDTO } from "./eventos.dto";
 
@@ -26,6 +29,19 @@ export async function cadastrarEvento(
     throw new Error(
       "Eventos com data de início devem ter uma data de fim prevista.",
     );
+  }
+
+  // Se estiver offline, garantir que o usuário existe no SQLite antes de criar evento
+  if (estaOffline()) {
+    const userExists = await prismaLocal.user.findUnique({
+      where: { id: usuarioId },
+    });
+    if (!userExists) {
+      console.log(
+        "[cadastrarEvento] usuário não encontrado no SQLite, fazendo pull inicial",
+      );
+      await pullDaNuvem(usuarioId);
+    }
   }
 
   const repo = obterEventoRepository();
@@ -71,4 +87,3 @@ export async function deletarEvento(id: string, usuarioId: string) {
   }
   return repo.deletar(id, usuarioId);
 }
-

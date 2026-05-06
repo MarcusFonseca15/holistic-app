@@ -15,7 +15,8 @@
     "isolatedModules": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@/repositories/*": ["./repositories/*"]
     },
     "jsx": "react-jsx", //// Next.js precisa de "preserve" para o JSX — ele mesmo faz o transform
     "plugins": [

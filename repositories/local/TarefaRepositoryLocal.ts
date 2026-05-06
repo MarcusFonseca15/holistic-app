@@ -273,6 +273,11 @@ export class TarefaRepositoryLocal implements ITarefaRepository {
       prismaLocal.tarefa.count({ where }),
     ]);
 
-    return { tarefas: tarefas as unknown as TarefaBase[], total, page: Math.max(page, 1), limit: take };
+    return {
+      tarefas: tarefas as unknown as TarefaBase[],
+      total,
+      page: Math.max(page, 1),
+      limit: take,
+    };
   }
 }

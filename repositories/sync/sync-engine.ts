@@ -171,6 +171,87 @@ async function sincronizarTarefas(resultado: ResultadoSync): Promise<void> {
     }
   }
 }
+// ---- SINCRONIZAÇÃO COM NUVEM -------------------------------------------
+
+export async function pullDaNuvem(usuarioId: string): Promise<void> {
+  // 1. Garantir que o usuário existe localmente
+  const userNuvem = await prisma.user.findUnique({ where: { id: usuarioId } });
+  if (!userNuvem) return;
+
+  await prismaLocal.user.upsert({
+    where: { id: usuarioId },
+    create: { id: usuarioId, email: userNuvem.email, name: userNuvem.name },
+    update: { email: userNuvem.email, name: userNuvem.name },
+  });
+
+  // 2. Buscar tarefas da nuvem e inserir no local
+  const tarefas = await prisma.tarefa.findMany({
+    where: { usuarioId },
+    include: { subtarefas: true },
+  });
+
+  for (const t of tarefas) {
+    await prismaLocal.tarefa.upsert({
+      where: { id: t.id },
+      create: {
+        id: t.id,
+        usuarioId: t.usuarioId,
+        titulo: t.titulo,
+        descricao: t.descricao,
+        inicioPrevisto: t.inicioPrevisto,
+        fimPrevisto: t.fimPrevisto,
+        duracaoEstimadaEmMin: t.duracaoEstimadaEmMin,
+        prioridade: t.prioridade,
+        status: t.status,
+        ajusteAutomatico: t.ajusteAutomatico,
+        eRotina: t.eRotina,
+        frequencia: t.frequencia,
+        estaConcluida: t.estaConcluida,
+        concluidaEm: t.concluidaEm,
+        criadaEm: t.criadaEm,
+        sincronizado: true, // já estava na nuvem
+      },
+      update: { sincronizado: true },
+    });
+
+    for (const s of t.subtarefas) {
+      await prismaLocal.subtarefa.upsert({
+        where: { id: s.id },
+        create: {
+          id: s.id,
+          tarefaId: s.tarefaId,
+          titulo: s.titulo,
+          estaConcluida: s.estaConcluida,
+          ordem: s.ordem,
+          sincronizado: true,
+        },
+        update: { sincronizado: true },
+      });
+    }
+  }
+
+  // 3. EVENTOS
+  const eventos = await prisma.evento.findMany({ where: { usuarioId } });
+  for (const e of eventos) {
+    await prismaLocal.evento.upsert({
+      where: { id: e.id },
+      create: {
+        id: e.id,
+        usuarioId: e.usuarioId,
+        titulo: e.titulo,
+        descricao: e.descricao,
+        dataInicio: e.dataInicio,
+        dataFim: e.dataFim,
+        eRotina: e.eRotina,
+        local: e.local,
+        frequencia: e.frequencia,
+        criadoEm: e.criadoEm,
+        sincronizado: true,
+      },
+      update: { sincronizado: true },
+    });
+  }
+}
 
 // ── Entry point ───────────────────────────────────────────────────────────────
 

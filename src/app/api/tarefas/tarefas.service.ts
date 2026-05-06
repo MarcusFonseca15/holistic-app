@@ -2,7 +2,10 @@ import { DateTime } from "luxon";
 
 import { validarDatas } from "@/app/utils/dates.utils";
 import { calcularStatusPorSubtarefas } from "@/app/utils/tarefa.utils";
+import { estaOffline } from "@/lib/modo-offline";
+import { prismaLocal } from "@/lib/prisma-local";
 import { obterTarefaRepository } from "@/lib/repository-factory";
+import { pullDaNuvem } from "@/repositories/sync/sync-engine";
 
 import {
   AtualizarSubtarefaDTO,
@@ -39,6 +42,19 @@ export async function cadastrarTarefa(
 ) {
   console.log("[cadastrarTarefa] chamado");
   validarDatas(dados.inicioPrevisto, dados.fimPrevisto);
+
+  // Se estiver offline, garantir que o usuário existe no SQLite antes de criar tarefa
+  if (estaOffline()) {
+    const userExists = await prismaLocal.user.findUnique({
+      where: { id: usuarioId },
+    });
+    if (!userExists) {
+      console.log(
+        "[cadastrarTarefa] usuário não encontrado no SQLite, fazendo pull inicial",
+      );
+      await pullDaNuvem(usuarioId);
+    }
+  }
 
   const repo = obterTarefaRepository();
   return repo.criar(dados, usuarioId);

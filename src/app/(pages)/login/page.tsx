@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 
 import Header from "@/app/components/Header/Header";
+import { estaOffline } from "@/lib/modo-offline";
 
 import styles from "./login.module.scss";
 
@@ -42,6 +43,15 @@ export default function LoginPage() {
       });
 
       if (res.ok) {
+        // Se não estiver offline, fazer pull inicial dos dados
+        if (!estaOffline()) {
+          try {
+            await fetch("/api/sync/pull", { method: "POST" });
+          } catch (pullErr) {
+            console.error("Erro ao fazer pull inicial:", pullErr);
+            // Não bloquear o login por erro no pull
+          }
+        }
         router.push("/agenda");
       } else {
         const data = await res.json().catch(() => null);
