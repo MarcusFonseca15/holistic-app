@@ -24,33 +24,25 @@ export async function buscarEventosPorIntervalo(
   const take = Math.min(limit, 1000);
   const skip = (Math.max(page, 1) - 1) * take;
 
-  const where: any = {
+    const where: any = {
     usuarioId,
-    ...(termo && termo.trim()
-      ? {
-          OR: [
-            { titulo: { contains: termo, mode: "insensitive" } },
-            { descricao: { contains: termo, mode: "insensitive" } },
-          ],
-        }
-      : {}),
-    // intersection logic: event.dataInicio <= endUtc && (event.dataFim >= startUtc OR dataFim is null but dataInicio between start/end)
     AND: [
+      // 1. Optional search term filter
+      ...(termo && termo.trim()
+        ? [
+            {
+              OR: [
+                { titulo: { contains: termo, mode: "insensitive" } },
+                { descricao: { contains: termo, mode: "insensitive" } },
+              ],
+            },
+          ]
+        : []),
+
+      // 2. Date intersection logic (Both dates are mandatory)
       {
-        OR: [
-          {
-            // has dataInicio & dataFim: intervals intersect
-            AND: [{ dataInicio: { lte: endUtc } }, { dataFim: { gte: startUtc } }],
-          },
-          {
-            // only dataInicio: dataInicio in range
-            AND: [{ dataInicio: { gte: startUtc, lte: endUtc } }, { dataFim: null }],
-          },
-          {
-            // fallback: created within the range
-            AND: [{ dataInicio: null }, { criadoEm: { gte: startUtc, lte: endUtc } }],
-          },
-        ],
+        dataInicio: { lte: endUtc },
+        dataFim: { gte: startUtc },
       },
     ],
   };
