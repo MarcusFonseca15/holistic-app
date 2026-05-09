@@ -10,11 +10,10 @@ import {
   realocarTarefa,
 } from "./ajuste.repository";
 
-// Janela de trabalho diária considerada pelo ajuste (06h–23h)
 const HORA_INICIO_JANELA = 6;
 const HORA_FIM_JANELA = 23;
 
-// Máximo de dias no futuro que o ajuste pode empurrar uma tarefa sem deadline
+// max de dias que o ajuste pode empurrar uma tarefa que não tem deadline
 const MAX_DIAS_FUTURO = 90;
 
 interface BlocoOcupado {
@@ -34,11 +33,8 @@ interface ResultadoAjuste {
   }>;
 }
 
-/**
- * Encontra o primeiro slot disponível no dia que comporte a duração necessária,
- * sem colidir com blocos já ocupados (tarefas + eventos).
- *
- * Retorna o horário de início do slot, ou null se não houver espaço.
+/* 1. Encontra o primeiro slot disponível no dia pra encaixar
+ * 2. retorna o horário de início do slot (ou null se não houver espaço)
  */
 function encontrarSlotNoDia(
   diaUtc: DateTime,
@@ -89,9 +85,7 @@ function encontrarSlotNoDia(
   return null;
 }
 
-/**
- * Monta a lista de blocos ocupados de um dia combinando tarefas e eventos existentes.
- */
+// Monta a lista de blocos ocupados de um dia combinando tarefas e eventos existentes
 function montarBlocosOcupados(
   tarefas: Array<{ inicioPrevisto: Date | null; fimPrevisto: Date | null }>,
   eventos: Array<{ dataInicio: Date | null; dataFim: Date | null }>,
@@ -119,14 +113,11 @@ function montarBlocosOcupados(
   return blocos;
 }
 
-/**
- * Executa o ajuste automático para um usuário.
- *
- * Algoritmo:
- * 1. Busca todas as tarefas pendentes/em andamento com ajusteAutomatico=true do passado
- * 2. Ordena por: deadline mais próximo primeiro → peso maior primeiro (evita saturar dias com ALTAs)
+/*
+ * 1. Busca todas as tarefas pendentes/em andamento com ajusteAutomatico=true vencido
+ * 2. Ordena por: deadline mais próximo primeiro
  * 3. Para cada tarefa:
- *    a. Calcula a duração (duracaoEstimadaEmMin ou diferença de datas ou fallback 60min)
+ *    a. Calcula a duração (duracaoEstimadaEmMin OU diferença de datas OU fallback 60min)
  *    b. Varre dias futuros até encontrar um com:
  *       - carga + peso da tarefa <= cargaMaxima
  *       - slot de horário disponível para o bloco inteiro

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 
 /**
- * Busca tarefas elegíveis para ajuste automático:
+ * Busca tarefas com essas condições:
  * - Não concluídas
  * - Prioridade não NORMAL (peso > 0)
  * - ajusteAutomatico = true
@@ -24,9 +24,6 @@ export async function buscarTarefasParaAjuste(
   });
 }
 
-/**
- * Busca tarefas não concluídas de um intervalo (para calcular carga do dia).
- */
 export async function buscarTarefasDoDia(
   usuarioId: string,
   startUtc: Date,
@@ -50,9 +47,6 @@ export async function buscarTarefasDoDia(
   });
 }
 
-/**
- * Busca eventos fixos de um intervalo (para detectar conflitos de horário).
- */
 export async function buscarEventosDoDia(
   usuarioId: string,
   startUtc: Date,
@@ -67,10 +61,7 @@ export async function buscarEventosDoDia(
     select: { id: true, dataInicio: true, dataFim: true },
   });
 }
-
-/**
- * Atualiza inicioPrevisto e fimPrevisto de uma tarefa (resultado do ajuste).
- */
+//atualizar data inicio e fim
 export async function realocarTarefa(
   id: string,
   usuarioId: string,
@@ -83,9 +74,8 @@ export async function realocarTarefa(
   });
 }
 
-/**
- * Carga máxima diária — fixo em 100 por enquanto.
- * TODO: substituir quando existir model de configuração do usuário.
+/*Carga máxima diária: 100 (FIXO POR ENQUANTO)
+ * substituir quando existir model de configuração do usuário
  */
 export async function buscarCargaMaxima(_usuarioId: string): Promise<number> {
   return 100;
