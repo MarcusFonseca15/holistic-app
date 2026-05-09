@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ajuste Automático — Teste</title>
+    <style>
+        :root {
+            --bg: #0e0e11;
+            --surface: #18181d;
+            --surface2: #222229;
+            --border: #2a2a35;
+            --text: #e8e8f0;
+            --muted: #606070;
+            --accent: #7c6aff;
+            --red: #ff6a6a;
+            --green: #4ecb71;
+            --yellow: #f5c542;
+            --alta: #ff6a6a;
+            --media: #f5a442;
+            --baixa: #4e9fff;
+            --evento: #8888aa;
+            --r: 8px;
+            --mono: 'DM Mono', 'Fira Code', 'Cascadia Code', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 13px;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* ── TOPO ── */
+        .header {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 4px;
+        }
+
+        h1 {
+            font-size: 17px;
+            color: var(--accent);
+            font-weight: 700;
+            letter-spacing: .04em;
+        }
+
+        .user-badge {
+            font-size: 11px;
+            color: var(--muted);
+            padding: 2px 8px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+        }
+
+        /* ── TOOLBAR ── */
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 12px 14px;
+            margin: 14px 0;
+        }
+
+        .toolbar label {
+            font-size: 11px;
+            color: var(--muted);
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        input[type="date"],
+        input[type="datetime-local"] {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 5px 9px;
+            border-radius: 5px;
+            font-family: var(--mono);
+            font-size: 12px;
+            outline: none;
+        }
+
+        input[type="date"]:focus,
+        input[type="datetime-local"]:focus {
+            border-color: var(--accent);
+        }
+
+        .spacer {
+            flex: 1;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            padding: 7px 14px;
+            font-family: var(--mono);
+            font-size: 12px;
+            font-weight: 600;
+            transition: opacity .15s, transform .1s;
+        }
+
+        button:hover:not(:disabled) {
+            opacity: .82;
+        }
+
+        button:active:not(:disabled) {
+            transform: scale(.97);
+        }
+
+        button:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: var(--red);
+            color: #fff;
+        }
+
+        .btn-success {
+            background: var(--green);
+            color: #111;
+        }
+
+        .btn-ghost {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        /* ── SEMANA NAV ── */
+        .week-nav {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+
+        .week-nav span {
+            font-size: 11px;
+            color: var(--muted);
+            min-width: 170px;
+            text-align: center;
+            line-height: 30px;
+        }
+
+        /* ── CALENDÁRIO ── */
+        .cal-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+        }
+
+        .cal {
+            display: flex;
+            min-width: 660px;
+        }
+
+        .col-horas {
+            flex-shrink: 0;
+            width: 48px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+        }
+
+        .hora-corner {
+            height: 38px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .hora-label {
+            height: 40px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-end;
+            padding: 3px 6px 0 0;
+            font-size: 10px;
+            color: var(--muted);
+            border-bottom: 1px solid #1a1a22;
+        }
+
+        .col-dia {
+            flex: 1;
+            position: relative;
+            border-right: 1px solid var(--border);
+            min-width: 0;
+        }
+
+        .col-dia:last-child {
+            border-right: none;
+        }
+
+        .dia-header {
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            text-transform: uppercase;
+        }
+
+        .dia-header.hoje {
+            color: var(--accent);
+            background: #131228;
+        }
+
+        .dia-header.passado {
+            color: #444;
+        }
+
+        .dia-slots {
+            position: relative;
+        }
+
+        .slot-line {
+            height: 40px;
+            border-bottom: 1px solid #18181f;
+            transition: background .1s;
+        }
+
+        .slot-line:hover {
+            background: #ffffff06;
+        }
+
+        .slot-line.hora-cheia {
+            border-bottom-color: #222232;
+        }
+
+        .bloco {
+            position: absolute;
+            left: 2px;
+            right: 2px;
+            border-radius: 4px;
+            padding: 2px 5px;
+            font-size: 10px;
+            font-weight: 600;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            border-left: 3px solid;
+            z-index: 2;
+            cursor: default;
+            transition: filter .15s;
+        }
+
+        .bloco:hover {
+            filter: brightness(1.2);
+        }
+
+        .bloco-ALTA {
+            background: #2a1515;
+            border-color: var(--alta);
+            color: var(--alta);
+        }
+
+        .bloco-MEDIA {
+            background: #2a1e10;
+            border-color: var(--media);
+            color: var(--media);
+        }
+
+        .bloco-BAIXA {
+            background: #101e2a;
+            border-color: var(--baixa);
+            color: var(--baixa);
+        }
+
+        .bloco-evento {
+            background: #1e1e28;
+            border-color: var(--evento);
+            color: var(--evento);
+        }
+
+        /* ── RODAPÉ ── */
+        .bottom {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            gap: 14px;
+            margin-top: 14px;
+        }
+
+        @media (max-width: 680px) {
+            .bottom {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 12px 14px;
+        }
+
+        .panel h3 {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            color: var(--muted);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .leg-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+            font-size: 11px;
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        .carga-row {
+            margin-bottom: 7px;
+        }
+
+        .carga-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            margin-bottom: 2px;
+        }
+
+        .carga-track {
+            height: 3px;
+            background: var(--surface2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .carga-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width .4s;
+        }
+
+        .log-wrap {
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            font-size: 11px;
+            line-height: 1.7;
+            padding-bottom: 3px;
+            border-bottom: 1px solid #1a1a22;
+            margin-bottom: 3px;
+            color: var(--muted);
+        }
+
+        .log-entry.ok {
+            color: var(--green);
+        }
+
+        .log-entry.fail {
+            color: var(--red);
+        }
+
+        .log-entry.info {
+            color: var(--accent);
+        }
+
+        /* ── TOOLTIP ── */
+        .tt {
+            position: fixed;
+            background: #111118;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 7px 10px;
+            font-size: 11px;
+            pointer-events: none;
+            z-index: 200;
+            white-space: nowrap;
+            box-shadow: 0 4px 20px #0008;
+            display: none;
+            line-height: 1.6;
+        }
+
+        /* ── MODAL ── */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: #0009;
+            z-index: 300;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .overlay.open {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 24px;
+            width: 360px;
+            max-width: 95vw;
+        }
+
+        .modal h2 {
+            font-size: 14px;
+            margin-bottom: 16px;
+            color: var(--accent);
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+
+        .field label {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .field input,
+        .field select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 7px 10px;
+            border-radius: 5px;
+            font-family: var(--mono);
+            font-size: 12px;
+            outline: none;
+        }
+
+        .field input:focus,
+        .field select:focus {
+            border-color: var(--accent);
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 16px;
+        }
+
+        .modal-error {
+            font-size: 11px;
+            color: var(--red);
+            min-height: 16px;
+            margin-top: -4px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 11px;
+            height: 11px;
+            border: 2px solid #333;
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+            vertical-align: middle;
+            margin-right: 5px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>⚡ Ajuste Automático — Teste</h1>
+        <span class="user-badge" id="userBadge">carregando…</span>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:2px">Visualize o calendário do usuário logado e simule a
+        execução do ajuste automático.</p>
+
+    <div class="toolbar">
+        <label>
+            Semana
+            <input type="date" id="semanaBase" />
+        </label>
+        <label>
+            Simular "agora" como
+            <input type="datetime-local" id="dataSimulada" />
+        </label>
+        <div class="week-nav">
+            <button class="btn-ghost" onclick="navSemana(-1)">← Ant.</button>
+            <span id="weekLabel"></span>
+            <button class="btn-ghost" onclick="navSemana(1)">Prox. →</button>
+            <button class="btn-ghost" onclick="irHoje()">Hoje</button>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn-success" onclick="abrirModal()">+ Nova Tarefa</button>
+        <button class="btn-ghost" onclick="carregar()">↺ Recarregar</button>
+        <button class="btn-danger" id="btnAjuste" onclick="simularMeiaNoite()">🌙 Simular Meia-Noite</button>
+    </div>
+
+    <div class="cal-wrap">
+        <div class="cal" id="cal"></div>
+    </div>
+
+    <div class="bottom">
+        <div class="panel">
+            <h3>Legenda</h3>
+            <div class="leg-row">
+                <div class="dot" style="background:var(--alta)"></div>Tarefa ALTA (50 pts)
+            </div>
+            <div class="leg-row">
+                <div class="dot" style="background:var(--media)"></div>Tarefa MÉDIA (25 pts)
+            </div>
+            <div class="leg-row">
+                <div class="dot" style="background:var(--baixa)"></div>Tarefa BAIXA (10 pts)
+            </div>
+            <div class="leg-row">
+                <div class="dot" style="background:var(--evento)"></div>Evento fixo
+            </div>
+            <div style="margin-top:14px">
+                <h3>Carga da semana</h3>
+                <div id="cargaDias"></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>Log do ajuste</h3>
+            <div class="log-wrap" id="log">
+                <div class="log-entry">Nenhum ajuste executado ainda.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOOLTIP -->
+    <div class="tt" id="tt"></div>
+
+    <!-- MODAL NOVA TAREFA -->
+    <div class="overlay" id="overlay">
+        <div class="modal">
+            <h2>Nova Tarefa de Teste</h2>
+            <div class="field">
+                <label>Título *</label>
+                <input type="text" id="fTitulo" placeholder="Ex: Estudar para a prova" />
+            </div>
+            <div class="field">
+                <label>Prioridade</label>
+                <select id="fPrioridade">
+                    <option value="ALTA">ALTA (50 pts)</option>
+                    <option value="MEDIA" selected>MÉDIA (25 pts)</option>
+                    <option value="BAIXA">BAIXA (10 pts)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Início previsto</label>
+                <input type="datetime-local" id="fInicio" />
+            </div>
+            <div class="field">
+                <label>Fim previsto</label>
+                <input type="datetime-local" id="fFim" />
+            </div>
+            <div class="field">
+                <label><input type="checkbox" id="fAjuste" checked
+                        style="margin-right:6px;vertical-align:middle" />Ativar ajuste automático</label>
+            </div>
+            <div class="modal-error" id="modalErro"></div>
+            <div class="modal-footer">
+                <button class="btn-ghost" onclick="fecharModal()">Cancelar</button>
+                <button class="btn-primary" id="btnSalvar" onclick="salvarTarefa()">Criar Tarefa</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ──────────────────────────────────────────────
+        // CONFIG
+        // ──────────────────────────────────────────────
+        const H_INI = 6;   // hora início da janela visível
+        const H_FIM = 22;  // hora fim
+        const SLOT = 30;  // minutos por slot
+        const CELL_H = 40;  // px por slot
+        const CARGA_MAX = 100;
+        const PESOS = { ALTA: 50, MEDIA: 25, BAIXA: 10 };
+        const DIAS_PT = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+
+        // ──────────────────────────────────────────────
+        // ESTADO
+        // ──────────────────────────────────────────────
+        let semanaOff = 0;
+
+        // ──────────────────────────────────────────────
+        // UTILS
+        // ──────────────────────────────────────────────
+        const hoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+        const addD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+        const isoDate = d => d.toISOString().slice(0, 10);
+
+        function iniSemana(base) {
+            const d = new Date(base);
+            d.setDate(d.getDate() - d.getDay()); // domingo
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        function fmtDia(d) {
+            return `${DIAS_PT[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function slotTop(horaUtc, minUtc) {
+            // converte UTC para local para exibição
+            const totalMin = (horaUtc - H_INI) * 60 + minUtc;
+            return (totalMin / SLOT) * CELL_H;
+        }
+
+        function horaMin(isoStr) {
+            // extrai hora/min de uma string ISO já em UTC para exibição direta
+            const d = new Date(isoStr);
+            return { h: d.getUTCHours(), m: d.getUTCMinutes() };
+        }
+
+        function fmtHora(isoStr) {
+            const { h, m } = horaMin(isoStr);
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        // ──────────────────────────────────────────────
+        // USUÁRIO LOGADO
+        // ──────────────────────────────────────────────
+        async function carregarUsuario() {
+            try {
+                const r = await fetch('/api/user');
+                if (!r.ok) {
+                    document.getElementById('userBadge').textContent = 'não autenticado';
+                    return;
+                }
+                const j = await r.json();
+                document.getElementById('userBadge').textContent = j.user?.email ?? j.user?.name ?? 'logado';
+            } catch (e) {
+                document.getElementById('userBadge').textContent = 'erro ao carregar';
+            }
+        }
+
+        // ──────────────────────────────────────────────
+        // RENDER CALENDÁRIO
+        // ──────────────────────────────────────────────
+        function renderCal(itens) {
+            const base = addD(hoje(), semanaOff * 7);
+            const ini = iniSemana(base);
+            const dias = Array.from({ length: 7 }, (_, i) => addD(ini, i));
+            const hoje0 = isoDate(hoje());
+
+            // label da semana
+            document.getElementById('weekLabel').textContent =
+                `${isoDate(ini)} → ${isoDate(addD(ini, 6))}`;
+
+            // mapa dia → itens
+            const porDia = {};
+            dias.forEach(d => porDia[isoDate(d)] = []);
+            (itens || []).forEach(item => {
+                if (!item.start) return;
+                const dStr = isoDate(new Date(item.start));
+                if (porDia[dStr]) porDia[dStr].push(item);
+            });
+
+            const totalSlots = ((H_FIM - H_INI) * 60) / SLOT;
+            const cal = document.getElementById('cal');
+            cal.innerHTML = '';
+
+            // coluna de horas
+            const colH = document.createElement('div');
+            colH.className = 'col-horas';
+            const corner = document.createElement('div');
+            corner.className = 'hora-corner';
+            colH.appendChild(corner);
+
+            for (let h = H_INI; h < H_FIM; h++) {
+                for (let m = 0; m < 60; m += SLOT) {
+                    const lbl = document.createElement('div');
+                    lbl.className = 'hora-label';
+                    if (m === 0) lbl.textContent = `${String(h).padStart(2, '0')}h`;
+                    colH.appendChild(lbl);
+                }
+            }
+            cal.appendChild(colH);
+
+            // colunas dos dias
+            dias.forEach((dia, di) => {
+                const dStr = isoDate(dia);
+                const isHj = dStr === hoje0;
+                const isPast = dStr < hoje0;
+
+                const col = document.createElement('div');
+                col.className = 'col-dia';
+
+                // header
+                const hdr = document.createElement('div');
+                hdr.className = 'dia-header' + (isHj ? ' hoje' : isPast ? ' passado' : '');
+                hdr.textContent = fmtDia(dia);
+                col.appendChild(hdr);
+
+                // slots de fundo
+                const slotsDiv = document.createElement('div');
+                slotsDiv.className = 'dia-slots';
+                slotsDiv.style.height = (totalSlots * CELL_H) + 'px';
+
+                for (let s = 0; s < totalSlots; s++) {
+                    const ln = document.createElement('div');
+                    const minTotal = s * SLOT;
+                    const hora = H_INI + Math.floor(minTotal / 60);
+                    const min = minTotal % 60;
+                    ln.className = 'slot-line' + (min === 0 ? ' hora-cheia' : '');
+                    ln.style.background = isHj ? '#0f0e1a' : isPast ? '#0a0a0c' : '';
+                    slotsDiv.appendChild(ln);
+                }
+
+                // blocos dos itens
+                (porDia[dStr] || []).forEach(item => {
+                    if (!item.start) return;
+                    const { h: hS, m: mS } = horaMin(item.start);
+                    const { h: hE, m: mE } = item.end ? horaMin(item.end) : { h: hS + 1, m: mS };
+
+                    const top = slotTop(hS, mS);
+                    const bot = slotTop(hE, mE);
+                    const height = Math.max(bot - top, 20);
+
+                    const tipo = item.type === 'event' ? 'evento' : (item.extended?.prioridade || 'BAIXA');
+                    const bloco = document.createElement('div');
+                    bloco.className = `bloco bloco-${tipo}`;
+                    bloco.style.cssText = `top:${top}px;height:${height}px;`;
+                    bloco.textContent = item.title;
+
+                    bloco.addEventListener('mouseenter', e => {
+                        const tt = document.getElementById('tt');
+                        const deadlineStr = item.extended?.fimPrevisto
+                            ? `<br>Deadline: ${new Date(item.extended.fimPrevisto).toLocaleDateString('pt-BR')}`
+                            : '';
+                        tt.innerHTML = `<b>${item.title}</b><br>${fmtHora(item.start)} – ${item.end ? fmtHora(item.end) : '?'}`
+                            + (item.type === 'task' ? `<br>Prioridade: ${tipo}${deadlineStr}` : '<br>Evento fixo');
+                        tt.style.display = 'block';
+                    });
+                    bloco.addEventListener('mousemove', e => {
+                        const tt = document.getElementById('tt');
+                        tt.style.left = (e.clientX + 14) + 'px';
+                        tt.style.top = (e.clientY - 28) + 'px';
+                    });
+                    bloco.addEventListener('mouseleave', () => {
+                        document.getElementById('tt').style.display = 'none';
+                    });
+
+                    slotsDiv.appendChild(bloco);
+                });
+
+                col.appendChild(slotsDiv);
+                cal.appendChild(col);
+            });
+
+            renderCarga(itens, dias);
+        }
+
+        function renderCarga(itens, dias) {
+            const cont = document.getElementById('cargaDias');
+            cont.innerHTML = '';
+            dias.forEach(dia => {
+                const dStr = isoDate(dia);
+                const carga = (itens || [])
+                    .filter(i => i.type === 'task' && i.start && isoDate(new Date(i.start)) === dStr)
+                    .reduce((s, t) => s + (PESOS[t.extended?.prioridade] || 0), 0);
+                const pct = Math.min((carga / CARGA_MAX) * 100, 100);
+                const cor = pct > 90 ? 'var(--alta)' : pct > 60 ? 'var(--media)' : 'var(--green)';
+                const row = document.createElement('div');
+                row.className = 'carga-row';
+                row.innerHTML = `
+      <div class="carga-meta">
+        <span style="color:#aaa">${fmtDia(dia)}</span>
+        <span style="color:${cor}">${carga} pts</span>
+      </div>
+      <div class="carga-track"><div class="carga-fill" style="width:${pct}%;background:${cor}"></div></div>
+    `;
+                cont.appendChild(row);
+            });
+        }
+
+        // ──────────────────────────────────────────────
+        // CARREGAR DADOS
+        // ──────────────────────────────────────────────
+        async function carregar() {
+            const base = addD(hoje(), semanaOff * 7);
+            const ini = iniSemana(base);
+            const fim = addD(ini, 6);
+            const start = isoDate(ini);
+            const end = isoDate(fim);
+
+            addLog(`Buscando ${start} → ${end}…`);
+            try {
+                // /api/calendar/events já existe em app/api/calendar/events/route.ts
+                const r = await fetch(`/api/calendar/events?start=${start}&end=${end}&limit=200`);
+                if (!r.ok) {
+                    const j = await r.json().catch(() => ({}));
+                    addLog(`Erro ${r.status}: ${j.error || r.statusText}`, 'fail');
+                    renderCal([]);
+                    return;
+                }
+                const j = await r.json();
+                const itens = j.data || [];
+                addLog(`${itens.length} item(ns) carregado(s).`, 'ok');
+                renderCal(itens);
+            } catch (e) {
+                addLog('Erro ao buscar calendário: ' + e.message, 'fail');
+                renderCal([]);
+            }
+        }
+
+        // ──────────────────────────────────────────────
+        // SIMULAR MEIA-NOITE
+        // ──────────────────────────────────────────────
+        async function simularMeiaNoite() {
+            const inputVal = document.getElementById('dataSimulada').value;
+            const dataSimulada = inputVal
+                ? new Date(inputVal).toISOString()
+                : (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); })();
+
+            addLog(`🌙 Ajuste simulado para: ${dataSimulada}`, 'info');
+
+            const btn = document.getElementById('btnAjuste');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Processando…';
+
+            try {
+                const r = await fetch('/api/ajuste-automatico', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ dataSimulada }),
+                });
+                const j = await r.json();
+
+                if (!r.ok) {
+                    addLog('Erro: ' + (j.error || r.status), 'fail');
+                    return;
+                }
+
+                addLog(`✅ ${j.tarefasRealocadas} realocada(s), ${j.tarefasSemVaga} sem vaga.`, 'ok');
+                (j.detalhes || []).forEach(d => {
+                    if (d.motivo === 'realocada') {
+                        addLog(`  → "${d.titulo}" → ${new Date(d.novoInicio).toLocaleString('pt-BR')}`, 'ok');
+                    } else {
+                        addLog(`  ✗ "${d.titulo}" — ${d.motivo}`, 'fail');
+                    }
+                });
+
+                await carregar();
+            } catch (e) {
+                addLog('Erro na requisição: ' + e.message, 'fail');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '🌙 Simular Meia-Noite';
+            }
+        }
+
+        // ──────────────────────────────────────────────
+        // MODAL NOVA TAREFA
+        // ──────────────────────────────────────────────
+        function abrirModal() {
+            // preenche início/fim com horário da semana atual como sugestão
+            const base = addD(hoje(), semanaOff * 7);
+            const ini = iniSemana(base);
+            const d = addD(ini, 1); // segunda-feira da semana
+            const pad = n => String(n).padStart(2, '0');
+            const dtStr = `${isoDate(d)}T09:00`;
+            const dtFimStr = `${isoDate(d)}T10:00`;
+            document.getElementById('fInicio').value = dtStr;
+            document.getElementById('fFim').value = dtFimStr;
+            document.getElementById('fTitulo').value = '';
+            document.getElementById('modalErro').textContent = '';
+            document.getElementById('overlay').classList.add('open');
+            document.getElementById('fTitulo').focus();
+        }
+
+        function fecharModal() {
+            document.getElementById('overlay').classList.remove('open');
+        }
+
+        async function salvarTarefa() {
+            const titulo = document.getElementById('fTitulo').value.trim();
+            const prioridade = document.getElementById('fPrioridade').value;
+            const iniVal = document.getElementById('fInicio').value;
+            const fimVal = document.getElementById('fFim').value;
+            const ajuste = document.getElementById('fAjuste').checked;
+            const erroEl = document.getElementById('modalErro');
+
+            if (!titulo) { erroEl.textContent = 'Título obrigatório.'; return; }
+            if (iniVal && fimVal && new Date(fimVal) < new Date(iniVal)) {
+                erroEl.textContent = 'Fim não pode ser antes do início.'; return;
+            }
+
+            erroEl.textContent = '';
+            const btn = document.getElementById('btnSalvar');
+            btn.disabled = true;
+            btn.textContent = 'Criando…';
+
+            const body = {
+                titulo,
+                prioridade,
+                ajusteAutomatico: ajuste,
+                ...(iniVal ? { inicioPrevisto: new Date(iniVal).toISOString() } : {}),
+                ...(fimVal ? { fimPrevisto: new Date(fimVal).toISOString() } : {}),
+            };
+
+            try {
+                const r = await fetch('/api/tarefas', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                const j = await r.json();
+                if (!r.ok) {
+                    erroEl.textContent = 'Erro: ' + (j.error?.formErrors?.join(', ') || j.error || r.status);
+                    return;
+                }
+                addLog(`Tarefa criada: "${titulo}" (${prioridade})`, 'ok');
+                fecharModal();
+                await carregar();
+            } catch (e) {
+                erroEl.textContent = 'Erro: ' + e.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Criar Tarefa';
+            }
+        }
+
+        // Fechar overlay clicando fora
+        document.getElementById('overlay').addEventListener('click', e => {
+            if (e.target === e.currentTarget) fecharModal();
+        });
+
+        // ──────────────────────────────────────────────
+        // LOG
+        // ──────────────────────────────────────────────
+        function addLog(msg, tipo = 'info') {
+            const wrap = document.getElementById('log');
+            // limpa placeholder
+            if (wrap.querySelector('.log-entry:not([class*="ok"]):not([class*="fail"]):not([class*="info"])')) {
+                const first = wrap.querySelector('.log-entry');
+                if (first && first.textContent.includes('Nenhum')) first.remove();
+            }
+            const e = document.createElement('div');
+            e.className = `log-entry ${tipo}`;
+            e.textContent = `[${new Date().toLocaleTimeString('pt-BR')}] ${msg}`;
+            wrap.prepend(e);
+        }
+
+        // ──────────────────────────────────────────────
+        // NAVEGAÇÃO
+        // ──────────────────────────────────────────────
+        function navSemana(d) { semanaOff += d; sincBase(); carregar(); }
+        function irHoje() { semanaOff = 0; sincBase(); carregar(); }
+
+        function sincBase() {
+            const base = addD(hoje(), semanaOff * 7);
+            document.getElementById('semanaBase').value = isoDate(iniSemana(base));
+        }
+
+        document.getElementById('semanaBase').addEventListener('change', e => {
+            const chosen = new Date(e.target.value + 'T00:00:00');
+            semanaOff = Math.round((chosen - hoje()) / (7 * 24 * 3600 * 1000));
+            carregar();
+        });
+
+        // ──────────────────────────────────────────────
+        // INIT
+        // ──────────────────────────────────────────────
+        window.addEventListener('DOMContentLoaded', () => {
+            // data simulada = hoje à meia-noite
+            const agora = new Date();
+            agora.setHours(0, 0, 0, 0);
+            document.getElementById('dataSimulada').value = agora.toISOString().slice(0, 16);
+
+            sincBase();
+            carregarUsuario();
+            carregar();
+        });
+    </script>
+</body>
+
+</html>
