@@ -151,7 +151,6 @@ export default function Calendar({
     }
   }, []);
 
-  // substitua sua função fetchRange existente por esta versão
   const fetchRange = useCallback(
     async (startIso: string, endIso: string) => {
       try {
@@ -163,6 +162,9 @@ export default function Calendar({
           end: endIso,
           tz: zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
         });
+
+        console.log(params);
+        
         const res = await fetch(`/api/calendar/events?${params.toString()}`, {
           method: "GET",
           credentials: "include",
