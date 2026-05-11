@@ -31,6 +31,13 @@ export interface CriarEventoInput {
 
 export type AtualizarEventoInput = Partial<CriarEventoInput>;
 
+export interface ListaEventosPorDataResult {
+  eventos: EventoBase[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 export interface IEventoRepository {
   buscarTodos(usuarioId: string, termo?: string): Promise<EventoBase[]>;
   buscarPorId(id: string, usuarioId: string): Promise<EventoBase | null>;
@@ -41,4 +48,12 @@ export interface IEventoRepository {
     dados: AtualizarEventoInput,
   ): Promise<EventoBase>;
   deletar(id: string, usuarioId: string): Promise<void>;
+  listarPorData(
+    usuarioId: string,
+    startUtc: Date,
+    endUtc: Date,
+    termo?: string,
+    page?: number,
+    limit?: number,
+  ): Promise<ListaEventosPorDataResult>;
 }
