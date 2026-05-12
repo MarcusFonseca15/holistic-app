@@ -10,11 +10,9 @@ import CalendarMonthView, {
 import Greeting from "@/app/components/Greetings/Greetings";
 import VerticalMenu from "@/app/components/VerticalMenu/VerticalMenu";
 import DayModal from "@/app/components/DayModal/DayModal";
-import TaskForm from "@/app/components/TaskForm/TaskForm";
-import EventForm from "@/app/components/EventForm/EventForm";
-import { Tarefa, Evento } from "@/app/types/dayModal";
 import TaskFormWrapper from "@/app/components/TaskFormWrapper/TaskFormWrapper";
 import EventFormWrapper from "@/app/components/EventFormWrapper/EventFormWrapper";
+import { Tarefa, Evento } from "@/app/types/dayModal";
 
 import styles from "./calendar.module.scss";
 
@@ -584,14 +582,87 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
     });
   }, []);
 
-  const handleEditModalCreated = useCallback(() => {
-    // Após criar/editar, fechar modal de edição e recarregar dados do dia
-    handleCloseEditModal();
-    setDayModalState((prev) => ({
-      ...prev,
-      isOpen: true, // Reabre o modal de dia para mostrar dados atualizados
-    }));
-  }, [handleCloseEditModal]);
+  const handleEditModalCreated = useCallback(async (payload: any) => {
+    try {
+      if (editModalState.type === "tarefa" && editModalState.item) {
+        // Fazer PUT para atualizar tarefa
+        const response = await fetch(
+          `/api/tarefas/${(editModalState.item as Tarefa).id}`,
+          {
+            method: "PUT",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          }
+        );
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || "Erro ao atualizar tarefa");
+        }
+
+        const tarefaAtualizada = await response.json();
+        console.log("✅ Tarefa atualizada:", tarefaAtualizada);
+
+        // Fechar modal de edição e reabrir modal de dia
+        handleCloseEditModal();
+        setDayModalState((prev) => ({
+          ...prev,
+          isOpen: true,
+        }));
+
+        // Recarregar dados do calendário se estiver em um range
+        if (currentRangeRef.current.start && currentRangeRef.current.end) {
+          await loadEventsForRange(
+            currentRangeRef.current.start,
+            currentRangeRef.current.end,
+          );
+        }
+      } else if (editModalState.type === "evento" && editModalState.item) {
+        // Fazer PUT para atualizar evento
+        const response = await fetch(
+          `/api/eventos/${(editModalState.item as Evento).id}`,
+          {
+            method: "PUT",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          }
+        );
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || "Erro ao atualizar evento");
+        }
+
+        const eventoAtualizado = await response.json();
+        console.log("✅ Evento atualizado:", eventoAtualizado);
+
+        // Fechar modal de edição e reabrir modal de dia
+        handleCloseEditModal();
+        setDayModalState((prev) => ({
+          ...prev,
+          isOpen: true,
+        }));
+
+        // Recarregar dados do calendário se estiver em um range
+        if (currentRangeRef.current.start && currentRangeRef.current.end) {
+          await loadEventsForRange(
+            currentRangeRef.current.start,
+            currentRangeRef.current.end,
+          );
+        }
+      }
+    } catch (err) {
+      const errorMsg = (err as Error).message;
+      console.error("❌ Erro ao atualizar:", errorMsg);
+      alert(`Erro ao atualizar: ${errorMsg}`);
+    }
+  }, [editModalState, handleCloseEditModal, loadEventsForRange]);
 
   const handleMoreClick = useCallback((dateIso: string, itemsForDay: CalendarItem[]) => {
     console.log("More for", dateIso, itemsForDay);
@@ -638,44 +709,44 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
       />
 
       {/* Modal de edição - Tarefa */}
-{editModalState.isOpen && editModalState.type === "tarefa" && editModalState.item && (
-  <div className={styles.editModalOverlay} onClick={handleCloseEditModal}>
-    <div
-      className={styles.editModalContent}
-      onClick={(e) => e.stopPropagation()}
-    >
-      <TaskFormWrapper
-        initialDate={DateTime.fromJSDate(
-          (editModalState.item as Tarefa).inicioPrevisto || new Date(),
-        ).toISODate()}
-        tarefaData={editModalState.item as Tarefa}
-        isEditing={true}
-        onCreated={handleEditModalCreated}
-        onCancel={handleCloseEditModal}
-      />
-    </div>
-  </div>
-)}
+      {editModalState.isOpen && editModalState.type === "tarefa" && editModalState.item && (
+        <div className={styles.editModalOverlay} onClick={handleCloseEditModal}>
+          <div
+            className={styles.editModalContent}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <TaskFormWrapper
+              initialDate={DateTime.fromJSDate(
+                (editModalState.item as Tarefa).inicioPrevisto || new Date(),
+              ).toISODate()}
+              tarefaData={editModalState.item as Tarefa}
+              isEditing={true}
+              onCreated={handleEditModalCreated}
+              onCancel={handleCloseEditModal}
+            />
+          </div>
+        </div>
+      )}
 
-{/* Modal de edição - Evento */}
-{editModalState.isOpen && editModalState.type === "evento" && editModalState.item && (
-  <div className={styles.editModalOverlay} onClick={handleCloseEditModal}>
-    <div
-      className={styles.editModalContent}
-      onClick={(e) => e.stopPropagation()}
-    >
-      <EventFormWrapper
-        initialDate={DateTime.fromJSDate(
-          (editModalState.item as Evento).dataInicio,
-        ).toISODate()}
-        eventoData={editModalState.item as Evento}
-        isEditing={true}
-        onCreated={handleEditModalCreated}
-        onCancel={handleCloseEditModal}
-      />
-    </div>
-  </div>
-)}
+      {/* Modal de edição - Evento */}
+      {editModalState.isOpen && editModalState.type === "evento" && editModalState.item && (
+        <div className={styles.editModalOverlay} onClick={handleCloseEditModal}>
+          <div
+            className={styles.editModalContent}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <EventFormWrapper
+              initialDate={DateTime.fromJSDate(
+                (editModalState.item as Evento).dataInicio,
+              ).toISODate()}
+              eventoData={editModalState.item as Evento}
+              isEditing={true}
+              onCreated={handleEditModalCreated}
+              onCancel={handleCloseEditModal}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
