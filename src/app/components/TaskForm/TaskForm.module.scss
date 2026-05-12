@@ -21,6 +21,24 @@ $border: rgba(93, 87, 107, 0.12);
   font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial;
 }
 
+.container h2 {
+  margin: 0 0 18px;
+  font-size: 20px;
+  color: $primary;
+}
+
+.formGroup {
+  @extend .field;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
 /* Form grid */
 .formGrid {
   display: grid;

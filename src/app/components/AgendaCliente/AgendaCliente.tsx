@@ -48,7 +48,7 @@ export default function AgendaClient() {
   });
 
   const [date, setDate] = useState<string>(() =>
-    DateTime.now().setZone(tz).toISODate()
+    DateTime.now().setZone(tz).toISODate() ?? DateTime.now().toISODate()!
   );
 
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
@@ -223,7 +223,7 @@ export default function AgendaClient() {
   }
 
   // Selecionar/desselecionar item
-  function toggleItemSelection(itemId: string, event: React.MouseEvent) {
+  function toggleItemSelection(itemId: string, event: React.SyntheticEvent) {
     event.stopPropagation();
     setSelectedItems((prev) => {
       const newSet = new Set(prev);
@@ -340,7 +340,7 @@ export default function AgendaClient() {
 
   function changeDateBy(days: number) {
     const dt = DateTime.fromISO(date, { zone: tz }).plus({ days });
-    const next = dt.toISODate();
+    const next = dt.toISODate() ?? date;
     setDate(next);
     const searchQuery = searchType === "tag" ? tagInput : q;
     fetchForDate(next, 1, searchQuery, searchType);
@@ -707,31 +707,30 @@ export default function AgendaClient() {
                       className={`${styles.taskItem} ${
                         selectedItems.has(t.id) ? styles.selected : ""
                       }`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest("button")) return;
+                        toggleItemSelection(t.id, e);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          toggleItemSelection(t.id, e);
+                        }
+                      }}
+                      aria-pressed={selectedItems.has(t.id)}
+                      aria-label={`Selecionar tarefa ${t.titulo}`}
                     >
-                      {/* Checkbox de seleção */}
-                      <button
-                        type="button"
-                        className={`${styles.selectCheckbox} ${
-                          selectedItems.has(t.id) ? styles.checked : ""
-                        }`}
-                        onClick={(e) => toggleItemSelection(t.id, e)}
-                        title="Selecionar"
-                        aria-label="Selecionar"
-                        style={{
-                          position: "absolute",
-                          top: 12,
-                          right: 12,
-                        }}
-                      >
-                        {selectedItems.has(t.id) ? "✓" : ""}
-                      </button>
-
                       <div className={styles.taskTop}>
                         <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
                           <button
                             type="button"
                             className={styles.taskCheckButton}
-                            onClick={() => handleToggleTarefa(t.id, t.estaConcluida)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleTarefa(t.id, t.estaConcluida);
+                            }}
                             title={t.estaConcluida ? "Marcar como pendente" : "Marcar como concluída"}
                             aria-label={t.estaConcluida ? "Marcar como pendente" : "Marcar como concluída"}
                           >
@@ -791,21 +790,6 @@ export default function AgendaClient() {
                                   }
                                 }}
                               >
-                                {/* Checkbox seleção subtarefa */}
-                                <button
-                                  type="button"
-                                  className={`${styles.selectCheckbox} ${
-                                    selectedItems.has(sub.id) ? styles.checked : ""
-                                  }`}
-                                  onClick={(e) => toggleItemSelection(sub.id, e)}
-                                  style={{
-                                    position: "absolute",
-                                    top: -2,
-                                    right: -8,
-                                  }}
-                                >
-                                  {selectedItems.has(sub.id) ? "✓" : ""}
-                                </button>
                                 <span className={styles.subtarefaCheckbox}>
                                   {sub.estaConcluida ? "✓" : "○"}
                                 </span>
@@ -838,25 +822,22 @@ export default function AgendaClient() {
                       className={`${styles.taskItem} ${
                         selectedItems.has(e.id) ? styles.selected : ""
                       }`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={(ev) => {
+                        if ((ev.target as HTMLElement).closest("button")) return;
+                        toggleItemSelection(e.id, ev);
+                      }}
+                      onKeyDown={(ev) => {
+                        if (ev.key === "Enter" || ev.key === " ") {
+                          ev.preventDefault();
+                          toggleItemSelection(e.id, ev);
+                        }
+                      }}
+                      aria-pressed={selectedItems.has(e.id)}
+                      aria-label={`Selecionar evento ${e.titulo}`}
                     >
                       {/* Checkbox de seleção */}
-                      <button
-                        type="button"
-                        className={`${styles.selectCheckbox} ${
-                          selectedItems.has(e.id) ? styles.checked : ""
-                        }`}
-                        onClick={(ev) => toggleItemSelection(e.id, ev)}
-                        title="Selecionar"
-                        aria-label="Selecionar"
-                        style={{
-                          position: "absolute",
-                          top: 12,
-                          right: 12,
-                        }}
-                      >
-                        {selectedItems.has(e.id) ? "✓" : ""}
-                      </button>
-
                       <div className={styles.taskTop}>
                         <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
                           <div style={{ marginTop: 4 }}>📅</div>

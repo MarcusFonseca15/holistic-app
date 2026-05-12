@@ -6,6 +6,8 @@ $accent-cyan: #61e8e1;
 $muted-purple: #8c8cff;
 
 .container {
+  position: sticky;
+  top: 0;
   height: 100vh;
   width: 250px; 
   padding: 32px 20px;
