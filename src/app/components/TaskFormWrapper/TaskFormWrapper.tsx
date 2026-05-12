@@ -70,9 +70,13 @@ export default function TaskFormWrapper({
     ? convertUTCToLocal(tarefaData.fimPrevisto)
     : { date: "", time: "" };
 
+  // Para data de início: usar dados da API ou initialDate ou hoje
   const defaultDate = startConverted.date || initialDate || DateTime.now().setZone(defaultZone).toISODate();
   const defaultTime = startConverted.time || "";
-  const defaultEndDate = endConverted.date || initialDate || DateTime.now().setZone(defaultZone).toISODate();
+
+  // Para data de fim: usar dados da API, mas NÃO usar initialDate como fallback
+  // Se não houver fimPrevisto, deixar vazio
+  const defaultEndDate = endConverted.date || "";
   const defaultEndTime = endConverted.time || "";
 
   const {
