@@ -9,6 +9,10 @@ import CalendarMonthView, {
 } from "@/app/components/CalendarMonthView/CalendarMonthView";
 import Greeting from "@/app/components/Greetings/Greetings";
 import VerticalMenu from "@/app/components/VerticalMenu/VerticalMenu";
+import DayModal from "@/app/components/DayModal/DayModal";
+import TaskForm from "@/app/components/TaskForm/TaskForm";
+import EventForm from "@/app/components/EventForm/EventForm";
+import { Tarefa, Evento } from "@/app/types/dayModal";
 
 import styles from "./calendar.module.scss";
 
@@ -153,6 +157,26 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
 
   // Overrides otimistas: Map<id, PendingOverride>
   const pendingOverridesRef = useRef<Map<string, PendingOverride>>(new Map());
+
+  // Estado do modal de dia
+  const [dayModalState, setDayModalState] = useState<{
+    isOpen: boolean;
+    date: string;
+  }>({
+    isOpen: false,
+    date: initialDate,
+  });
+
+  // Estado do modal de edição
+  const [editModalState, setEditModalState] = useState<{
+    isOpen: boolean;
+    type: "tarefa" | "evento" | null;
+    item: Tarefa | Evento | null;
+  }>({
+    isOpen: false,
+    type: null,
+    item: null,
+  });
 
   /* ------------------------------------------------------------------------
    * Helpers de overrides
@@ -315,145 +339,195 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
    * ------------------------------------------------------------------------ */
 
   const handleEventsChange = useCallback(
-  async ({
-    moved,
-    deltaDays,
-    newStarts,
-  }: {
-    moved?: CalendarItem[];
-    deltaDays?: number;
-    newStarts?: { id: string; newStart: string; newEnd?: string | null; type?: string }[];
-  }) => {
-    const prevItems = items;
+    async ({
+      moved,
+      deltaDays,
+      newStarts,
+    }: {
+      moved?: CalendarItem[];
+      deltaDays?: number;
+      newStarts?: { id: string; newStart: string; newEnd?: string | null; type?: string }[];
+    }) => {
+      const prevItems = items;
 
-    let computedNewStarts: Array<{
-      id: string;
-      newStart: string | null;
-      newEnd?: string | null;
-      type?: string;
-    }> | undefined;
+      let computedNewStarts: Array<{
+        id: string;
+        newStart: string | null;
+        newEnd?: string | null;
+        type?: string;
+      }> | undefined;
 
-    // Caso 1: recebemos newStarts explícitos
-    if (Array.isArray(newStarts) && newStarts.length > 0) {
-      computedNewStarts = newStarts.map((ns) => {
-        const original = items.find((it) => it.id === ns.id);
-        const targetDateIso =
-          ns.targetDate ?? ns.newStart ?? ns.newEnd ?? (ns as any).date ?? (ns as any).dateIso;
+      // Caso 1: recebemos newStarts explícitos
+      if (Array.isArray(newStarts) && newStarts.length > 0) {
+        computedNewStarts = newStarts.map((ns) => {
+          const original = items.find((it) => it.id === ns.id);
+          const targetDateIso =
+            ns.targetDate ?? ns.newStart ?? ns.newEnd ?? (ns as any).date ?? (ns as any).dateIso;
 
-        const targetIso = targetDateIso ?? ns.newStart ?? ns.newEnd ?? "";
+          const targetIso = targetDateIso ?? ns.newStart ?? ns.newEnd ?? "";
 
-        if (!original) {
+          if (!original) {
+            return {
+              id: ns.id,
+              newStart: targetIso,
+              newEnd: undefined,
+              type: ns.type,
+            };
+          }
+
+          const { newStart, newEnd } = buildNewStartNewEnd(original, targetIso);
+
           return {
             id: ns.id,
-            newStart: targetIso,
-            newEnd: undefined,
-            type: ns.type,
+            newStart,
+            newEnd,
+            type: ns.type ?? original.type,
           };
+        });
+
+        if (computedNewStarts && computedNewStarts.length > 0) {
+          computedNewStarts.forEach((ns) => {
+            addPendingOverride(ns.id, ns.newStart ?? undefined, ns.newEnd ?? undefined, 5_000);
+          });
+
+          setItems((curr) =>
+            curr.map((p) => {
+              const ns = computedNewStarts!.find((n) => n.id === p.id);
+              return ns && ns.newStart
+                ? { ...p, start: ns.newStart, end: ns.newEnd ?? p.end }
+                : p;
+            }),
+          );
         }
+      }
+      // Caso 2: apenas deltaDays + lista moved
+      else if (deltaDays && Array.isArray(moved)) {
+        moved.forEach((m) => {
+          const found = items.find((it) => it.id === m.id);
+          if (!found) return;
 
-        const { newStart, newEnd } = buildNewStartNewEnd(original, targetIso);
+          const newStart =
+            DateTime.fromISO(found.start, { zone: "utc" })
+              .plus({ days: deltaDays })
+              .toUTC()
+              .toISO() ?? found.start;
 
-        return {
-          id: ns.id,
-          newStart,
-          newEnd,
-          type: ns.type ?? original.type,
-        };
-      });
+          const newEnd =
+            found.end
+              ? DateTime.fromISO(found.end, { zone: "utc" })
+                  .plus({ days: deltaDays })
+                  .toUTC()
+                  .toISO() ?? found.end
+              : undefined;
 
-      if (computedNewStarts && computedNewStarts.length > 0) {
-        computedNewStarts.forEach((ns) => {
-          addPendingOverride(ns.id, ns.newStart ?? undefined, ns.newEnd ?? undefined, 5_000);
+          addPendingOverride(m.id, newStart, newEnd, 5_000);
         });
 
         setItems((curr) =>
           curr.map((p) => {
-            const ns = computedNewStarts!.find((n) => n.id === p.id);
-            return ns && ns.newStart
-              ? { ...p, start: ns.newStart, end: ns.newEnd ?? p.end }
-              : p;
+            const wasMoved = moved.find((m) => m.id === p.id);
+            if (!wasMoved) return p;
+
+            const newStart =
+              DateTime.fromISO(p.start, { zone: "utc" })
+                .plus({ days: deltaDays! })
+                .toUTC()
+                .toISO() ?? p.start;
+
+            const newEnd =
+              p.end
+                ? DateTime.fromISO(p.end, { zone: "utc" })
+                    .plus({ days: deltaDays! })
+                    .toUTC()
+                    .toISO() ?? p.end
+                : undefined;
+
+            return { ...p, start: newStart, end: newEnd };
           }),
         );
       }
-    }
-    // Caso 2: apenas deltaDays + lista moved
-    else if (deltaDays && Array.isArray(moved)) {
-      moved.forEach((m) => {
-        const found = items.find((it) => it.id === m.id);
-        if (!found) return;
 
-        const newStart =
-          DateTime.fromISO(found.start, { zone: "utc" })
-            .plus({ days: deltaDays })
-            .toUTC()
-            .toISO() ?? found.start;
+      const payload: any = {
+        moved: moved?.map((m) => ({ id: m.id, type: m.type })) ?? [],
+        deltaDays: typeof deltaDays === "number" ? deltaDays : undefined,
+        newStarts:
+          Array.isArray(computedNewStarts) && computedNewStarts.length > 0
+            ? computedNewStarts.map((n) => ({
+                id: n.id,
+                newStart: n.newStart,
+                newEnd: n.newEnd,
+                type: n.type,
+              }))
+            : undefined,
+      };
 
-        const newEnd =
-          found.end
-            ? DateTime.fromISO(found.end, { zone: "utc" })
-                .plus({ days: deltaDays })
-                .toUTC()
-                .toISO() ?? found.end
-            : undefined;
+      try {
+        const res = await fetch("/api/calendar/events", {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
 
-        addPendingOverride(m.id, newStart, newEnd, 5_000);
-      });
+        if (!res.ok) {
+          const txt = await res.text();
+          console.error("Erro persistindo movimento:", txt);
+          pendingOverridesRef.current.clear();
 
-      setItems((curr) =>
-        curr.map((p) => {
-          const wasMoved = moved.find((m) => m.id === p.id);
-          if (!wasMoved) return p;
+          // Só faz re-fetch se falhou
+          if (currentRangeRef.current.start && currentRangeRef.current.end) {
+            await loadEventsForRange(
+              currentRangeRef.current.start,
+              currentRangeRef.current.end,
+            );
+          } else {
+            setItems(prevItems);
+          }
+          return;
+        }
 
-          const newStart =
-            DateTime.fromISO(p.start, { zone: "utc" })
-              .plus({ days: deltaDays! })
-              .toUTC()
-              .toISO() ?? p.start;
+        const json = await res.json();
+        const updated = json.updated ?? [];
+        const failed = json.failed ?? [];
 
-          const newEnd =
-            p.end
-              ? DateTime.fromISO(p.end, { zone: "utc" })
-                  .plus({ days: deltaDays! })
-                  .toUTC()
-                  .toISO() ?? p.end
-              : undefined;
+        if (Array.isArray(updated) && updated.length > 0) {
+          const updatedMapped: Array<Partial<CalendarItem> & { id: string }> = updated.map(
+            (it: any) => {
+              const itemData = it.item;
 
-          return { ...p, start: newStart, end: newEnd };
-        }),
-      );
-    }
+              return {
+                id: String(it.id),
+                type: itemData.type === "event" ? "event" : "task",
+                title: itemData.titulo ?? itemData.title ?? "",
+                start: itemData.inicioPrevisto ?? itemData.start,
+                end: itemData.fimPrevisto ?? itemData.end,
+                allDay: !!itemData.allDay,
+                masterId: itemData.masterId ?? null,
+              };
+            },
+          );
 
-    const payload: any = {
-      moved: moved?.map((m) => ({ id: m.id, type: m.type })) ?? [],
-      deltaDays: typeof deltaDays === "number" ? deltaDays : undefined,
-      newStarts:
-        Array.isArray(computedNewStarts) && computedNewStarts.length > 0
-          ? computedNewStarts.map((n) => ({
-              id: n.id,
-              newStart: n.newStart,
-              newEnd: n.newEnd,
-              type: n.type,
-            }))
-          : undefined,
-    };
+          setItems((curr) =>
+            curr.map((p) => {
+              const up = updatedMapped.find((u) => u.id === p.id);
+              return up ? { ...p, ...up } : p;
+            }),
+          );
+        }
 
-    try {
-      const res = await fetch("/api/calendar/events", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
+        if (Array.isArray(failed) && failed.length > 0) {
+          console.warn("Alguns movimentos falharam:", failed);
+        }
 
-      if (!res.ok) {
-        const txt = await res.text();
-        console.error("Erro persistindo movimento:", txt);
+        cleanupExpiredOverrides();
+      } catch (err) {
+        console.error("Erro ao persistir alterações:", err);
         pendingOverridesRef.current.clear();
 
-        // Só faz re-fetch se falhou
+        // Só faz re-fetch se deu erro
         if (currentRangeRef.current.start && currentRangeRef.current.end) {
           await loadEventsForRange(
             currentRangeRef.current.start,
@@ -462,65 +536,63 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
         } else {
           setItems(prevItems);
         }
-        return;
       }
-
-      const json = await res.json();
-      const updated = json.updated ?? [];
-      const failed = json.failed ?? [];
-      
-      if (Array.isArray(updated) && updated.length > 0) {
-      const updatedMapped: Array<Partial<CalendarItem> & { id: string }> = updated.map(
-        (it: any) => {
-          
-          const itemData = it.item;        
-
-          return {
-            id: String(it.id),
-            type: itemData.type === "event" ? "event" : "task",
-            title: itemData.titulo ?? itemData.title ?? "",  
-            start: itemData.inicioPrevisto ?? itemData.start,  
-            end: itemData.fimPrevisto ?? itemData.end,
-            allDay: !!itemData.allDay,
-            masterId: itemData.masterId ?? null,
-          };
-        }
-      );
-      }
-
-      if (Array.isArray(failed) && failed.length > 0) {
-        console.warn("Alguns movimentos falharam:", failed);
-      }
-
-      cleanupExpiredOverrides();
-    } catch (err) {
-      console.error("Erro ao persistir alterações:", err);
-      pendingOverridesRef.current.clear();
-
-      // Só faz re-fetch se deu erro
-      if (currentRangeRef.current.start && currentRangeRef.current.end) {
-        await loadEventsForRange(
-          currentRangeRef.current.start,
-          currentRangeRef.current.end,
-        );
-      } else {
-        setItems(prevItems);
-      }
-    }
-  },
-  [items, loadEventsForRange, addPendingOverride, cleanupExpiredOverrides],
-);
+    },
+    [items, loadEventsForRange, addPendingOverride, cleanupExpiredOverrides],
+  );
 
   /* ------------------------------------------------------------------------
-   * Handlers de UI simples
+   * Handlers do modal de dia
    * ------------------------------------------------------------------------ */
+
+  const handleEventClick = useCallback((item: CalendarItem) => {
+    const dateIso = DateTime.fromISO(item.start, { zone: "utc" }).toISODate();
+
+    setDayModalState({
+      isOpen: true,
+      date: dateIso,
+    });
+  }, []);
+
+  const handleEditTarefa = useCallback((tarefa: Tarefa) => {
+    setEditModalState({
+      isOpen: true,
+      type: "tarefa",
+      item: tarefa,
+    });
+  }, []);
+
+  const handleEditEvento = useCallback((evento: Evento) => {
+    setEditModalState({
+      isOpen: true,
+      type: "evento",
+      item: evento,
+    });
+  }, []);
+
+  const handleCloseDayModal = useCallback(() => {
+    setDayModalState((prev) => ({ ...prev, isOpen: false }));
+  }, []);
+
+  const handleCloseEditModal = useCallback(() => {
+    setEditModalState({
+      isOpen: false,
+      type: null,
+      item: null,
+    });
+  }, []);
+
+  const handleEditModalCreated = useCallback(() => {
+    // Após criar/editar, fechar modal de edição e recarregar dados do dia
+    handleCloseEditModal();
+    setDayModalState((prev) => ({
+      ...prev,
+      isOpen: true, // Reabre o modal de dia para mostrar dados atualizados
+    }));
+  }, [handleCloseEditModal]);
 
   const handleMoreClick = useCallback((dateIso: string, itemsForDay: CalendarItem[]) => {
     console.log("More for", dateIso, itemsForDay);
-  }, []);
-
-  const handleEventClick = useCallback((item: CalendarItem) => {
-    console.log("Event clicked:", item);
   }, []);
 
   /* ------------------------------------------------------------------------
@@ -553,6 +625,51 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
           />
         </main>
       </div>
+
+      {/* Modal de dia */}
+      <DayModal
+        isOpen={dayModalState.isOpen}
+        initialDate={dayModalState.date}
+        onClose={handleCloseDayModal}
+        onEditTarefa={handleEditTarefa}
+        onEditEvento={handleEditEvento}
+      />
+
+      {/* Modal de edição - Tarefa */}
+      {editModalState.isOpen && editModalState.type === "tarefa" && (
+        <div className={styles.editModalOverlay} onClick={handleCloseEditModal}>
+          <div
+            className={styles.editModalContent}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <TaskForm
+              initialDate={DateTime.fromJSDate(
+                (editModalState.item as Tarefa).inicioPrevisto || new Date(),
+              ).toISODate()}
+              onCreated={handleEditModalCreated}
+              onCancel={handleCloseEditModal}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Modal de edição - Evento */}
+      {editModalState.isOpen && editModalState.type === "evento" && (
+        <div className={styles.editModalOverlay} onClick={handleCloseEditModal}>
+          <div
+            className={styles.editModalContent}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <EventForm
+              initialDate={DateTime.fromJSDate(
+                (editModalState.item as Evento).dataInicio,
+              ).toISODate()}
+              onCreated={handleEditModalCreated}
+              onCancel={handleCloseEditModal}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,335 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { DateTime } from "luxon";
+import styles from "./DayModal.module.scss";
+import { useDayModal } from "@/app/hooks/useDayModal";
+import { Tarefa, Evento } from "@/app/types/dayModal";
+import ConfirmationModal from "@/app/components/ConfirmationModal/ConfirmationModal";
+
+type Tab = "tarefas" | "eventos";
+
+type DayModalProps = {
+  isOpen: boolean;
+  initialDate: string; // yyyy-MM-dd
+  onClose: () => void;
+  onEditTarefa?: (tarefa: Tarefa) => void;
+  onEditEvento?: (evento: Evento) => void;
+};
+
+export default function DayModal({
+  isOpen,
+  initialDate,
+  onClose,
+  onEditTarefa,
+  onEditEvento,
+}: DayModalProps) {
+  const {
+    date,
+    tarefas,
+    eventos,
+    loading,
+    error,
+    fetchDayData,
+    goToDate,
+    deleteTarefa,
+    deleteEvento,
+    finalizeTarefa,
+    finalizeEvento,
+  } = useDayModal(initialDate);
+
+  const [activeTab, setActiveTab] = useState<Tab>("tarefas");
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+    type: "delete" | "finalize";
+    itemId: string;
+    itemType: "tarefa" | "evento";
+  }>({
+    isOpen: false,
+    type: "delete",
+    itemId: "",
+    itemType: "tarefa",
+  });
+
+  // Fetch data quando a data muda
+  useEffect(() => {
+    if (isOpen) {
+      fetchDayData(date);
+    }
+  }, [date, isOpen, fetchDayData]);
+
+  if (!isOpen) return null;
+
+  // Calcular progresso de uma tarefa
+  const calculateProgress = (tarefa: Tarefa): number => {
+    if (!tarefa.subtarefas || tarefa.subtarefas.length === 0) {
+      return tarefa.estaConcluida ? 100 : 0;
+    }
+
+    const completed = tarefa.subtarefas.filter((s) => s.estaConcluida).length;
+    return Math.round((completed / tarefa.subtarefas.length) * 100);
+  };
+
+  // Formatar data
+  const formattedDate = DateTime.fromISO(date)
+    .setLocale("pt-BR")
+    .toFormat("dd 'de' MMMM 'de' yyyy");
+
+  // Handlers
+  const handleDelete = async () => {
+    const { itemId, itemType } = confirmModal;
+
+    if (itemType === "tarefa") {
+      await deleteTarefa(itemId);
+    } else {
+      await deleteEvento(itemId);
+    }
+
+    setConfirmModal({ ...confirmModal, isOpen: false });
+  };
+
+  const handleFinalize = async () => {
+    const { itemId, itemType } = confirmModal;
+
+    if (itemType === "tarefa") {
+      await finalizeTarefa(itemId);
+    } else {
+      await finalizeEvento(itemId);
+    }
+
+    setConfirmModal({ ...confirmModal, isOpen: false });
+  };
+
+  const openDeleteConfirm = (itemId: string, itemType: "tarefa" | "evento") => {
+    setConfirmModal({
+      isOpen: true,
+      type: "delete",
+      itemId,
+      itemType,
+    });
+  };
+
+  const openFinalizeConfirm = (
+    itemId: string,
+    itemType: "tarefa" | "evento"
+  ) => {
+    setConfirmModal({
+      isOpen: true,
+      type: "finalize",
+      itemId,
+      itemType,
+    });
+  };
+
+  return (
+    <div className={styles.overlay} onClick={onClose}>
+      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+        {/* Close button - acima do header */}
+        <button
+          className={styles.closeBtn}
+          onClick={onClose}
+          aria-label="Fechar modal"
+        >
+          ✕
+        </button>
+
+        {/* Header com navegação de datas */}
+        <div className={styles.header}>
+          <button
+            className={styles.navBtn}
+            onClick={() => goToDate("prev")}
+            disabled={loading}
+            aria-label="Dia anterior"
+          >
+            ←
+          </button>
+
+          <h2 className={styles.dateTitle}>{formattedDate}</h2>
+
+          <button
+            className={styles.navBtn}
+            onClick={() => goToDate("next")}
+            disabled={loading}
+            aria-label="Próximo dia"
+          >
+            →
+          </button>
+        </div>
+
+        {/* Abas */}
+        <div className={styles.tabs}>
+          <button
+            className={`${styles.tab} ${activeTab === "tarefas" ? styles.active : ""}`}
+            onClick={() => setActiveTab("tarefas")}
+          >
+            Tarefas
+          </button>
+          <button
+            className={`${styles.tab} ${activeTab === "eventos" ? styles.active : ""}`}
+            onClick={() => setActiveTab("eventos")}
+          >
+            Eventos
+          </button>
+        </div>
+
+        {/* Conteúdo */}
+        <div className={styles.content}>
+          {loading && <div className={styles.loading}>Carregando...</div>}
+
+          {error && <div className={styles.error}>{error}</div>}
+
+          {!loading && activeTab === "tarefas" && (
+            <div className={styles.list}>
+              {tarefas.length === 0 ? (
+                <p className={styles.empty}>Nenhuma tarefa neste dia</p>
+              ) : (
+                tarefas.map((tarefa) => {
+                  const progress = calculateProgress(tarefa);
+                  const isCompleted = tarefa.estaConcluida;
+
+                  return (
+                    <div
+                      key={tarefa.id}
+                      className={`${styles.item} ${isCompleted ? styles.completed : ""}`}
+                      style={{
+                        borderLeftColor: isCompleted
+                          ? "#22c55e"
+                          : progress > 0
+                            ? "var(--primary)"
+                            : "#d1d5db",
+                      }}
+                    >
+                      <div className={styles.itemContent}>
+                        <div className={styles.progressBar}>
+                          <div
+                            className={styles.progressFill}
+                            style={{
+                              width: `${progress}%`,
+                              backgroundColor: isCompleted
+                                ? "#22c55e"
+                                : "var(--primary)",
+                            }}
+                          />
+                        </div>
+                        <div className={styles.itemInfo}>
+                          <h3>{tarefa.titulo}</h3>
+                          <p className={styles.progress}>
+                            {progress}%
+                            {tarefa.subtarefas && tarefa.subtarefas.length > 0
+                              ? ` (${tarefa.subtarefas.filter((s) => s.estaConcluida).length}/${tarefa.subtarefas.length})`
+                              : ""}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className={styles.actions}>
+                        {!isCompleted && (
+                          <button
+                            className={`${styles.btn} ${styles.finalize}`}
+                            onClick={() =>
+                              openFinalizeConfirm(tarefa.id, "tarefa")
+                            }
+                            title="Finalizar tarefa"
+                          >
+                            FINALIZAR
+                          </button>
+                        )}
+                        <button
+                          className={`${styles.btn} ${styles.edit}`}
+                          onClick={() => onEditTarefa?.(tarefa)}
+                          title="Editar tarefa"
+                        >
+                          EDITAR
+                        </button>
+                        <button
+                          className={`${styles.btn} ${styles.delete}`}
+                          onClick={() => openDeleteConfirm(tarefa.id, "tarefa")}
+                          title="Deletar tarefa"
+                        >
+                          EXCLUIR
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {!loading && activeTab === "eventos" && (
+            <div className={styles.list}>
+              {eventos.length === 0 ? (
+                <p className={styles.empty}>Nenhum evento neste dia</p>
+              ) : (
+                eventos.map((evento) => (
+                  <div key={evento.id} className={styles.item}>
+                    <div className={styles.itemContent}>
+                      <div className={styles.itemInfo}>
+                        <h3>{evento.titulo}</h3>
+                        <p className={styles.eventTime}>
+                          {DateTime.fromJSDate(evento.dataInicio)
+                            .setLocale("pt-BR")
+                            .toFormat("HH:mm")}
+                          {evento.local && ` • ${evento.local}`}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className={styles.actions}>
+                      <button
+                        className={`${styles.btn} ${styles.finalize}`}
+                        onClick={() =>
+                          openFinalizeConfirm(evento.id, "evento")
+                        }
+                        title="Finalizar evento"
+                      >
+                        FINALIZAR
+                      </button>
+                      <button
+                        className={`${styles.btn} ${styles.edit}`}
+                        onClick={() => onEditEvento?.(evento)}
+                        title="Editar evento"
+                      >
+                        EDITAR
+                      </button>
+                      <button
+                        className={`${styles.btn} ${styles.delete}`}
+                        onClick={() => openDeleteConfirm(evento.id, "evento")}
+                        title="Deletar evento"
+                      >
+                        EXCLUIR
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={confirmModal.isOpen}
+        title={
+          confirmModal.type === "delete"
+            ? "Deletar item"
+            : "Finalizar item"
+        }
+        message={
+          confirmModal.type === "delete"
+            ? "Tem certeza que deseja deletar este item? Esta ação não pode ser desfeita."
+            : "Tem certeza que deseja finalizar este item?"
+        }
+        confirmText={confirmModal.type === "delete" ? "Deletar" : "Finalizar"}
+        isDangerous={confirmModal.type === "delete"}
+        onConfirm={
+          confirmModal.type === "delete" ? handleDelete : handleFinalize
+        }
+        onCancel={() =>
+          setConfirmModal({ ...confirmModal, isOpen: false })
+        }
+      />
+    </div>
+  );
+}

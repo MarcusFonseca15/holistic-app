@@ -1,0 +1,97 @@
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  max-width: 400px;
+  width: 90%;
+  overflow: hidden;
+}
+
+.header {
+  padding: 20px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+.body {
+  padding: 20px;
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+}
+
+.footer {
+  display: flex;
+  gap: 12px;
+  padding: 20px;
+  border-top: 1px solid rgba(15, 23, 42, 0.1);
+  justify-content: flex-end;
+}
+
+.btnCancel,
+.btnConfirm {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btnCancel {
+  background: var(--muted);
+  color: white;
+
+  &:hover:not(:disabled) {
+    background: #525a6b;
+  }
+}
+
+.btnConfirm {
+  background: var(--primary);
+  color: white;
+
+  &:hover:not(:disabled) {
+    background: #4a36e6;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(88, 67, 255, 0.3);
+  }
+
+  &.danger {
+    background: #ef4444;
+
+    &:hover:not(:disabled) {
+      background: #dc2626;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+  }
+}
