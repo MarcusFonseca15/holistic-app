@@ -60,6 +60,80 @@ export default function DayModal({
 
   if (!isOpen) return null;
 
+  // Função para verificar se é all day (00:00 até 23:59)
+  const isAllDay = (inicio?: Date | null, fim?: Date | null) => {
+    if (!inicio || !fim) return false;
+
+    try {
+      const start = DateTime.fromJSDate(inicio);
+      const end = DateTime.fromJSDate(fim);
+
+      return (
+        start.isValid &&
+        end.isValid &&
+        start.hour === 0 &&
+        start.minute === 0 &&
+        start.second === 0 &&
+        end.hour === 23 &&
+        end.minute === 59 &&
+        end.second === 59
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  // Formatar hora para exibição
+  const formatTime = (date?: Date | null) => {
+    if (!date) return "";
+
+    try {
+      const dt = DateTime.fromJSDate(date);
+      if (!dt.isValid) return "";
+      return dt.toFormat("HH:mm");
+    } catch {
+      return "";
+    }
+  };
+
+  // Formatar exibição da tarefa
+  const formatTarefaDisplay = (tarefa: Tarefa) => {
+    const allDay = isAllDay(tarefa.inicioPrevisto, tarefa.fimPrevisto);
+    const horaInicio = formatTime(tarefa.inicioPrevisto);
+
+    if (allDay) {
+      // All day: não exibe hora
+      return `${tarefa.titulo}`;
+    }
+
+    if (horaInicio) {
+      // Com hora: exibe "HH:mm - Título"
+      return `${horaInicio} - ${tarefa.titulo}`;
+    }
+
+    // Sem hora: só o título
+    return tarefa.titulo;
+  };
+
+  // Formatar exibição do evento
+  const formatEventoDisplay = (evento: Evento) => {
+    const allDay = isAllDay(evento.dataInicio, evento.dataFim);
+    const horaInicio = formatTime(evento.dataInicio);
+
+    if (allDay) {
+      // All day: não exibe hora
+      return `${evento.titulo}`;
+    }
+
+    if (horaInicio) {
+      // Com hora: exibe "HH:mm - Título"
+      return `${horaInicio} - ${evento.titulo}`;
+    }
+
+    // Sem hora: só o título
+    return evento.titulo;
+  };
+
   // Calcular progresso de uma tarefa
   const calculateProgress = (tarefa: Tarefa): number => {
     if (!tarefa.subtarefas || tarefa.subtarefas.length === 0) {
@@ -212,7 +286,7 @@ export default function DayModal({
                           />
                         </div>
                         <div className={styles.itemInfo}>
-                          <h3>{tarefa.titulo}</h3>
+                          <h3>{formatTarefaDisplay(tarefa)}</h3>
                           <p className={styles.progress}>
                             {progress}%
                             {tarefa.subtarefas && tarefa.subtarefas.length > 0
@@ -265,12 +339,12 @@ export default function DayModal({
                   <div key={evento.id} className={styles.item}>
                     <div className={styles.itemContent}>
                       <div className={styles.itemInfo}>
-                        <h3>{evento.titulo}</h3>
+                        <h3>{formatEventoDisplay(evento)}</h3>
                         <p className={styles.eventTime}>
-                          {DateTime.fromJSDate(evento.dataInicio)
-                            .setLocale("pt-BR")
-                            .toFormat("HH:mm")}
-                          {evento.local && ` • ${evento.local}`}
+                          {!isAllDay(evento.dataInicio, evento.dataFim) &&
+                            formatTime(evento.dataInicio) &&
+                            `${formatTime(evento.dataInicio)} • `}
+                          {evento.local && `${evento.local}`}
                         </p>
                       </div>
                     </div>

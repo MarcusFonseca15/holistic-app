@@ -117,21 +117,52 @@ export default function CalendarMonthView({
   }, [events]);
 
   const renderEventContent = (arg: EventContentArg) => {
-    const title = arg.event.title;
-    const start = arg.event.start;
-    const allday = arg.event.allDay;
+  const title = arg.event.title;
+  const start = arg.event.start;
+  const end = arg.event.end;
+  const allday = arg.event.allDay;
 
-    return (
-      <div className={styles.eventContent}>
-        <div className="eventTitle" title={title}>
-          {title}
-        </div>
-        {!allday && start ? (
-          <div className="eventTime">{DateTime.fromJSDate(start).toFormat("HH:mm")}</div>
-        ) : null}
-      </div>
-    );
+  // Função para verificar se é all day (00:00 até 23:59)
+  const isAllDay = (startDate?: Date | null, endDate?: Date | null) => {
+    if (!startDate || !endDate) return allday; // fallback para o allDay flag
+
+    try {
+      const s = DateTime.fromJSDate(startDate);
+      const e = DateTime.fromJSDate(endDate);
+
+      return (
+        s.isValid &&
+        e.isValid &&
+        s.hour === 0 &&
+        s.minute === 0 &&
+        s.second === 0 &&
+        e.hour === 23 &&
+        e.minute === 59 &&
+        e.second === 59
+      );
+    } catch {
+      return allday;
+    }
   };
+
+  const shouldShowTime = !isAllDay(start, end) && start;
+
+  return (
+    <div className={styles.eventContent}>
+      <div className="eventTitle" title={title}>
+        {shouldShowTime && start ? (
+          <>
+            <span className="eventTime">
+              {DateTime.fromJSDate(start).toFormat("HH:mm")}
+            </span>
+            <span> - </span>
+          </>
+        ) : null}
+        {title}
+      </div>
+    </div>
+  );
+};
 
   const handleDatesSet = (arg: DatesSetArg) => {
     setCurrentDate(arg.startStr);

@@ -189,47 +189,46 @@ export function useDayModal(initialDate: string) {
   }, []);
 
   // Finalizar tarefa (marcar como CONCLUIDA)
-  const finalizeTarefa = useCallback(async (id: string) => {
-    try {
-      console.log("✔️ Finalizando tarefa:", id);
-      const res = await fetch(`/api/tarefas/${id}`, {
-        method: "PUT",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "CONCLUIDA" }),
-      });
+ // Finalizar tarefa (marcar como CONCLUIDA)
+const finalizeTarefa = useCallback(async (id: string) => {
+  try {
+    console.log("✔️ Finalizando tarefa:", id);
+    const res = await fetch(`/api/tarefas/${id}/concluir`, {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+    });
 
-      if (!res.ok) {
-        throw new Error(`Erro ao finalizar tarefa: ${res.status}`);
-      }
-
-      console.log("✅ Tarefa finalizada");
-
-      setState((prev) => ({
-        ...prev,
-        tarefas: prev.tarefas.map((t) =>
-          t.id === id
-            ? {
-                ...t,
-                status: "CONCLUIDA",
-                estaConcluida: true,
-                concluidaEm: new Date(),
-              }
-            : t
-        ),
-      }));
-
-      return true;
-    } catch (err) {
-      const errorMsg = (err as Error).message;
-      console.error("❌ Erro ao finalizar:", errorMsg);
-      setState((prev) => ({
-        ...prev,
-        error: errorMsg,
-      }));
-      return false;
+    if (!res.ok) {
+      throw new Error(`Erro ao finalizar tarefa: ${res.status}`);
     }
-  }, []);
+
+    console.log("✅ Tarefa finalizada");
+
+    setState((prev) => ({
+      ...prev,
+      tarefas: prev.tarefas.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              estaConcluida: true,
+              concluidaEm: new Date(),
+            }
+          : t
+      ),
+    }));
+
+    return true;
+  } catch (err) {
+    const errorMsg = (err as Error).message;
+    console.error("❌ Erro ao finalizar:", errorMsg);
+    setState((prev) => ({
+      ...prev,
+      error: errorMsg,
+    }));
+    return false;
+  }
+}, []);
 
   // Finalizar evento
   const finalizeEvento = useCallback(async (id: string) => {
