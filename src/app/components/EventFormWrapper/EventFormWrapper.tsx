@@ -65,9 +65,13 @@ export default function EventFormWrapper({
     ? convertUTCToLocal(eventoData.dataFim)
     : { data: "", hora: "" };
 
+  // Para data de início: usar dados da API ou initialDate ou hoje
   const defaultDataInicio = startConverted.data || initialDate || DateTime.now().setZone(defaultZone).toISODate();
   const defaultHoraInicio = startConverted.hora || "";
-  const defaultDataFim = endConverted.data || initialDate || DateTime.now().setZone(defaultZone).toISODate();
+
+  // Para data de fim: usar dados da API, mas NÃO usar initialDate como fallback
+  // Se não houver dataFim, deixar vazio
+  const defaultDataFim = endConverted.data || "";
   const defaultHoraFim = endConverted.hora || "";
 
   const {
@@ -175,7 +179,7 @@ export default function EventFormWrapper({
 
       onCreated?.(payload);
     } catch (err) {
-      console.error("Erro no submit:", err);
+      console.error(err);
       setError("titulo", {
         type: "manual",
         message: "Erro ao processar formulário",

@@ -555,18 +555,40 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
   }, []);
 
   const handleEditTarefa = useCallback((tarefa: Tarefa) => {
+    // Converter Date objects para ISO strings antes de passar
+    const tarefaComDatasConvertidas = {
+      ...tarefa,
+      inicioPrevisto: tarefa.inicioPrevisto instanceof Date
+        ? tarefa.inicioPrevisto.toISOString()
+        : tarefa.inicioPrevisto,
+      fimPrevisto: tarefa.fimPrevisto instanceof Date
+        ? tarefa.fimPrevisto.toISOString()
+        : tarefa.fimPrevisto,
+    };
+
     setEditModalState({
       isOpen: true,
       type: "tarefa",
-      item: tarefa,
+      item: tarefaComDatasConvertidas as Tarefa,
     });
   }, []);
 
   const handleEditEvento = useCallback((evento: Evento) => {
+    // Converter Date objects para ISO strings antes de passar
+    const eventoComDatasConvertidas = {
+      ...evento,
+      dataInicio: evento.dataInicio instanceof Date
+        ? evento.dataInicio.toISOString()
+        : evento.dataInicio,
+      dataFim: evento.dataFim instanceof Date
+        ? evento.dataFim.toISOString()
+        : evento.dataFim,
+    };
+
     setEditModalState({
       isOpen: true,
       type: "evento",
-      item: evento,
+      item: eventoComDatasConvertidas as Evento,
     });
   }, []);
 
@@ -582,87 +604,90 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
     });
   }, []);
 
-  const handleEditModalCreated = useCallback(async (payload: any) => {
-    try {
-      if (editModalState.type === "tarefa" && editModalState.item) {
-        // Fazer PUT para atualizar tarefa
-        const response = await fetch(
-          `/api/tarefas/${(editModalState.item as Tarefa).id}`,
-          {
-            method: "PUT",
-            credentials: "include",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(payload),
-          }
-        );
-
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.error || "Erro ao atualizar tarefa");
-        }
-
-        const tarefaAtualizada = await response.json();
-        console.log("✅ Tarefa atualizada:", tarefaAtualizada);
-
-        // Fechar modal de edição e reabrir modal de dia
-        handleCloseEditModal();
-        setDayModalState((prev) => ({
-          ...prev,
-          isOpen: true,
-        }));
-
-        // Recarregar dados do calendário se estiver em um range
-        if (currentRangeRef.current.start && currentRangeRef.current.end) {
-          await loadEventsForRange(
-            currentRangeRef.current.start,
-            currentRangeRef.current.end,
+  const handleEditModalCreated = useCallback(
+    async (payload: any) => {
+      try {
+        if (editModalState.type === "tarefa" && editModalState.item) {
+          // Fazer PUT para atualizar tarefa
+          const response = await fetch(
+            `/api/tarefas/${(editModalState.item as Tarefa).id}`,
+            {
+              method: "PUT",
+              credentials: "include",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(payload),
+            }
           );
-        }
-      } else if (editModalState.type === "evento" && editModalState.item) {
-        // Fazer PUT para atualizar evento
-        const response = await fetch(
-          `/api/eventos/${(editModalState.item as Evento).id}`,
-          {
-            method: "PUT",
-            credentials: "include",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(payload),
+
+          if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.error || "Erro ao atualizar tarefa");
           }
-        );
 
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.error || "Erro ao atualizar evento");
-        }
+          const tarefaAtualizada = await response.json();
+          console.log("✅ Tarefa atualizada:", tarefaAtualizada);
 
-        const eventoAtualizado = await response.json();
-        console.log("✅ Evento atualizado:", eventoAtualizado);
+          // Fechar modal de edição e reabrir modal de dia
+          handleCloseEditModal();
+          setDayModalState((prev) => ({
+            ...prev,
+            isOpen: true,
+          }));
 
-        // Fechar modal de edição e reabrir modal de dia
-        handleCloseEditModal();
-        setDayModalState((prev) => ({
-          ...prev,
-          isOpen: true,
-        }));
-
-        // Recarregar dados do calendário se estiver em um range
-        if (currentRangeRef.current.start && currentRangeRef.current.end) {
-          await loadEventsForRange(
-            currentRangeRef.current.start,
-            currentRangeRef.current.end,
+          // Recarregar dados do calendário se estiver em um range
+          if (currentRangeRef.current.start && currentRangeRef.current.end) {
+            await loadEventsForRange(
+              currentRangeRef.current.start,
+              currentRangeRef.current.end,
+            );
+          }
+        } else if (editModalState.type === "evento" && editModalState.item) {
+          // Fazer PUT para atualizar evento
+          const response = await fetch(
+            `/api/eventos/${(editModalState.item as Evento).id}`,
+            {
+              method: "PUT",
+              credentials: "include",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(payload),
+            }
           );
+
+          if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.error || "Erro ao atualizar evento");
+          }
+
+          const eventoAtualizado = await response.json();
+          console.log("✅ Evento atualizado:", eventoAtualizado);
+
+          // Fechar modal de edição e reabrir modal de dia
+          handleCloseEditModal();
+          setDayModalState((prev) => ({
+            ...prev,
+            isOpen: true,
+          }));
+
+          // Recarregar dados do calendário se estiver em um range
+          if (currentRangeRef.current.start && currentRangeRef.current.end) {
+            await loadEventsForRange(
+              currentRangeRef.current.start,
+              currentRangeRef.current.end,
+            );
+          }
         }
+      } catch (err) {
+        const errorMsg = (err as Error).message;
+        console.error("❌ Erro ao atualizar:", errorMsg);
+        alert(`Erro ao atualizar: ${errorMsg}`);
       }
-    } catch (err) {
-      const errorMsg = (err as Error).message;
-      console.error("❌ Erro ao atualizar:", errorMsg);
-      alert(`Erro ao atualizar: ${errorMsg}`);
-    }
-  }, [editModalState, handleCloseEditModal, loadEventsForRange]);
+    },
+    [editModalState, handleCloseEditModal, loadEventsForRange]
+  );
 
   const handleMoreClick = useCallback((dateIso: string, itemsForDay: CalendarItem[]) => {
     console.log("More for", dateIso, itemsForDay);
