@@ -109,6 +109,24 @@ export default function AgendaClient() {
     });
   }
 
+  // Filtrar eventos pelo dia selecionado (mesma lógica do backend)
+  // Eventos que intersectam o intervalo [início do dia, fim do dia]
+  function filterEventosByDate(eventos: Evento[], targetDate: string, timezone: string): Evento[] {
+    const start = DateTime.fromISO(targetDate, { zone: timezone }).startOf("day").toUTC();
+    const end = DateTime.fromISO(targetDate, { zone: timezone }).endOf("day").toUTC();
+
+    const startUtc = start.toJSDate();
+    const endUtc = end.toJSDate();
+
+    return eventos.filter((e) => {
+      const inicioDate = new Date(e.dataInicio);
+      const fimDate = e.dataFim ? new Date(e.dataFim) : new Date(e.dataInicio);
+
+      // Intersecção: dataInicio <= endUtc AND dataFim >= startUtc
+      return inicioDate <= endUtc && fimDate >= startUtc;
+    });
+  }
+
   async function fetchForDate(targetDate: string, _pageParam = 1, searchQuery = "", type = "termo") {
     setLoading(true);
     try {
@@ -178,10 +196,21 @@ export default function AgendaClient() {
 
       // Carregar eventos
       try {
-        const evRes = await fetch(`/api/eventos`);
+        const evParams = new URLSearchParams();
+        evParams.set("date", targetDate);
+        evParams.set("tz", tz);
+        evParams.set("limit", String(1000));
+        if (searchQuery.trim()) {
+          evParams.set("q", searchQuery);
+        }
+
+        const evRes = await fetch(`/api/eventos?${evParams.toString()}`);
         if (evRes.ok) {
           const evData = await evRes.json();
-          setEventos(Array.isArray(evData) ? evData : []);
+          // Se vier no novo formato { data: [], meta: {} }, extrai o data
+          // Se vier no formato antigo [], usa direto
+          const eventosArray = evData.data ?? (Array.isArray(evData) ? evData : []);
+          setEventos(Array.isArray(eventosArray) ? eventosArray : []);
         }
       } catch (err) {
         console.error("Erro ao carregar eventos:", err);
@@ -415,22 +444,63 @@ export default function AgendaClient() {
 
   // filter by search query (case-insensitive) - only for "termo" search type
   // For "tag" search, filtering is done by API
+  // Also filter events by date and combine with tasks
   const filtered = useMemo(() => {
+    let filteredTarefas = tarefas;
+    
     if (searchType === "tag") {
       // When searching by tag, results already come filtered from API
-      return tarefas;
+      filteredTarefas = tarefas;
+    } else {
+      // For term search, filter locally
+      const term = q.trim().toLowerCase();
+      if (term) {
+        filteredTarefas = tarefas.filter((t) => {
+          return (
+            t.titulo.toLowerCase().includes(term) ||
+            (t.descricao ?? "").toLowerCase().includes(term)
+          );
+        });
+      }
     }
+
+    // Filter events by date locally (since API returns filtered by date but we need to filter by term)
+    let filteredEventos = filterEventosByDate(eventos, date, tz);
     
-    // For term search, filter locally
-    const term = q.trim().toLowerCase();
-    if (!term) return tarefas;
-    return tarefas.filter((t) => {
-      return (
-        t.titulo.toLowerCase().includes(term) ||
-        (t.descricao ?? "").toLowerCase().includes(term)
-      );
+    // If searching by term, also filter events
+    if (searchType !== "tag") {
+      const term = q.trim().toLowerCase();
+      if (term) {
+        filteredEventos = filteredEventos.filter((e) => {
+          return (
+            e.titulo.toLowerCase().includes(term) ||
+            (e.descricao ?? "").toLowerCase().includes(term)
+          );
+        });
+      }
+    }
+
+    // Combine tasks and events - wrap them with type info for rendering
+    const combined: Array<{ type: "tarefa" | "evento"; data: Tarefa | Evento; id: string }> = [
+      ...filteredTarefas.map((t) => ({ type: "tarefa" as const, data: t, id: t.id })),
+      ...filteredEventos.map((e) => ({ type: "evento" as const, data: e, id: e.id })),
+    ];
+
+    // Sort by start date (for tasks: inicioPrevisto or criadaEm; for events: dataInicio)
+    combined.sort((a, b) => {
+      const aDate = a.type === "tarefa" 
+        ? new Date((a.data as Tarefa).inicioPrevisto || (a.data as Tarefa).criadaEm).getTime()
+        : new Date((a.data as Evento).dataInicio).getTime();
+      
+      const bDate = b.type === "tarefa"
+        ? new Date((b.data as Tarefa).inicioPrevisto || (b.data as Tarefa).criadaEm).getTime()
+        : new Date((b.data as Evento).dataInicio).getTime();
+
+      return aDate - bDate;
     });
-  }, [tarefas, q, searchType]);
+
+    return combined;
+  }, [tarefas, eventos, q, searchType, date, tz]);
 
   const totalPages = useMemo(() => {
     return Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -619,143 +689,195 @@ export default function AgendaClient() {
 
           <ul className={styles.taskList}>
             {paged.length === 0 ? (
-              <li style={{ padding: 12 }}>Nenhuma tarefa neste dia.</li>
+              <li style={{ padding: 12 }}>Nenhum item neste dia.</li>
             ) : (
-              paged.map((t) => {
-                const progress = calcProgress(t);
-                const subtCount = (t.subtarefas ?? []).length;
-                const doneCount = (t.subtarefas ?? []).filter((s) => s.estaConcluida).length;
+              paged.map((item) => {
+                if (item.type === "tarefa") {
+                  const t = item.data as Tarefa;
+                  const progress = calcProgress(t);
+                  const subtCount = (t.subtarefas ?? []).length;
+                  const doneCount = (t.subtarefas ?? []).filter((s) => s.estaConcluida).length;
 
-                const priorityClass = t.prioridade === "ALTA" ? `${styles.badge} ${styles["priority-high"]}` : `${styles.badge} ${styles.solid}`;
+                  const priorityClass = t.prioridade === "ALTA" ? `${styles.badge} ${styles["priority-high"]}` : `${styles.badge} ${styles.solid}`;
+                  const statusClass = `${styles.badge} ${styles.status} ${t.status}`;
 
-                // status classname: apply status class by raw string
-                const statusClass = `${styles.badge} ${styles.status} ${t.status}`;
-
-                return (
-                  <li
-                    key={t.id}
-                    className={`${styles.taskItem} ${
-                      selectedItems.has(t.id) ? styles.selected : ""
-                    }`}
-                  >
-                    {/* Checkbox de seleção */}
-                    <button
-                      type="button"
-                      className={`${styles.selectCheckbox} ${
-                        selectedItems.has(t.id) ? styles.checked : ""
+                  return (
+                    <li
+                      key={t.id}
+                      className={`${styles.taskItem} ${
+                        selectedItems.has(t.id) ? styles.selected : ""
                       }`}
-                      onClick={(e) => toggleItemSelection(t.id, e)}
-                      title="Selecionar"
-                      aria-label="Selecionar"
-                      style={{
-                        position: "absolute",
-                        top: 12,
-                        right: 12,
-                      }}
                     >
-                      {selectedItems.has(t.id) ? "✓" : ""}
-                    </button>
+                      {/* Checkbox de seleção */}
+                      <button
+                        type="button"
+                        className={`${styles.selectCheckbox} ${
+                          selectedItems.has(t.id) ? styles.checked : ""
+                        }`}
+                        onClick={(e) => toggleItemSelection(t.id, e)}
+                        title="Selecionar"
+                        aria-label="Selecionar"
+                        style={{
+                          position: "absolute",
+                          top: 12,
+                          right: 12,
+                        }}
+                      >
+                        {selectedItems.has(t.id) ? "✓" : ""}
+                      </button>
 
-                    <div className={styles.taskTop}>
-                      <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                        <button
-                          type="button"
-                          className={styles.taskCheckButton}
-                          onClick={() => handleToggleTarefa(t.id, t.estaConcluida)}
-                          title={t.estaConcluida ? "Marcar como pendente" : "Marcar como concluída"}
-                          aria-label={t.estaConcluida ? "Marcar como pendente" : "Marcar como concluída"}
-                        >
-                          {t.estaConcluida ? "✓" : "○"}
-                        </button>
-                        <div>
-                          <div className={styles.taskTitle}>{t.titulo}</div>
-                          {t.descricao && <div className={styles.taskMeta}>{t.descricao}</div>}
+                      <div className={styles.taskTop}>
+                        <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                          <button
+                            type="button"
+                            className={styles.taskCheckButton}
+                            onClick={() => handleToggleTarefa(t.id, t.estaConcluida)}
+                            title={t.estaConcluida ? "Marcar como pendente" : "Marcar como concluída"}
+                            aria-label={t.estaConcluida ? "Marcar como pendente" : "Marcar como concluída"}
+                          >
+                            {t.estaConcluida ? "✓" : "○"}
+                          </button>
+                          <div>
+                            <div className={styles.taskTitle}>{t.titulo}</div>
+                            {t.descricao && <div className={styles.taskMeta}>{t.descricao}</div>}
+                          </div>
+                        </div>
+
+                        <div className={styles.badges}>
+                          <div className={priorityClass}>{t.prioridade ?? "NORMAL"}</div>
+                          <div className={statusClass}>{t.status}</div>
                         </div>
                       </div>
 
-                      <div className={styles.badges}>
-                        <div className={priorityClass}>{t.prioridade ?? "NORMAL"}</div>
-                        <div className={statusClass}>{t.status}</div>
+                      <div>
+                        <div className={styles.progressWrap} aria-hidden>
+                          <div
+                            className={styles.progressBar}
+                            style={{ width: `${progress}%` }}
+                          />
+                        </div>
                       </div>
-                    </div>
 
-                    <div>
-                      <div className={styles.progressWrap} aria-hidden>
-                        <div
-                          className={styles.progressBar}
-                          style={{ width: `${progress}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {subtCount > 0 && (
-                      <div className={styles.subtarefasContainer}>
-                        <ul className={styles.subtarefasList}>
-                          {(t.subtarefas ?? []).map((sub) => (
-                            <li
-                              key={sub.id}
-                              className={`${styles.subtarefaItem} ${
-                                sub.estaConcluida ? styles.concluida : ""
-                              } ${selectedItems.has(sub.id) ? styles.selected : ""}`}
-                              style={{
-                                cursor: "pointer",
-                                position: "relative",
-                              }}
-                              role="button"
-                              tabIndex={0}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" || e.key === " ") {
-                                  e.preventDefault();
+                      {subtCount > 0 && (
+                        <div className={styles.subtarefasContainer}>
+                          <ul className={styles.subtarefasList}>
+                            {(t.subtarefas ?? []).map((sub) => (
+                              <li
+                                key={sub.id}
+                                className={`${styles.subtarefaItem} ${
+                                  sub.estaConcluida ? styles.concluida : ""
+                                } ${selectedItems.has(sub.id) ? styles.selected : ""}`}
+                                style={{
+                                  cursor: "pointer",
+                                  position: "relative",
+                                }}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    if (selectedItems.size > 0) {
+                                      toggleItemSelection(sub.id, e as any);
+                                    } else {
+                                      handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida);
+                                    }
+                                  }
+                                }}
+                                onClick={(e) => {
                                   if (selectedItems.size > 0) {
-                                    toggleItemSelection(sub.id, e as any);
+                                    toggleItemSelection(sub.id, e);
                                   } else {
                                     handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida);
                                   }
-                                }
-                              }}
-                              onClick={(e) => {
-                                if (selectedItems.size > 0) {
-                                  toggleItemSelection(sub.id, e);
-                                } else {
-                                  handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida);
-                                }
-                              }}
-                            >
-                              {/* Checkbox seleção subtarefa */}
-                              <button
-                                type="button"
-                                className={`${styles.selectCheckbox} ${
-                                  selectedItems.has(sub.id) ? styles.checked : ""
-                                }`}
-                                onClick={(e) => toggleItemSelection(sub.id, e)}
-                                style={{
-                                  position: "absolute",
-                                  top: -2,
-                                  right: -8,
                                 }}
                               >
-                                {selectedItems.has(sub.id) ? "✓" : ""}
-                              </button>
-                              <span className={styles.subtarefaCheckbox}>
-                                {sub.estaConcluida ? "✓" : "○"}
-                              </span>
-                              <span className={styles.subtarefaTitulo}>
-                                {sub.titulo}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                                {/* Checkbox seleção subtarefa */}
+                                <button
+                                  type="button"
+                                  className={`${styles.selectCheckbox} ${
+                                    selectedItems.has(sub.id) ? styles.checked : ""
+                                  }`}
+                                  onClick={(e) => toggleItemSelection(sub.id, e)}
+                                  style={{
+                                    position: "absolute",
+                                    top: -2,
+                                    right: -8,
+                                  }}
+                                >
+                                  {selectedItems.has(sub.id) ? "✓" : ""}
+                                </button>
+                                <span className={styles.subtarefaCheckbox}>
+                                  {sub.estaConcluida ? "✓" : "○"}
+                                </span>
+                                <span className={styles.subtarefaTitulo}>
+                                  {sub.titulo}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
 
-                    <div className={styles.taskFooter}>
-                      <div>
-                        {subtCount > 0 ? `${doneCount}/${subtCount} subtarefa(s)` : "Sem subtarefas"}
+                      <div className={styles.taskFooter}>
+                        <div>
+                          {subtCount > 0 ? `${doneCount}/${subtCount} subtarefa(s)` : "Sem subtarefas"}
+                        </div>
+                        <div>{progress}%</div>
                       </div>
-                      <div>{progress}%</div>
-                    </div>
-                  </li>
-                );
+                    </li>
+                  );
+                } else {
+                  // Evento
+                  const e = item.data as Evento;
+                  const inicioDate = e.dataInicio ? new Date(e.dataInicio).toLocaleString("pt-BR") : "Sem data";
+                  const fimDate = e.dataFim ? new Date(e.dataFim).toLocaleString("pt-BR") : "";
+                  
+                  return (
+                    <li
+                      key={e.id}
+                      className={`${styles.taskItem} ${
+                        selectedItems.has(e.id) ? styles.selected : ""
+                      }`}
+                    >
+                      {/* Checkbox de seleção */}
+                      <button
+                        type="button"
+                        className={`${styles.selectCheckbox} ${
+                          selectedItems.has(e.id) ? styles.checked : ""
+                        }`}
+                        onClick={(ev) => toggleItemSelection(e.id, ev)}
+                        title="Selecionar"
+                        aria-label="Selecionar"
+                        style={{
+                          position: "absolute",
+                          top: 12,
+                          right: 12,
+                        }}
+                      >
+                        {selectedItems.has(e.id) ? "✓" : ""}
+                      </button>
+
+                      <div className={styles.taskTop}>
+                        <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                          <div style={{ marginTop: 4 }}>📅</div>
+                          <div>
+                            <div className={styles.taskTitle}>{e.titulo}</div>
+                            {e.descricao && <div className={styles.taskMeta}>{e.descricao}</div>}
+                            <div className={styles.taskMeta} style={{ fontSize: "0.85em", marginTop: 4 }}>
+                              {inicioDate}
+                              {fimDate && ` até ${fimDate}`}
+                              {e.local && ` • Local: ${e.local}`}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className={styles.badges}>
+                          {e.eRotina && <div className={`${styles.badge} ${styles.solid}`}>Rotina</div>}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                }
               })
             )}
           </ul>

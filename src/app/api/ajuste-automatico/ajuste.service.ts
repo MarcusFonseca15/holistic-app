@@ -128,6 +128,7 @@ export async function executarAjusteAutomatico(
   usuarioId: string,
   agora?: Date, // injetável para testes
 ): Promise<ResultadoAjuste> {
+  
   const dataBase = agora ? DateTime.fromJSDate(agora).toUTC() : DateTime.utc();
   const inicioDoDiaAtual = dataBase.startOf("day").toJSDate();
 
@@ -159,6 +160,8 @@ export async function executarAjusteAutomatico(
     return pesoB - pesoA;
   });
 
+  console.log(`[ajuste] ${tarefas.length} tarefas elegíveis para ${usuarioId}`);
+tarefasOrdenadas.forEach(t => console.log(`  - "${t.titulo}" início: ${t.inicioPrevisto}`));
   // Cache de carga por dia (mapa: "YYYY-MM-DD" -> peso acumulado)
   // Populado sob demanda para evitar N queries desnecessárias
   const cacheCarga = new Map<string, number>();

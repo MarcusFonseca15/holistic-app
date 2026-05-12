@@ -81,4 +81,59 @@ export class EventoRepositoryLocal implements IEventoRepository {
       },
     });
   }
+
+  async listarPorData(
+    usuarioId: string,
+    startUtc: Date,
+    endUtc: Date,
+    termo?: string,
+    page = 1,
+    limit = 100,
+  ) {
+    const take = Math.min(limit, 1000);
+    const skip = (Math.max(page, 1) - 1) * take;
+
+    const andClauses: any[] = [];
+
+    if (termo && termo.trim()) {
+      andClauses.push({
+        OR: [
+          { titulo: { contains: termo } },
+          { descricao: { contains: termo } },
+        ],
+      });
+    }
+
+    // Eventos que intersectam o intervalo de datas (ambas datas são obrigatórias)
+    andClauses.push({
+      AND: [
+        { dataInicio: { lte: endUtc } },
+        { dataFim: { gte: startUtc } },
+      ],
+    });
+
+    const where: any = {
+      usuarioId,
+      deletadoEm: null,
+      AND: andClauses,
+    };
+
+    const [eventos, total] = await Promise.all([
+      prismaLocal.evento.findMany({
+        where,
+        include: { tags: true },
+        orderBy: [{ dataInicio: "asc" }],
+        take,
+        skip,
+      }),
+      prismaLocal.evento.count({ where }),
+    ]);
+
+    return {
+      eventos: eventos as unknown as EventoBase[],
+      total,
+      page: Math.max(page, 1),
+      limit: take,
+    };
+  }
 }

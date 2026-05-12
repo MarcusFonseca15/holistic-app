@@ -644,10 +644,10 @@
         }
 
         function horaMin(isoStr) {
-            // extrai hora/min de uma string ISO já em UTC para exibição direta
             const d = new Date(isoStr);
-            return { h: d.getUTCHours(), m: d.getUTCMinutes() };
+            return { h: d.getHours(), m: d.getMinutes() }; // local, não UTC
         }
+        
 
         function fmtHora(isoStr) {
             const { h, m } = horaMin(isoStr);

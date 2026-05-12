@@ -1,0 +1,199 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.15s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.modal {
+  position: relative;
+  background: #18181d;
+  border: 1px solid #2a2a38;
+  border-radius: 16px;
+  padding: 32px 28px 28px;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  animation: slideUp 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(16px) scale(0.97); opacity: 0; }
+  to   { transform: translateY(0)    scale(1);    opacity: 1; }
+}
+
+/* ── Botão fechar ── */
+.btnFechar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: none;
+  border: none;
+  color: #606070;
+  font-size: 16px;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+  line-height: 1;
+  padding: 0;
+}
+
+.btnFechar:hover {
+  color: #e8e8f0;
+  background: #2a2a38;
+}
+
+/* ── Título ── */
+.titulo {
+  font-size: 15px;
+  font-weight: 600;
+  color: #e8e8f0;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+/* ── Ícone de microfone pulsando ── */
+.micIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(124, 106, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.micIcon img {
+  width: 26px;
+  height: 26px;
+  opacity: 0.9;
+  filter: invert(60%) sepia(80%) saturate(400%) hue-rotate(210deg);
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0   rgba(124, 106, 255, 0.4); }
+  50%       { box-shadow: 0 0 0 12px rgba(124, 106, 255, 0); }
+}
+
+/* ── Waveform canvas ── */
+.waveform {
+  width: 320px;
+  height: 64px;
+  border-radius: 8px;
+  background: #111118;
+  display: block;
+}
+
+/* ── Botão parar ── */
+.btnParar {
+  background: #2a2a38;
+  border: 1px solid #3a3a50;
+  color: #e8e8f0;
+  border-radius: 8px;
+  padding: 8px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btnParar:hover {
+  background: #3a3a50;
+}
+
+/* ── Spinner de processamento ── */
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #2a2a38;
+  border-top-color: #7c6aff;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Texto transcrito ── */
+.texto {
+  font-size: 14px;
+  color: #c8c8d8;
+  line-height: 1.6;
+  text-align: center;
+  background: #111118;
+  border: 1px solid #2a2a38;
+  border-radius: 10px;
+  padding: 14px 16px;
+  width: 100%;
+  max-height: 140px;
+  overflow-y: auto;
+  word-break: break-word;
+}
+
+/* ── Texto de erro ── */
+.erro {
+  font-size: 13px;
+  color: #ff6a6a;
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* ── Botões de ação ── */
+.acoes {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btnPrimario {
+  background: #7c6aff;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 24px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+  letter-spacing: 0.02em;
+}
+
+.btnPrimario:hover  { opacity: 0.85; }
+.btnPrimario:active { transform: scale(0.97); }
+
+.btnSecundario {
+  background: #222230;
+  color: #c8c8d8;
+  border: 1px solid #3a3a50;
+  border-radius: 8px;
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btnSecundario:hover { background: #2e2e42; }
