@@ -1,6 +1,7 @@
 import {
-  diaSemanaDeDate,
-  extrairHoraUTC } from "@/app/utils/dates.utils";
+  diaSemanaLocalDeDate,
+  extrairHoraLocal,
+} from "@/app/utils/dates.utils";
 import {
   calcularEmpurrao,
   type CompromissoRotina,
@@ -29,18 +30,18 @@ export async function listarRotina(usuarioId: string): Promise<CompromissoRotina
     .map((t) => ({
       id: t.id,
       titulo: t.titulo,
-      diaSemana: diaSemanaDeDate(t.inicioPrevisto!) as DiaSemana,
-      horaInicio: extrairHoraUTC(t.inicioPrevisto!),
-      horaFim: extrairHoraUTC(t.fimPrevisto!),
+      diaSemana: diaSemanaLocalDeDate(t.inicioPrevisto!) as DiaSemana,
+      horaInicio: extrairHoraLocal(t.inicioPrevisto!),
+      horaFim: extrairHoraLocal(t.fimPrevisto!),
       tipo: "TAREFA" as const,
     }));
  
   const compromissosEventos: CompromissoRotina[] = eventos.map((e) => ({
     id: e.id,
     titulo: e.titulo,
-    diaSemana: diaSemanaDeDate(e.dataInicio) as DiaSemana,
-    horaInicio: extrairHoraUTC(e.dataInicio),
-    horaFim: extrairHoraUTC(e.dataFim),
+    diaSemana: diaSemanaLocalDeDate(e.dataInicio) as DiaSemana,
+    horaInicio: extrairHoraLocal(e.dataInicio),
+    horaFim: extrairHoraLocal(e.dataFim),
     tipo: "EVENTO" as const,
   }));
  

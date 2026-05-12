@@ -29,16 +29,16 @@ export function mesmoDia(a: Date, b: Date): boolean {
 export type DiaSemanaIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export const NOME_DIA: Record<DiaSemanaIndex, string> = {
-  0: "SABADO",
-  1: "DOMINGO",
-  2: "SEGUNDA",
-  3: "TERCA",
-  4: "QUARTA",
-  5: "QUINTA",
-  6: "SEXTA",
+  0: "Dom",
+  1: "Seg",
+  2: "Ter",
+  3: "Qua",
+  4: "Qui",
+  5: "Sex",
+  6: "Sáb",
 };
 
-// ── Algoritmo de Zeller ───────────────────────
+// ── Algoritmo de Zeller (pode ser usado para cálculo puro, mas não é necessário para o mapeamento padrão JS) ───────────────────────
 
 /**
  * Calcula o dia da semana pelo algoritmo de Zeller (calendário Gregoriano).
@@ -77,14 +77,21 @@ export function zellerDiaSemana(
 //Retorna o índice do dia da semana (0-6) a partir de um Date UTC
 
 export function diaSemanaDeDate(data: Date): DiaSemanaIndex {
-  const dia = data.getUTCDate();
-  const mes = data.getUTCMonth() + 1;
-  const ano = data.getUTCFullYear();
-  return zellerDiaSemana(dia, mes, ano);
+  return data.getUTCDay() as DiaSemanaIndex;
+}
+
+export function diaSemanaLocalDeDate(data: Date): DiaSemanaIndex {
+  return data.getDay() as DiaSemanaIndex;
 }
 
 export function nomeDiaSemanaDeDate(data: Date): string {
   return NOME_DIA[diaSemanaDeDate(data)];
+}
+
+export function extrairHoraLocal(data: Date): string {
+  const h = String(data.getHours()).padStart(2, "0");
+  const m = String(data.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
 }
 
 // ── Outras utilidades de data ─────────────────────────
