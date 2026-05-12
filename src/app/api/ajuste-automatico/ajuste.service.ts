@@ -241,8 +241,11 @@ tarefasOrdenadas.forEach(t => console.log(`  - "${t.titulo}" início: ${t.inicio
       tarefa.fimPrevisto.toDateString() !== tarefa.criadaEm.toDateString();
 
     const limiteData = temDeadline
-      ? DateTime.fromJSDate(tarefa.fimPrevisto!).toUTC().startOf("day")
-      : dataBase.plus({ days: MAX_DIAS_FUTURO }).startOf("day");
+  ? DateTime.max(
+      DateTime.fromJSDate(tarefa.fimPrevisto!).toUTC().startOf("day"),
+      dataBase.startOf("day"),
+    )
+  : dataBase.plus({ days: MAX_DIAS_FUTURO }).startOf("day");
 
     let realocado = false;
 
