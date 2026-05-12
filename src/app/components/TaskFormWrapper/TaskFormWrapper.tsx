@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useForm, Controller } from "react-hook-form";
+import React from "react";
+import { useForm } from "react-hook-form";
 import { DateTime } from "luxon";
 import styles from "../TaskForm/TaskForm.module.scss";
 
@@ -13,7 +13,7 @@ type FormValues = {
   endDate?: string;
   endTime?: string;
   duracaoEstimadaEmMin?: number | null;
-  prioridade?: "BAIXA" | "NORMAL" | "ALTA";
+  prioridade?: "BAIXA" | "NORMAL" | "ALTA" | "MEDIA";
   ajusteAutomatico?: boolean;
   eRotina?: boolean;
   frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL";
@@ -47,80 +47,126 @@ export default function TaskFormWrapper({
   onCreated?: (created: any) => void;
   onCancel?: () => void;
 }) {
+  // Função para converter ISO UTC para local
+  const convertUTCToLocal = (isoString?: string | null) => {
+    if (!isoString) return { date: "", time: "" };
+    try {
+      const dt = DateTime.fromISO(isoString, { zone: "utc" }).setZone(defaultZone);
+      return {
+        date: dt.toISODate() || "",
+        time: dt.toFormat("HH:mm") || "",
+      };
+    } catch (e) {
+      console.error("Erro ao converter data:", isoString, e);
+      return { date: "", time: "" };
+    }
+  };
+
+  const startConverted = tarefaData?.inicioPrevisto
+    ? convertUTCToLocal(tarefaData.inicioPrevisto)
+    : { date: "", time: "" };
+
+  const endConverted = tarefaData?.fimPrevisto
+    ? convertUTCToLocal(tarefaData.fimPrevisto)
+    : { date: "", time: "" };
+
+  const defaultDate = startConverted.date || initialDate || DateTime.now().setZone(defaultZone).toISODate();
+  const defaultTime = startConverted.time || "";
+  const defaultEndDate = endConverted.date || initialDate || DateTime.now().setZone(defaultZone).toISODate();
+  const defaultEndTime = endConverted.time || "";
+
   const {
     register,
     handleSubmit,
-    watch,
-    control,
-    setValue,
     formState: { errors, isSubmitting },
+    setError,
+    clearErrors,
   } = useForm<FormValues>({
-    defaultValues: tarefaData
-      ? {
-          titulo: tarefaData.titulo || "",
-          descricao: tarefaData.descricao || "",
-          date: tarefaData.inicioPrevisto
-            ? new Date(tarefaData.inicioPrevisto).toISOString().split("T")[0]
-            : initialDate ?? DateTime.now().setZone(defaultZone).toISODate(),
-          time: tarefaData.inicioPrevisto
-            ? new Date(tarefaData.inicioPrevisto).toISOString().split("T")[1]?.slice(0, 5)
-            : "",
-          endDate: tarefaData.fimPrevisto
-            ? new Date(tarefaData.fimPrevisto).toISOString().split("T")[0]
-            : initialDate ?? DateTime.now().setZone(defaultZone).toISODate(),
-          endTime: tarefaData.fimPrevisto
-            ? new Date(tarefaData.fimPrevisto).toISOString().split("T")[1]?.slice(0, 5)
-            : "",
-          duracaoEstimadaEmMin: tarefaData.duracaoEstimadaEmMin || 60,
-          prioridade: (tarefaData.prioridade as any) || "NORMAL",
-          ajusteAutomatico: tarefaData.ajusteAutomatico || false,
-          eRotina: tarefaData.eRotina || false,
-          frequencia: (tarefaData.frequencia as any) || "NENHUMA",
-        }
-      : {
-          titulo: "",
-          descricao: "",
-          date: initialDate ?? DateTime.now().setZone(defaultZone).toISODate(),
-          time: "",
-          endDate: initialDate ?? DateTime.now().setZone(defaultZone).toISODate(),
-          endTime: "",
-          duracaoEstimadaEmMin: 60,
-          prioridade: "NORMAL",
-          ajusteAutomatico: false,
-          eRotina: false,
-          frequencia: "NENHUMA",
-        },
+    defaultValues: {
+      titulo: tarefaData?.titulo || "",
+      descricao: tarefaData?.descricao || "",
+      date: String(defaultDate),
+      time: String(defaultTime),
+      endDate: String(defaultEndDate),
+      endTime: String(defaultEndTime),
+      duracaoEstimadaEmMin: tarefaData?.duracaoEstimadaEmMin || 60,
+      prioridade: (tarefaData?.prioridade as any) || "NORMAL",
+      ajusteAutomatico: tarefaData?.ajusteAutomatico || false,
+      eRotina: tarefaData?.eRotina || false,
+      frequencia: (tarefaData?.frequencia as any) || "NENHUMA",
+    },
   });
-
-  const watched = watch();
 
   const onSubmit = async (data: FormValues) => {
     try {
+      clearErrors();
       const zone = defaultZone;
 
-      const startLocalIso = data.time && data.time.trim() ? `${data.date}T${data.time}` : `${data.date}T00:00:00`;
-      const startDt = DateTime.fromISO(startLocalIso, { zone }).set({ millisecond: 0 });
+      // Validação básica
+      if (!data.date || String(data.date).trim() === "") {
+        setError("date", {
+          type: "manual",
+          message: "Data de início é obrigatória",
+        });
+        return;
+      }
+
+      // Garantir que são strings e remover "Invalid DateTime"
+      const date = String(data.date || "").trim();
+      let time = String(data.time || "").trim();
+      const endDate = String(data.endDate || "").trim();
+      let endTime = String(data.endTime || "").trim();
+
+      // Se contiver "Invalid DateTime", substituir por vazio
+      if (time.includes("Invalid")) time = "";
+      if (endTime.includes("Invalid")) endTime = "";
+
+      // Adiciona :00 se a hora não tiver segundos
+      const formatTime = (t: string) => {
+        if (!t) return "00:00:00";
+        if (t.length === 5) return `${t}:00`; // HH:mm → HH:mm:00
+        return t;
+      };
+
+      const timeFormatted = formatTime(time);
+      const startLocalIso = `${date}T${timeFormatted}`;
+
+      const startDt = DateTime.fromISO(startLocalIso, { zone });
+
+      if (!startDt.isValid) {
+        setError("date", {
+          type: "manual",
+          message: `Data de início inválida: ${startLocalIso}`,
+        });
+        return;
+      }
+
       const startUtcIso = startDt.toUTC().toISO({ suppressMilliseconds: false });
 
       let endUtcIso: string | null = null;
-      if (data.endDate || data.endTime) {
-        const endDate = data.endDate ?? data.date;
-        const endTime = (data.endTime ?? data.time) ? (data.endTime ?? data.time) : "23:59:59.999";
-        const endLocalIso = `${endDate}T${endTime}`;
+
+      if (endDate) {
+        const endTimeFormatted = formatTime(endTime);
+        const endLocalIso = `${endDate}T${endTimeFormatted}`;
         const endDt = DateTime.fromISO(endLocalIso, { zone });
 
         if (!endDt.isValid) {
-          endUtcIso = null;
-        } else {
-          const endDtWithMs = endDt.set({ millisecond: 999 });
-          if (endDtWithMs < startDt) {
-            alert("Fim Previsto deve ser posterior ou igual ao Início Previsto");
-            return;
-          }
-          endUtcIso = endDtWithMs.toUTC().toISO({ suppressMilliseconds: false });
+          setError("endDate", {
+            type: "manual",
+            message: `Data de fim inválida: ${endLocalIso}`,
+          });
+          return;
         }
-      } else {
-        endUtcIso = null;
+
+        if (endDt < startDt) {
+          setError("endDate", {
+            type: "manual",
+            message: "Fim deve ser posterior ou igual ao Início",
+          });
+          return;
+        }
+
+        endUtcIso = endDt.toUTC().toISO({ suppressMilliseconds: false });
       }
 
       const payload: any = {
@@ -137,7 +183,10 @@ export default function TaskFormWrapper({
       onCreated?.(payload);
     } catch (err) {
       console.error(err);
-      alert("Erro ao processar formulário");
+      setError("titulo", {
+        type: "manual",
+        message: "Erro ao processar formulário",
+      });
     }
   };
 
@@ -152,7 +201,9 @@ export default function TaskFormWrapper({
           placeholder="Título da tarefa"
           {...register("titulo", { required: "Obrigatório" })}
         />
-        {errors.titulo && <span className={styles.error}>{errors.titulo.message}</span>}
+        {errors.titulo && (
+          <span className={styles.error}>{errors.titulo.message}</span>
+        )}
       </div>
 
       <div className={styles.formGroup}>
@@ -168,6 +219,9 @@ export default function TaskFormWrapper({
         <div className={styles.formGroup}>
           <label>Data Início</label>
           <input type="date" {...register("date")} />
+          {errors.date && (
+            <span className={styles.error}>{errors.date.message}</span>
+          )}
         </div>
         <div className={styles.formGroup}>
           <label>Hora Início</label>
@@ -179,6 +233,9 @@ export default function TaskFormWrapper({
         <div className={styles.formGroup}>
           <label>Data Fim</label>
           <input type="date" {...register("endDate")} />
+          {errors.endDate && (
+            <span className={styles.error}>{errors.endDate.message}</span>
+          )}
         </div>
         <div className={styles.formGroup}>
           <label>Hora Fim</label>
@@ -189,7 +246,10 @@ export default function TaskFormWrapper({
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         <div className={styles.formGroup}>
           <label>Duração Estimada (min)</label>
-          <input type="number" {...register("duracaoEstimadaEmMin", { valueAsNumber: true })} />
+          <input
+            type="number"
+            {...register("duracaoEstimadaEmMin", { valueAsNumber: true })}
+          />
         </div>
         <div className={styles.formGroup}>
           <label>Prioridade</label>
@@ -202,7 +262,9 @@ export default function TaskFormWrapper({
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+      <div
+        style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}
+      >
         <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <input type="checkbox" {...register("ajusteAutomatico")} />
           Ajuste Automático
@@ -223,10 +285,18 @@ export default function TaskFormWrapper({
       </div>
 
       <div className={styles.formActions}>
-        <button type="button" className={styles.btnSecondary} onClick={() => onCancel?.()}>
+        <button
+          type="button"
+          className={styles.btnSecondary}
+          onClick={() => onCancel?.()}
+        >
           Cancelar
         </button>
-        <button type="submit" className={styles.btnPrimary} disabled={isSubmitting}>
+        <button
+          type="submit"
+          className={styles.btnPrimary}
+          disabled={isSubmitting}
+        >
           {isSubmitting ? "Salvando..." : isEditing ? "Atualizar" : "Criar"}
         </button>
       </div>

@@ -14,7 +14,6 @@ type FormValues = {
   eRotina?: boolean;
   local?: string;
   frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL" | "ANUAL";
-  timezone?: string;
 };
 
 type Evento = {
@@ -43,92 +42,126 @@ export default function EventFormWrapper({
   onCreated?: (created: any) => void;
   onCancel?: () => void;
 }) {
+  // Função para converter ISO UTC para local
+  const convertUTCToLocal = (isoString?: string | null) => {
+    if (!isoString) return { data: "", hora: "" };
+    try {
+      const dt = DateTime.fromISO(isoString, { zone: "utc" }).setZone(defaultZone);
+      return {
+        data: dt.toISODate() || "",
+        hora: dt.toFormat("HH:mm") || "",
+      };
+    } catch (e) {
+      console.error("Erro ao converter data:", isoString, e);
+      return { data: "", hora: "" };
+    }
+  };
+
+  const startConverted = eventoData?.dataInicio
+    ? convertUTCToLocal(eventoData.dataInicio)
+    : { data: "", hora: "" };
+
+  const endConverted = eventoData?.dataFim
+    ? convertUTCToLocal(eventoData.dataFim)
+    : { data: "", hora: "" };
+
+  const defaultDataInicio = startConverted.data || initialDate || DateTime.now().setZone(defaultZone).toISODate();
+  const defaultHoraInicio = startConverted.hora || "";
+  const defaultDataFim = endConverted.data || initialDate || DateTime.now().setZone(defaultZone).toISODate();
+  const defaultHoraFim = endConverted.hora || "";
+
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors, isSubmitting },
+    setError,
+    clearErrors,
   } = useForm<FormValues>({
-    defaultValues: eventoData
-      ? {
-          titulo: eventoData.titulo || "",
-          descricao: eventoData.descricao || "",
-          dataInicio: eventoData.dataInicio
-            ? new Date(eventoData.dataInicio).toISOString().split("T")[0]
-            : initialDate ?? DateTime.now().setZone(defaultZone).toISODate(),
-          horaInicio: eventoData.dataInicio
-            ? new Date(eventoData.dataInicio).toISOString().split("T")[1]?.slice(0, 5)
-            : "",
-          dataFim: eventoData.dataFim
-            ? new Date(eventoData.dataFim).toISOString().split("T")[0]
-            : initialDate ?? DateTime.now().setZone(defaultZone).toISODate(),
-          horaFim: eventoData.dataFim
-            ? new Date(eventoData.dataFim).toISOString().split("T")[1]?.slice(0, 5)
-            : "",
-          eRotina: eventoData.eRotina || false,
-          local: eventoData.local || "",
-          frequencia: (eventoData.frequencia as any) || "NENHUMA",
-          timezone: defaultZone,
-        }
-      : {
-          titulo: "",
-          descricao: "",
-          dataInicio: initialDate ?? DateTime.now().setZone(defaultZone).toISODate(),
-          horaInicio: "",
-          dataFim: initialDate ?? DateTime.now().setZone(defaultZone).toISODate(),
-          horaFim: "",
-          eRotina: false,
-          local: "",
-          frequencia: "NENHUMA",
-          timezone: defaultZone,
-        },
+    defaultValues: {
+      titulo: eventoData?.titulo || "",
+      descricao: eventoData?.descricao || "",
+      dataInicio: String(defaultDataInicio),
+      horaInicio: String(defaultHoraInicio),
+      dataFim: String(defaultDataFim),
+      horaFim: String(defaultHoraFim),
+      eRotina: eventoData?.eRotina || false,
+      local: eventoData?.local || "",
+      frequencia: (eventoData?.frequencia as any) || "NENHUMA",
+    },
   });
-
-  const watched = watch();
-
-  const ensureSeconds = (t?: string) => {
-    if (!t || !t.trim()) return null;
-    if (/^\d{2}:\d{2}$/.test(t.trim())) return `${t.trim()}:00`;
-    return t.trim();
-  };
 
   const onSubmit = async (data: FormValues) => {
     try {
+      clearErrors();
       const zone = defaultZone;
-      const norm = (v?: string) => (typeof v === "string" ? v.trim() : "");
 
-      const startDateVal = norm(data.dataInicio);
-      const startTimeVal = norm(data.horaInicio);
-      const endDateVal = norm(data.dataFim);
-      const endTimeVal = norm(data.horaFim);
+      // Validação básica
+      if (!data.dataInicio || String(data.dataInicio).trim() === "") {
+        setError("dataInicio", {
+          type: "manual",
+          message: "Data de início é obrigatória",
+        });
+        return;
+      }
 
-      const startDatePart = startDateVal || DateTime.now().setZone(zone).toISODate();
-      const startTimePart = startTimeVal ? ensureSeconds(startTimeVal) : "00:00:00";
-      const startLocalIso = `${startDatePart}T${startTimePart}`;
-      const startDt = DateTime.fromISO(startLocalIso, { zone }).set({ millisecond: 0 });
+      // Garantir que são strings e remover "Invalid DateTime"
+      const dataInicio = String(data.dataInicio || "").trim();
+      let horaInicio = String(data.horaInicio || "").trim();
+      const dataFim = String(data.dataFim || "").trim();
+      let horaFim = String(data.horaFim || "").trim();
+
+      // Se contiver "Invalid DateTime", substituir por vazio
+      if (horaInicio.includes("Invalid")) horaInicio = "";
+      if (horaFim.includes("Invalid")) horaFim = "";
+
+      // Adiciona :00 se a hora não tiver segundos
+      const formatTime = (time: string) => {
+        if (!time) return "00:00:00";
+        if (time.length === 5) return `${time}:00`; // HH:mm → HH:mm:00
+        return time;
+      };
+
+      const horaInicioFormatted = formatTime(horaInicio);
+      const startLocalIso = `${dataInicio}T${horaInicioFormatted}`;
+
+      const startDt = DateTime.fromISO(startLocalIso, { zone });
 
       if (!startDt.isValid) {
-        alert("Data de início inválida");
-        return;
-      }
-
-      const endDatePart = endDateVal || startDatePart;
-      const endTimePart = endTimeVal ? ensureSeconds(endTimeVal) : "23:59:59.999";
-      const endLocalIso = `${endDatePart}T${endTimePart}`;
-      const endDt = DateTime.fromISO(endLocalIso, { zone });
-
-      if (!endDt.isValid) {
-        alert("Data de fim inválida");
-        return;
-      }
-
-      if (endDt < startDt) {
-        alert("A data de fim não pode ser anterior à data de início");
+        setError("dataInicio", {
+          type: "manual",
+          message: `Data de início inválida: ${startLocalIso}`,
+        });
         return;
       }
 
       const startUtcIso = startDt.toUTC().toISO();
-      const endUtcIso = endDt.toUTC().toISO();
+
+      let endUtcIso: string | null = null;
+
+      if (dataFim) {
+        const horaFimFormatted = formatTime(horaFim);
+        const endLocalIso = `${dataFim}T${horaFimFormatted}`;
+
+        const endDt = DateTime.fromISO(endLocalIso, { zone });
+
+        if (!endDt.isValid) {
+          setError("dataFim", {
+            type: "manual",
+            message: `Data de fim inválida: ${endLocalIso}`,
+          });
+          return;
+        }
+
+        if (endDt < startDt) {
+          setError("dataFim", {
+            type: "manual",
+            message: "Fim deve ser posterior ou igual ao Início",
+          });
+          return;
+        }
+
+        endUtcIso = endDt.toUTC().toISO();
+      }
 
       const payload: any = {
         titulo: data.titulo,
@@ -142,8 +175,11 @@ export default function EventFormWrapper({
 
       onCreated?.(payload);
     } catch (err) {
-      console.error(err);
-      alert("Erro ao processar formulário");
+      console.error("Erro no submit:", err);
+      setError("titulo", {
+        type: "manual",
+        message: "Erro ao processar formulário",
+      });
     }
   };
 
@@ -158,7 +194,9 @@ export default function EventFormWrapper({
           placeholder="Título do evento"
           {...register("titulo", { required: "Obrigatório" })}
         />
-        {errors.titulo && <span className={styles.error}>{errors.titulo.message}</span>}
+        {errors.titulo && (
+          <span className={styles.error}>{errors.titulo.message}</span>
+        )}
       </div>
 
       <div className={styles.formGroup}>
@@ -183,6 +221,9 @@ export default function EventFormWrapper({
         <div className={styles.formGroup}>
           <label>Data Início</label>
           <input type="date" {...register("dataInicio")} />
+          {errors.dataInicio && (
+            <span className={styles.error}>{errors.dataInicio.message}</span>
+          )}
         </div>
         <div className={styles.formGroup}>
           <label>Hora Início</label>
@@ -194,6 +235,9 @@ export default function EventFormWrapper({
         <div className={styles.formGroup}>
           <label>Data Fim</label>
           <input type="date" {...register("dataFim")} />
+          {errors.dataFim && (
+            <span className={styles.error}>{errors.dataFim.message}</span>
+          )}
         </div>
         <div className={styles.formGroup}>
           <label>Hora Fim</label>
@@ -219,10 +263,18 @@ export default function EventFormWrapper({
       </div>
 
       <div className={styles.formActions}>
-        <button type="button" className={styles.btnSecondary} onClick={() => onCancel?.()}>
+        <button
+          type="button"
+          className={styles.btnSecondary}
+          onClick={() => onCancel?.()}
+        >
           Cancelar
         </button>
-        <button type="submit" className={styles.btnPrimary} disabled={isSubmitting}>
+        <button
+          type="submit"
+          className={styles.btnPrimary}
+          disabled={isSubmitting}
+        >
           {isSubmitting ? "Salvando..." : isEditing ? "Atualizar" : "Criar"}
         </button>
       </div>
