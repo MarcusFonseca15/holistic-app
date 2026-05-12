@@ -9,15 +9,24 @@ import { prisma } from "@/lib/prisma";
  */
 export async function buscarTarefasParaAjuste(
   usuarioId: string,
-  inicioDoDiaAtualUtc: Date,
+  inicioDoDiaAtualUtc: Date, // = meia-noite de hoje UTC
 ) {
+  const fimDoDiaAnterior = new Date(inicioDoDiaAtualUtc);
+  // dia que acabou = ontem
+  const inicioDoDiaAnterior = new Date(inicioDoDiaAtualUtc);
+  inicioDoDiaAnterior.setUTCDate(inicioDoDiaAnterior.getUTCDate() - 1);
+
   return prisma.tarefa.findMany({
     where: {
       usuarioId,
       estaConcluida: false,
       ajusteAutomatico: true,
       prioridade: { in: ["BAIXA", "MEDIA", "ALTA"] },
-      inicioPrevisto: { lt: inicioDoDiaAtualUtc },
+      // só tarefas do dia que acabou (ontem)
+      inicioPrevisto: {
+        gte: inicioDoDiaAnterior,
+        lt: inicioDoDiaAtualUtc,
+      },
     },
     include: { subtarefas: { orderBy: { ordem: "asc" } } },
     orderBy: [{ fimPrevisto: "asc" }, { prioridade: "desc" }],

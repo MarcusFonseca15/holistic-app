@@ -844,48 +844,75 @@
         // ──────────────────────────────────────────────
         // SIMULAR MEIA-NOITE
         // ──────────────────────────────────────────────
-        async function simularMeiaNoite() {
-            const inputVal = document.getElementById('dataSimulada').value;
-            const dataSimulada = inputVal
-                ? new Date(inputVal).toISOString()
-                : (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); })();
+        // Substitua a função simularMeiaNoite no HTML por esta:
+async function simularMeiaNoite() {
+    const inputVal = document.getElementById('dataSimulada').value;
+    
+    // A data simulada representa "agora = meia-noite" — ou seja,
+    // o dia que ACABOU é o dia anterior a essa data.
+    // Ex: se simular "2026-05-12T00:00", processa tarefas de 2026-05-11.
+    let dataSimulada;
+    if (inputVal) {
+        dataSimulada = new Date(inputVal);
+    } else {
+        // Padrão: meia-noite de agora (processa tarefas de hoje)
+        dataSimulada = new Date();
+        dataSimulada.setHours(0, 0, 0, 0);
+    }
+    
+    // Garante que seja meia-noite exata
+    dataSimulada.setHours(0, 0, 0, 0);
+    
+    const diaQueAcabou = new Date(dataSimulada);
+    diaQueAcabou.setDate(diaQueAcabou.getDate() - 1);
+    
+    addLog(`🌙 Meia-noite de ${dataSimulada.toLocaleDateString('pt-BR')}`, 'info');
+    addLog(`   Processando tarefas de: ${diaQueAcabou.toLocaleDateString('pt-BR')}`, 'info');
 
-            addLog(`🌙 Ajuste simulado para: ${dataSimulada}`, 'info');
+    const btn = document.getElementById('btnAjuste');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Processando…';
 
-            const btn = document.getElementById('btnAjuste');
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner"></span>Processando…';
+    try {
+        const r = await fetch('/api/ajuste-automatico', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dataSimulada: dataSimulada.toISOString() }),
+        });
+        const j = await r.json();
 
-            try {
-                const r = await fetch('/api/ajuste-automatico', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ dataSimulada }),
-                });
-                const j = await r.json();
-
-                if (!r.ok) {
-                    addLog('Erro: ' + (j.error || r.status), 'fail');
-                    return;
-                }
-
-                addLog(`✅ ${j.tarefasRealocadas} realocada(s), ${j.tarefasSemVaga} sem vaga.`, 'ok');
-                (j.detalhes || []).forEach(d => {
-                    if (d.motivo === 'realocada') {
-                        addLog(`  → "${d.titulo}" → ${new Date(d.novoInicio).toLocaleString('pt-BR')}`, 'ok');
-                    } else {
-                        addLog(`  ✗ "${d.titulo}" — ${d.motivo}`, 'fail');
-                    }
-                });
-
-                await carregar();
-            } catch (e) {
-                addLog('Erro na requisição: ' + e.message, 'fail');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '🌙 Simular Meia-Noite';
-            }
+        if (!r.ok) {
+            addLog('Erro: ' + (j.error || r.status), 'fail');
+            return;
         }
+
+        if (j.tarefasRealocadas === 0 && j.tarefasSemVaga === 0) {
+            addLog('Nenhuma tarefa elegível encontrada para o dia processado.', 'info');
+            addLog('Verifique: a tarefa tem ajusteAutomatico=true e inicioPrevisto no dia que acabou?', 'info');
+        } else {
+            addLog(`✅ ${j.tarefasRealocadas} realocada(s), ${j.tarefasSemVaga} sem vaga.`, 'ok');
+        }
+        
+        (j.detalhes || []).forEach(d => {
+            if (d.motivo === 'realocada') {
+                addLog(`  → "${d.titulo}" → ${new Date(d.novoInicio).toLocaleString('pt-BR')}`, 'ok');
+            } else {
+                addLog(`  ✗ "${d.titulo}" — ${d.motivo}`, 'fail');
+            }
+        });
+
+        // Avança a visualização para o novo dia (onde as tarefas foram realocadas)
+        const novoDia = new Date(dataSimulada);
+        semanaOff = Math.round((novoDia - hoje()) / (7 * 24 * 3600 * 1000));
+        sincBase();
+        await carregar();
+    } catch (e) {
+        addLog('Erro na requisição: ' + e.message, 'fail');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '🌙 Simular Meia-Noite';
+    }
+}
 
         // ──────────────────────────────────────────────
         // MODAL NOVA TAREFA
