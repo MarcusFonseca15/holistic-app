@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 999;
+  z-index: 998; /* Abaixo do modal de edição */
 }
 
 .modal {
@@ -22,7 +22,8 @@
   flex-direction: column;
   overflow: hidden;
   position: relative;
-  padding-top: 40px; /* Espaço para o botão X */
+  padding-top: 40px;
+  z-index: 999; /* Abaixo do modal de edição */
 }
 
 .closeBtn {

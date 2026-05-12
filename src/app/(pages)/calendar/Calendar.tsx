@@ -13,6 +13,8 @@ import DayModal from "@/app/components/DayModal/DayModal";
 import TaskForm from "@/app/components/TaskForm/TaskForm";
 import EventForm from "@/app/components/EventForm/EventForm";
 import { Tarefa, Evento } from "@/app/types/dayModal";
+import TaskFormWrapper from "@/app/components/TaskFormWrapper/TaskFormWrapper";
+import EventFormWrapper from "@/app/components/EventFormWrapper/EventFormWrapper";
 
 import styles from "./calendar.module.scss";
 
@@ -636,40 +638,44 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
       />
 
       {/* Modal de edição - Tarefa */}
-      {editModalState.isOpen && editModalState.type === "tarefa" && (
-        <div className={styles.editModalOverlay} onClick={handleCloseEditModal}>
-          <div
-            className={styles.editModalContent}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <TaskForm
-              initialDate={DateTime.fromJSDate(
-                (editModalState.item as Tarefa).inicioPrevisto || new Date(),
-              ).toISODate()}
-              onCreated={handleEditModalCreated}
-              onCancel={handleCloseEditModal}
-            />
-          </div>
-        </div>
-      )}
+{editModalState.isOpen && editModalState.type === "tarefa" && editModalState.item && (
+  <div className={styles.editModalOverlay} onClick={handleCloseEditModal}>
+    <div
+      className={styles.editModalContent}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <TaskFormWrapper
+        initialDate={DateTime.fromJSDate(
+          (editModalState.item as Tarefa).inicioPrevisto || new Date(),
+        ).toISODate()}
+        tarefaData={editModalState.item as Tarefa}
+        isEditing={true}
+        onCreated={handleEditModalCreated}
+        onCancel={handleCloseEditModal}
+      />
+    </div>
+  </div>
+)}
 
-      {/* Modal de edição - Evento */}
-      {editModalState.isOpen && editModalState.type === "evento" && (
-        <div className={styles.editModalOverlay} onClick={handleCloseEditModal}>
-          <div
-            className={styles.editModalContent}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <EventForm
-              initialDate={DateTime.fromJSDate(
-                (editModalState.item as Evento).dataInicio,
-              ).toISODate()}
-              onCreated={handleEditModalCreated}
-              onCancel={handleCloseEditModal}
-            />
-          </div>
-        </div>
-      )}
+{/* Modal de edição - Evento */}
+{editModalState.isOpen && editModalState.type === "evento" && editModalState.item && (
+  <div className={styles.editModalOverlay} onClick={handleCloseEditModal}>
+    <div
+      className={styles.editModalContent}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <EventFormWrapper
+        initialDate={DateTime.fromJSDate(
+          (editModalState.item as Evento).dataInicio,
+        ).toISODate()}
+        eventoData={editModalState.item as Evento}
+        isEditing={true}
+        onCreated={handleEditModalCreated}
+        onCancel={handleCloseEditModal}
+      />
+    </div>
+  </div>
+)}
     </div>
   );
 }
