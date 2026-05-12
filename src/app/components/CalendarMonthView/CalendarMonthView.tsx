@@ -231,43 +231,7 @@ export default function CalendarMonthView({
     draggingSetRef.current = null;
   };
 
-  // add above the return()
-const handleEventDidMount = (info: any) => {
-  try {
-    const el = info.el as HTMLElement;
-    if (!el) return;
-    if (el.dataset.__styled === "1") return;
-    el.dataset.__styled = "1";
-
-    const frame = el.querySelector<HTMLElement>(".fc-event-main-frame, .fc-event-main") as HTMLElement | null;
-    if (frame) {
-      frame.style.overflow = "hidden";
-      frame.style.boxSizing = "border-box";
-      frame.style.maxWidth = "100%";
-      frame.style.transform = "none";
-      // ensure child text doesn't wrap to multiple lines or escape
-      frame.style.whiteSpace = "nowrap";
-    }
-
-    const titleNode = el.querySelector<HTMLElement>(".fc-event-title, .eventTitle, .fc-event-title-inner") as HTMLElement | null;
-    if (titleNode) {
-      titleNode.style.overflow = "hidden";
-      titleNode.style.textOverflow = "ellipsis";
-      titleNode.style.whiteSpace = "nowrap";
-      titleNode.style.display = "block";
-      titleNode.style.maxWidth = "100%";
-      titleNode.style.boxSizing = "border-box";
-    }
-
-    const dayCell = el.closest(".fc-daygrid-day-frame") as HTMLElement | null;
-    if (dayCell) {
-      dayCell.style.overflow = "hidden";
-      dayCell.style.position = dayCell.style.position || "relative";
-    }
-  } catch (err) {
-    console.debug("eventDidMount error", err);
-  }
-};
+  
 
   return (
     <div className={styles.calendarWrap}>
@@ -277,7 +241,6 @@ const handleEventDidMount = (info: any) => {
         initialView="dayGridMonth"
         locale={ptBr}
         initialDate={initialDate}
-        eventDidMount={handleEventDidMount}
         headerToolbar={{ left: "prev,next today", center: "title", right: "" }}
         dayMaxEvents={4}
         moreLinkContent={(args) => `+${args.num} mais`}
