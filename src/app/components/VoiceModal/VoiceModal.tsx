@@ -11,9 +11,10 @@ import styles from "./VoiceModal.module.scss";
 interface ModalAudioProps {
   open: boolean;
   onFechar: () => void;
+  onExecutarAcao?: (interpretacao: any) => Promise<void>;
 }
 
-export default function ModalAudio({ open, onFechar }: ModalAudioProps) {
+export default function ModalAudio({ open, onFechar, onExecutarAcao }: ModalAudioProps) {
   const { state, iniciarGravacao, pararGravacao, resetar } = useAudioRecorder();
 
   // Passa o stream ativo (ou null) — o hook cuida de ligar/desligar o AnalyserNode
@@ -67,10 +68,10 @@ export default function ModalAudio({ open, onFechar }: ModalAudioProps) {
         )}
 
         {/* ── PRONTO ── */}
-        {state.status === "done" && (
+        {state.status === "done" && state.interpretacao && (
           <>
-            <p className={styles.titulo}>É isso mesmo?</p>
-            <p className={styles.texto}>{state.texto}</p>
+            <p className={styles.titulo}>Confirmar ação</p>
+            <p className={styles.texto}>{state.interpretacao.mensagemConfirmacao}</p>
             <div className={styles.acoes}>
               <button
                 className={styles.btnSecundario}
@@ -78,8 +79,27 @@ export default function ModalAudio({ open, onFechar }: ModalAudioProps) {
               >
                 Não, ditar novamente
               </button>
-              <button className={styles.btnPrimario} onClick={fechar}>
-                Sim
+              <button
+                className={styles.btnPrimario}
+                onClick={async () => {
+                  if (onExecutarAcao) {
+                    try {
+                      await onExecutarAcao(state.interpretacao);
+                      onFechar();
+                    } catch (err) {
+                      // Se der erro na execução, volta para o estado de erro
+                      setState(prev => ({
+                        ...prev,
+                        status: "error",
+                        erro: err instanceof Error ? err.message : "Erro ao executar ação"
+                      }));
+                    }
+                  } else {
+                    onFechar();
+                  }
+                }}
+              >
+                Sim, executar
               </button>
             </div>
           </>

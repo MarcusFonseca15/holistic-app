@@ -13,6 +13,40 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
   const [formType, setFormType] = useState<"task" | "event">("task");
   const [openAudio, setOpenAudio] = useState(false);
 
+  const executarAcaoInterpretada = async (interpretacao: any) => {
+    switch (interpretacao.acao) {
+      case "criar":
+        // Executar criação de múltiplos itens
+        for (const item of interpretacao.itens) {
+          const endpoint = item.tipo === "tarefa" ? "/api/tarefas" : "/api/eventos";
+          
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item),
+          });
+
+          if (!response.ok) {
+            const error = await response.json();
+            throw new Error(`Erro ao criar ${item.tipo}: ${error.error || response.statusText}`);
+          }
+        }
+        break;
+
+      case "deletar":
+        // Para deleção, seria necessário implementar uma API específica
+        // Por enquanto, lança erro indicando que não é suportado
+        throw new Error("Deleção por voz ainda não implementada");
+
+      case "nao_suportada":
+      case "ambiguo":
+        throw new Error(interpretacao.motivo);
+
+      default:
+        throw new Error("Ação não reconhecida");
+    }
+  };
+
   return (
     <>
       <div className={styles.actionsRow}>
@@ -59,6 +93,7 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
       <ModalAudio
         open={openAudio}
         onFechar={() => setOpenAudio(false)}
+        onExecutarAcao={executarAcaoInterpretada}
       />
     </>
   );
