@@ -67,10 +67,7 @@ export default function RotinaPage() {
       </aside>
 
       <div className={styles.rotinaContent}>
-        <header className={styles.rotinaHeader}>
-          <Header showAuth showHome variant="transparent" />
-        </header>
-
+      
         <main className={styles.rotinaMain}>
           <div className={styles.layout}>
             {/* Grade semanal */}
