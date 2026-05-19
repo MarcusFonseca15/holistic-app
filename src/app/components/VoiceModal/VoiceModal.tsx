@@ -35,6 +35,57 @@ export default function ModalAudio({ open, onFechar, onExecutarAcao }: ModalAudi
     onFechar();
   }
 
+  async function confirmar(resultado: any) {
+    if (!resultado || resultado.acao !== "criar") {
+      fechar();
+      return;
+    }
+
+    try {
+      for (const item of resultado.itens ?? []) {
+        const endpoint = item.tipo === "tarefa" ? "/api/tarefas" : "/api/eventos";
+        const payload = item.tipo === "tarefa"
+          ? {
+              titulo: item.titulo,
+              descricao: item.descricao,
+              inicioPrevisto: item.inicioPrevisto,
+              fimPrevisto: item.fimPrevisto,
+              duracaoEstimadaEmMin: item.duracaoEstimadaEmMin,
+              prioridade: item.prioridade,
+              ajusteAutomatico: item.ajusteAutomatico ?? false,
+              eRotina: item.eRotina ?? false,
+              frequencia: item.frequencia,
+              subtarefas: item.subtarefas,
+            }
+          : {
+              titulo: item.titulo,
+              descricao: item.descricao,
+              dataInicio: item.dataInicio,
+              dataFim: item.dataFim,
+              local: item.local,
+              frequencia: item.frequencia,
+              eRotina: item.eRotina ?? false,
+            };
+
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const json = await res.json();
+          throw new Error(json.error ?? `Erro ao criar ${item.tipo}`);
+        }
+      }
+
+      onExecutarAcao?.(resultado);
+      fechar();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Erro ao criar item");
+    }
+  }
+
   if (!open) return null;
 
   return (
@@ -67,39 +118,22 @@ export default function ModalAudio({ open, onFechar, onExecutarAcao }: ModalAudi
           </>
         )}
 
-        {/* ── PRONTO ── */}
-        {state.status === "done" && state.interpretacao && (
+        {state.status === "interpretando" && (
+  <>
+    <div className={styles.spinner} />
+    <p className={styles.titulo}>Interpretando comando…</p>
+  </>
+)}
+
+        {state.status === "done" && state.resultado && (
           <>
-            <p className={styles.titulo}>Confirmar ação</p>
-            <p className={styles.texto}>{state.interpretacao.mensagemConfirmacao}</p>
+            <p className={styles.titulo}>{state.resultado.mensagemConfirmacao}</p>
             <div className={styles.acoes}>
-              <button
-                className={styles.btnSecundario}
-                onClick={() => { resetar(); iniciarGravacao(); }}
-              >
+              <button className={styles.btnSecundario} onClick={() => { resetar(); iniciarGravacao(); }}>
                 Não, ditar novamente
               </button>
-              <button
-                className={styles.btnPrimario}
-                onClick={async () => {
-                  if (onExecutarAcao) {
-                    try {
-                      await onExecutarAcao(state.interpretacao);
-                      onFechar();
-                    } catch (err) {
-                      // Se der erro na execução, volta para o estado de erro
-                      setState(prev => ({
-                        ...prev,
-                        status: "error",
-                        erro: err instanceof Error ? err.message : "Erro ao executar ação"
-                      }));
-                    }
-                  } else {
-                    onFechar();
-                  }
-                }}
-              >
-                Sim, executar
+              <button className={styles.btnPrimario} onClick={() => confirmar(state.resultado)}>
+                Sim, criar
               </button>
             </div>
           </>

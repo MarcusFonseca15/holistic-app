@@ -8,19 +8,24 @@ export type RecorderStatus =
   | "recording"   // gravando
   | "processing"  // enviando para Whisper
   | "done"        // transcrição pronta
+  | "interpretando" // enviando para interpretação
   | "error";      // erro
 
 export interface RecorderState {
   status: RecorderStatus;
   texto: string | null;
+  resultado: any | null;
   erro: string | null;
+  stream: MediaStream | null;
 }
 
 export function useAudioRecorder() {
   const [state, setState] = useState<RecorderState>({
     status: "idle",
     texto: null,
+    resultado: null,
     erro: null,
+    stream: null,
   });
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -28,12 +33,13 @@ export function useAudioRecorder() {
   const streamRef = useRef<MediaStream | null>(null);
 
   const iniciarGravacao = useCallback(async () => {
-    setState({ status: "recording", texto: null, erro: null });
+    setState({ status: "recording", texto: null, resultado: null, erro: null, stream: null });
     chunksRef.current = [];
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
+      setState((s) => ({ ...s, status: "recording", stream }));
 
       const mediaRecorder = new MediaRecorder(stream, {
         mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
@@ -47,38 +53,51 @@ export function useAudioRecorder() {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
 
-      mediaRecorder.onstop = async () => {
-        // Para todas as tracks para liberar o microfone
+         mediaRecorder.onstop = async () => {
         streamRef.current?.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
 
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-        setState((s) => ({ ...s, status: "processing" }));
+        const mimeType = mediaRecorderRef.current?.mimeType || "audio/webm";
+        const ext = mimeType.includes("ogg") ? "ogg" : mimeType.includes("mp4") ? "mp4" : "webm";
+        const blob = new Blob(chunksRef.current, { type: mimeType });
+
+        setState((s) => ({ ...s, status: "processing", stream: null }));
 
         try {
-          const formData = new FormData();
-          formData.append("audio", blob);
+    // Passo 1 — transcrição
+    const formData = new FormData();
+    formData.append("audio", blob, `audio.${ext}`);
 
-          const res = await fetch("/api/audio/transcribe", {
-            method: "POST",
-            body: formData,
-          });
+    const resT = await fetch("/api/transcricao", { method: "POST", body: formData });
+    const jsonT = await resT.json();
 
-          const json = await res.json();
+    if (!resT.ok) {
+      setState({ status: "error", texto: null, resultado: null, erro: jsonT.error ?? "Erro na transcrição", stream: null });
+      return;
+    }
 
-          if (!res.ok) {
-            setState({ status: "error", texto: null, erro: json.error ?? "Erro na transcrição" });
-            return;
-          }
+    const texto: string = jsonT.texto ?? "";
+    setState((s) => ({ ...s, texto, status: "interpretando", stream: null }));
 
-          setState({ status: "done", texto: json.texto, erro: null });
-        } catch (err) {
-          setState({
-            status: "error",
-            texto: null,
-            erro: err instanceof Error ? err.message : "Erro de rede",
-          });
-        }
-      };
+    // Passo 2 — interpretação
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const resI = await fetch("/api/interpretar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texto, tz }),
+    });
+    const jsonI = await resI.json();
+
+    if (!resI.ok) {
+      setState({ status: "error", texto, resultado: null, erro: jsonI.error ?? "Erro na interpretação", stream: null });
+      return;
+    }
+
+    setState({ status: "done", texto, resultado: jsonI, erro: null, stream: null });
+  } catch (err) {
+    setState({ status: "error", texto: null, resultado: null, erro: err instanceof Error ? err.message : "Erro de rede", stream: null });
+  }
+};
 
       // Coleta dados a cada 250ms para ter chunks menores
       mediaRecorder.start(250);
@@ -90,7 +109,7 @@ export function useAudioRecorder() {
             ? err.message
             : "Erro ao acessar microfone";
 
-      setState({ status: "error", texto: null, erro: mensagem });
+      setState({ status: "error", texto: null, resultado: null, erro: mensagem, stream: null });
     }
   }, []);
 
@@ -103,9 +122,10 @@ export function useAudioRecorder() {
   const resetar = useCallback(() => {
     // Garante que o microfone foi liberado
     streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
     mediaRecorderRef.current = null;
     chunksRef.current = [];
-    setState({ status: "idle", texto: null, erro: null });
+    setState({ status: "idle", texto: null, resultado: null, erro: null, stream: null });
   }, []);
 
   return { state, iniciarGravacao, pararGravacao, resetar };

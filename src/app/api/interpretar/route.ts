@@ -207,7 +207,7 @@ export async function POST(req: NextRequest) {
     }
 
     const dadosInterpretados = validacao.data;
-    const mensagemConfirmacao = gerarMensagemConfirmacao(dadosInterpretados);
+    const mensagemConfirmacao = gerarMensagemConfirmacao(dadosInterpretados, tz);
 
     console.log(`[interpretar] Confirmação: ${mensagemConfirmacao}`);
 
@@ -227,7 +227,7 @@ export async function POST(req: NextRequest) {
 
 // ── Função auxiliar para gerar mensagem de confirmação ────────────────────────
 
-function gerarMensagemConfirmacao(resposta: RespostaIA): string {
+function gerarMensagemConfirmacao(resposta: RespostaIA, tz: string): string {
   switch (resposta.acao) {
     case "nao_suportada":
       return `❌ ${resposta.motivo}`;
@@ -249,7 +249,10 @@ function gerarMensagemConfirmacao(resposta: RespostaIA): string {
 
         if (item.tipo === "tarefa") {
           if (item.inicioPrevisto) {
-            const data = DateTime.fromISO(item.inicioPrevisto).setLocale("pt-BR").toFormat("dd/MM/yyyy 'às' HH:mm");
+              const data = DateTime.fromISO(item.inicioPrevisto, { zone: "utc" })
+              .setZone(tz)
+              .setLocale("pt-BR")
+              .toFormat("dd/MM/yyyy 'às' HH:mm");
             msg += ` em ${data}`;
           }
           if (item.prioridade && item.prioridade !== "NORMAL") {
@@ -262,7 +265,10 @@ function gerarMensagemConfirmacao(resposta: RespostaIA): string {
           }
         } else { // evento
           if (item.dataInicio) {
-            const data = DateTime.fromISO(item.dataInicio).setLocale("pt-BR").toFormat("dd/MM/yyyy 'às' HH:mm");
+            const data = DateTime.fromISO(item.dataInicio, { zone: "utc" })
+              .setZone(tz)
+              .setLocale("pt-BR")
+              .toFormat("dd/MM/yyyy 'às' HH:mm");
             msg += ` em ${data}`;
           }
           if (item.local) {
