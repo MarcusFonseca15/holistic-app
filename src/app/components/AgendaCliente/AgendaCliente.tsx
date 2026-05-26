@@ -748,14 +748,16 @@ export default function AgendaClient() {
                         </div>
                       </div>
 
-                      <div>
-                        <div className={styles.progressWrap} aria-hidden>
-                          <div
-                            className={styles.progressBar}
-                            style={{ width: `${progress}%` }}
-                          />
+                      {subtCount > 0 && (
+                        <div>
+                          <div className={styles.progressWrap} aria-hidden>
+                            <div
+                              className={styles.progressBar}
+                              style={{ width: `${progress}%` }}
+                            />
+                          </div>
                         </div>
-                      </div>
+                      )}
 
                       {subtCount > 0 && (
                         <div className={styles.subtarefasContainer}>
@@ -773,6 +775,7 @@ export default function AgendaClient() {
                                 role="button"
                                 tabIndex={0}
                                 onKeyDown={(e) => {
+                                  if ((e.target as HTMLElement).closest("button")) return;
                                   if (e.key === "Enter" || e.key === " ") {
                                     e.preventDefault();
                                     if (selectedItems.size > 0) {
@@ -783,6 +786,7 @@ export default function AgendaClient() {
                                   }
                                 }}
                                 onClick={(e) => {
+                                  if ((e.target as HTMLElement).closest("button")) return;
                                   if (selectedItems.size > 0) {
                                     toggleItemSelection(sub.id, e);
                                   } else {
@@ -790,9 +794,18 @@ export default function AgendaClient() {
                                   }
                                 }}
                               >
-                                <span className={styles.subtarefaCheckbox}>
+                                <button
+                                  type="button"
+                                  className={styles.subtarefaCheckbox}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida);
+                                  }}
+                                  aria-label={sub.estaConcluida ? "Marcar subtarefa como pendente" : "Marcar subtarefa como concluída"}
+                                  title={sub.estaConcluida ? "Marcar como pendente" : "Marcar como concluída"}
+                                >
                                   {sub.estaConcluida ? "✓" : "○"}
-                                </span>
+                                </button>
                                 <span className={styles.subtarefaTitulo}>
                                   {sub.titulo}
                                 </span>
@@ -806,7 +819,7 @@ export default function AgendaClient() {
                         <div>
                           {subtCount > 0 ? `${doneCount}/${subtCount} subtarefa(s)` : "Sem subtarefas"}
                         </div>
-                        <div>{progress}%</div>
+                        {subtCount > 0 && <div>{progress}%</div>}
                       </div>
                     </li>
                   );
