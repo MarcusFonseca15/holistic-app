@@ -33,7 +33,7 @@
   width: 32px;
   height: 32px;
   border: none;
-  background: rgba(255, 255, 255, 0.95);
+  background: transparent;
   color: var(--text);
   font-size: 20px;
   cursor: pointer;
@@ -42,15 +42,8 @@
   justify-content: center;
   border-radius: 6px;
   transition: all 0.2s ease;
-  z-index: 10;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-
-  &:hover {
-    background: white;
-    transform: scale(1.1);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-  }
-
+  z-index: 10;  
+  
   &:active {
     transform: scale(0.95);
   }
@@ -256,12 +249,16 @@
   }
 
   &.finalize {
-    background: var(--accent-cyan);
-    color: var(--text);
+    background: #4caf50; // Verde principal
+    color: white;
 
     &:hover {
-      background: #4dd9d0;
-      box-shadow: 0 4px 12px rgba(97, 232, 225, 0.3);
+      background: #45a049; // Verde mais escuro no hover
+      box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+    }
+
+    &:active {
+      background: #3d8b40; // Verde ainda mais escuro no clique
     }
   }
 
