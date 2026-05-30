@@ -143,6 +143,8 @@ export function useDayModal(initialDate: string) {
         tarefas: prev.tarefas.filter((t) => t.id !== id),
       }));
 
+      window.dispatchEvent(new CustomEvent("agenda-refresh"));
+
       return true;
     } catch (err) {
       const errorMsg = (err as Error).message;
@@ -175,6 +177,8 @@ export function useDayModal(initialDate: string) {
         ...prev,
         eventos: prev.eventos.filter((e) => e.id !== id),
       }));
+
+      window.dispatchEvent(new CustomEvent("agenda-refresh"));
 
       return true;
     } catch (err) {
@@ -218,6 +222,8 @@ const finalizeTarefa = useCallback(async (id: string) => {
       ),
     }));
 
+    window.dispatchEvent(new CustomEvent("agenda-refresh"));
+
     return true;
   } catch (err) {
     const errorMsg = (err as Error).message;
@@ -251,6 +257,8 @@ const finalizeTarefa = useCallback(async (id: string) => {
         ...prev,
         eventos: prev.eventos.filter((e) => e.id !== id),
       }));
+
+      window.dispatchEvent(new CustomEvent("agenda-refresh"));
 
       return true;
     } catch (err) {

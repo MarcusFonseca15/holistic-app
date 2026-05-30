@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-
+import { useRouter } from "next/navigation";
 import micIcon from "@/app/assets/mic.svg";
 import styles from "./ActionBarClient.module.scss";
 import AgendaCreateTaskModal from "../AgendaCreateTaskModal/AgendaCreateTaskModal";
@@ -12,6 +12,7 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
   const [openCreate, setOpenCreate] = useState(false);
   const [formType, setFormType] = useState<"task" | "event">("task");
   const [openAudio, setOpenAudio] = useState(false);
+  const router = useRouter();
 
   const executarAcaoInterpretada = async (interpretacao: any) => {
     switch (interpretacao.acao) {
@@ -45,6 +46,9 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
       default:
         throw new Error("Ação não reconhecida");
     }
+
+    router.refresh();
+    window.dispatchEvent(new CustomEvent("agenda-refresh"));
   };
 
   return (
@@ -88,6 +92,9 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
         onClose={() => setOpenCreate(false)}
         formType={formType}
         initialDate={initialDate}
+        onCreated={() => {
+          window.dispatchEvent(new CustomEvent("agenda-refresh"));
+        }}
       />
 
       <ModalAudio

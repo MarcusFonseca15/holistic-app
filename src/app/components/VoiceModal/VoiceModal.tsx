@@ -42,44 +42,7 @@ export default function ModalAudio({ open, onFechar, onExecutarAcao }: ModalAudi
     }
 
     try {
-      for (const item of resultado.itens ?? []) {
-        const endpoint = item.tipo === "tarefa" ? "/api/tarefas" : "/api/eventos";
-        const payload = item.tipo === "tarefa"
-          ? {
-              titulo: item.titulo,
-              descricao: item.descricao,
-              inicioPrevisto: item.inicioPrevisto,
-              fimPrevisto: item.fimPrevisto,
-              duracaoEstimadaEmMin: item.duracaoEstimadaEmMin,
-              prioridade: item.prioridade,
-              ajusteAutomatico: item.ajusteAutomatico ?? false,
-              eRotina: item.eRotina ?? false,
-              frequencia: item.frequencia,
-              subtarefas: item.subtarefas,
-            }
-          : {
-              titulo: item.titulo,
-              descricao: item.descricao,
-              dataInicio: item.dataInicio,
-              dataFim: item.dataFim,
-              local: item.local,
-              frequencia: item.frequencia,
-              eRotina: item.eRotina ?? false,
-            };
-
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-
-        if (!res.ok) {
-          const json = await res.json();
-          throw new Error(json.error ?? `Erro ao criar ${item.tipo}`);
-        }
-      }
-
-      onExecutarAcao?.(resultado);
+      await onExecutarAcao?.(resultado);
       fechar();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Erro ao criar item");

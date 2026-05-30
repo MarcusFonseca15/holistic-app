@@ -71,6 +71,16 @@ export default function AgendaClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const handleRefresh = () => {
+      const searchQuery = searchType === "tag" ? tagInput : q;
+      fetchForDate(date, 1, searchQuery, searchType);
+    };
+    window.addEventListener("agenda-refresh", handleRefresh);
+    return () => window.removeEventListener("agenda-refresh", handleRefresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [date, q, tagInput, searchType]);
+
   // Filtrar tarefas pelo dia selecionado (mesma lógica do backend)
   function filterTarefasByDate(tarefas: Tarefa[], targetDate: string, timezone: string): Tarefa[] {
     const start = DateTime.fromISO(targetDate, { zone: timezone }).startOf("day").toUTC();
