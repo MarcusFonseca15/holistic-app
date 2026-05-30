@@ -10,7 +10,7 @@ import ModalAudio from "../VoiceModal/VoiceModal";
 
 export default function ActionBarClient({ initialDate }: { initialDate?: string }) {
   const [openCreate, setOpenCreate] = useState(false);
-  const [formType, setFormType] = useState<"task" | "event">("task");
+  const [formType, setFormType] = useState<"task" | "event" | "subtask">("task");
   const [openAudio, setOpenAudio] = useState(false);
 
   const executarAcaoInterpretada = async (interpretacao: any) => {
@@ -66,6 +66,15 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
           onClick={() => { setFormType("event"); setOpenCreate(true); }}
         >
           + Evento
+        </button>
+
+        <button
+          type="button"
+          className={styles.actionButton}
+          aria-label="Adicionar subtarefa"
+           onClick={() => { setFormType("subtask"); setOpenCreate(true); }}
+        >
+          + Subtarefa
         </button>
 
         <button

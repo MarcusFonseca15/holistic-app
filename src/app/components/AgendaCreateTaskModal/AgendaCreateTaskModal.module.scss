@@ -39,6 +39,7 @@ $backdrop: rgba(0, 0, 0, 0.4);
   gap: 12px;
   max-height: calc(100vh - 48px);
   overflow: auto; /* permite scroll se o formulário for longo */
+  scrollbar-width: none; /* esconde a scrollbar pra ficar mais bunito*/
 }
 
 /* Header row: título + botão fechar (mesma estrutura portanto só estilizamos) */

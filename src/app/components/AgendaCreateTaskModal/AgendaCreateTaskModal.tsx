@@ -2,6 +2,7 @@
 
 import React from "react";
 import TaskForm from "../TaskForm/TaskForm";
+import SubtaskForm from "../SubtaskForm/SubtaskForm";
 import EventForm from "../EventForm/EventForm"; 
 import styles from "./AgendaCreateTaskModal.module.scss";
 
@@ -11,7 +12,7 @@ type Props = {
   initialDate?: string; // yyyy-MM-dd to prefill
   onCreated?: (created: any) => void;
   // new: either provide the formType OR a custom form component as children
-  formType?: "task" | "event";
+  formType?: "task" | "event" | "subtask";
   // optional: allow passing a custom React node (form) — if provided, it overrides formType
   formComponent?: React.ReactNode;
 };
@@ -28,7 +29,10 @@ export default function AgendaCreateTaskModal({
 
   // decide title based on formType or custom component presence
   const title =
-    formComponent ? "Novo item" : formType === "event" ? "Novo evento" : "Nova tarefa";
+    formComponent ? "Novo item"
+  : formType === "event" ? "Novo evento"
+  : formType === "subtask" ? "Nova subtarefa"
+  : "Nova tarefa";
 
   // helper that renders the chosen form with the same onCreated/onCancel contract
   const renderForm = () => {
@@ -49,6 +53,19 @@ export default function AgendaCreateTaskModal({
         />
       );
     }
+
+    if (formType === "subtask") {
+  return (
+    <SubtaskForm // 👈 seu componente de form de subtarefa
+      initialDate={initialDate}
+      onCreated={(s) => {
+        onCreated?.(s);
+        onClose();
+      }}
+      onCancel={onClose}
+    />
+  );
+}
 
     // default: task form
     return (
