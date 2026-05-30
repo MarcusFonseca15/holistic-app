@@ -547,7 +547,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
 
   const handleEventClick = useCallback((item: CalendarItem) => {
     const dateIso = DateTime.fromISO(item.start, { zone: "utc" }).toISODate();
-
+  
     setDayModalState({
       isOpen: true,
       date: dateIso,
