@@ -342,13 +342,7 @@ $muted-border: rgba(93, 87, 107, 0.08);
 
 /* Checkbox visual */
 .subtarefaCheckbox {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  color: rgba($primary, 0.5);
-  font-weight: 600;
-  font-size: 12px;
+  @extend .taskCheckButton;
 }
 
 /* Título da subtarefa */
@@ -385,6 +379,12 @@ $muted-border: rgba(93, 87, 107, 0.08);
 
 .subtarefaItem {
   cursor: pointer;
+}
+
+.subtarefaItem.selected {
+  background: rgba($accent-cyan, 0.45);
+  border: 1px solid $accent-cyan;
+  box-shadow: 0 0 0 2px rgba($accent-cyan, 0.18);
 }
 
 .selectCheckbox {
