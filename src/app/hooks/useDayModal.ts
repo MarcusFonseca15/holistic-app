@@ -13,7 +13,6 @@ export function useDayModal(initialDate: string) {
 
   useEffect(() => {
     setDate(initialDate);
-    fetchDayData(initialDate); 
   }, [initialDate]);
 
   // Fetch tarefas e eventos para uma data específica
