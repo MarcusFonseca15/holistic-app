@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { Tarefa, Evento, DayModalState } from "@/app/types/dayModal";
 import { DateTime } from "luxon";
 
@@ -10,6 +10,11 @@ export function useDayModal(initialDate: string) {
     loading: false,
     error: null,
   });
+
+  useEffect(() => {
+    setDate(initialDate);
+    fetchDayData(initialDate); 
+  }, [initialDate]);
 
   // Fetch tarefas e eventos para uma data específica
   const fetchDayData = useCallback(async (dateIso: string) => {
