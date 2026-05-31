@@ -43,13 +43,6 @@
   border-radius: 6px;
   transition: all 0.2s ease;
   z-index: 10;
- 
-
-  &:hover {
-    background: white;
-    transform: scale(1.1);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-  }
 
   &:active {
     transform: scale(0.95);
