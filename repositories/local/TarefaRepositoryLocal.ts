@@ -230,31 +230,21 @@ export class TarefaRepositoryLocal implements ITarefaRepository {
     if (termo && termo.trim()) {
       andClauses.push({
         OR: [
-          { titulo: { contains: termo } },
-          { descricao: { contains: termo } },
+          { titulo: { contains: termo, mode: "insensitive" } },
+          { descricao: { contains: termo, mode: "insensitive" } },
         ],
       });
     }
 
-    const timeOr: Prisma.TarefaWhereInput[] = [
-      { concluidaEm: { gte: startUtc, lte: endUtc } },
-      {
-        AND: [
-          { inicioPrevisto: { lte: endUtc } },
-          { fimPrevisto: { gte: startUtc } },
-          { concluidaEm: null },
-        ],
-      },
-      {
-        AND: [
-          { inicioPrevisto: null },
-          { criadaEm: { gte: startUtc, lte: endUtc } },
-          { concluidaEm: null },
-        ],
-      },
-    ];
-
-    andClauses.push({ OR: timeOr });
+    // ✅ APENAS inicioPrevisto e fimPrevisto, sem concluidaEm
+    andClauses.push({
+      AND: [
+        { inicioPrevisto: { not: null } },
+        { fimPrevisto: { not: null } },
+        { inicioPrevisto: { lte: endUtc } },
+        { fimPrevisto: { gte: startUtc } },
+      ],
+    });
 
     const where: Prisma.TarefaWhereInput = {
       usuarioId,
@@ -266,7 +256,7 @@ export class TarefaRepositoryLocal implements ITarefaRepository {
       prismaLocal.tarefa.findMany({
         where,
         include: INCLUDE_SUBTAREFAS,
-        orderBy: [{ prioridade: "asc" }, { fimPrevisto: "asc" }],
+        orderBy: [{ prioridade: "asc" }, { inicioPrevisto: "asc" }],
         take,
         skip,
       }),
