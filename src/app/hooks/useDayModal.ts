@@ -2,7 +2,7 @@ import { useCallback, useState, useEffect } from "react";
 import { Tarefa, Evento, DayModalState } from "@/app/types/dayModal";
 import { DateTime } from "luxon";
 
-export function useDayModal(initialDate: string) {
+export function useDayModal(initialDate: string, isOpen: boolean = true) {
   const [date, setDate] = useState(initialDate);
   const [state, setState] = useState<DayModalState>({
     tarefas: [],
@@ -11,10 +11,7 @@ export function useDayModal(initialDate: string) {
     error: null,
   });
 
-  useEffect(() => {
-    setDate(initialDate);
-  }, [initialDate]);
-
+  
   // Fetch tarefas e eventos para uma data específica
   const fetchDayData = useCallback(async (dateIso: string) => {
     setState((prev) => ({ ...prev, loading: true, error: null }));
@@ -108,6 +105,14 @@ export function useDayModal(initialDate: string) {
       }));
     }
   }, []);
+
+   useEffect(() => {
+    if (isOpen) {
+      console.log("initialDate mudou para:", initialDate);
+      setDate(initialDate);
+      fetchDayData(initialDate);
+    }
+  }, [initialDate, fetchDayData, isOpen]); // ← Adicione isOpen aqui
 
   // Navegar para próxima/anterior data
   const goToDate = useCallback(

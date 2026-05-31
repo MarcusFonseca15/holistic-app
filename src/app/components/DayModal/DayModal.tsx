@@ -36,7 +36,7 @@ export default function DayModal({
     deleteEvento,
     finalizeTarefa,
     finalizeEvento,
-  } = useDayModal(initialDate);
+  } = useDayModal(initialDate, isOpen);
 
   const [activeTab, setActiveTab] = useState<Tab>("tarefas");
   const [confirmModal, setConfirmModal] = useState<{
@@ -51,12 +51,6 @@ export default function DayModal({
     itemType: "tarefa",
   });
 
-  // Fetch data quando a data muda
-  useEffect(() => {
-    if (isOpen) {
-      fetchDayData(date);
-    }
-  }, [date, isOpen, fetchDayData]);
 
   if (!isOpen) return null;
 

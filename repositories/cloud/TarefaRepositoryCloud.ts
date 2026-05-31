@@ -199,25 +199,16 @@ export class TarefaRepositoryCloud implements ITarefaRepository {
       });
     }
 
-    const timeOr: Prisma.TarefaWhereInput[] = [
-      { concluidaEm: { gte: startUtc, lte: endUtc } },
-      {
-        AND: [
-          { inicioPrevisto: { lte: endUtc } },
-          { fimPrevisto: { gte: startUtc } },
-          { concluidaEm: null },
-        ],
-      },
-      {
-        AND: [
-          { inicioPrevisto: null },
-          { criadaEm: { gte: startUtc, lte: endUtc } },
-          { concluidaEm: null },
-        ],
-      },
-    ];
-
-    andClauses.push({ OR: timeOr });
+    // ✅ APENAS por inicioPrevisto e fimPrevisto
+    // Sem filtrar por concluidaEm
+    andClauses.push({
+      AND: [
+        { inicioPrevisto: { not: null } },
+        { fimPrevisto: { not: null } },
+        { inicioPrevisto: { lte: endUtc } },
+        { fimPrevisto: { gte: startUtc } },
+      ],
+    });
 
     const where: Prisma.TarefaWhereInput = {
       usuarioId,
@@ -228,7 +219,7 @@ export class TarefaRepositoryCloud implements ITarefaRepository {
       prisma.tarefa.findMany({
         where,
         include: INCLUDE_SUBTAREFAS,
-        orderBy: [{ prioridade: "asc" }, { fimPrevisto: "asc" }],
+        orderBy: [{ prioridade: "asc" }, { inicioPrevisto: "asc" }],
         take,
         skip,
       }),

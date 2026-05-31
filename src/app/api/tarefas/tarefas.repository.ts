@@ -1,6 +1,4 @@
 import { Prisma } from "@prisma/client";
-import { DateTime } from "luxon";
-
 import { prisma } from "@/lib/prisma";
 
 import {
@@ -177,19 +175,6 @@ export async function listarTarefasPorData(
   const take = Math.min(limit, 1000);
   const skip = (Math.max(page, 1) - 1) * take;
 
-  // - Priorizar concluidaEm se preenchida (ou seja: tarefa "ocorreu" na data de concluidaEm)
-  // - Caso contrário, usar fimPrevisto / inicioPrevisto / criadaEm conforme disponível
-  //
-  // A estratégia aqui é construir WHERE que capture tarefas cujo "ponto/intervalo relevante"
-  // intersecta [startUtc, endUtc].
-  //
-  // Dois grupos:
-  // 1) Tarefas com concluidaEm preenchida => incluímos quando concluidaEm entre startUtc..endUtc
-  // 2) Tarefas sem concluidaEm:
-  //    - Se tem inicioPrevisto e fimPrevisto => intervalos que intersectam o dia
-  //    - Se tem somente inicioPrevisto (fimPrevisto null) => inicioPrevisto dentro do dia
-  //    - Se não tem inicioPrevisto => usar criadaEm dentro do dia (fallback)
-
   const andClauses: Prisma.TarefaWhereInput[] = [];
 
   // termo (opcional)
@@ -202,36 +187,15 @@ export async function listarTarefasPorData(
     });
   }
 
-  // main time logic as OR of cases:
-  const timeOr: Prisma.TarefaWhereInput[] = [];
-
-  // 1) concluidaEm dentro do dia
-  timeOr.push({
-    concluidaEm: { gte: startUtc, lte: endUtc },
-  });
-
-  // 2a) inicioPrevisto && fimPrevisto intersectam [start, end] AND concluidaEm is null
-  timeOr.push({
+  // Filtrar APENAS por inicioPrevisto e fimPrevisto
+  // Intersecção: inicioPrevisto <= endUtc AND fimPrevisto >= startUtc
+  andClauses.push({
     AND: [
       { inicioPrevisto: { lte: endUtc } },
       { fimPrevisto: { gte: startUtc } },
-      { concluidaEm: null },
     ],
   });
 
-  // 2b) inicioPrevisto null => usar criadaEm dentro do dia AND concluidaEm is null
-  timeOr.push({
-    AND: [
-      { inicioPrevisto: null },
-      { criadaEm: { gte: startUtc, lte: endUtc } },
-      { concluidaEm: null },
-    ],
-  });
-
-  // combine
-  andClauses.push({ OR: timeOr });
-
-  // finally build where
   const where: Prisma.TarefaWhereInput = {
     usuarioId,
     AND: andClauses,
@@ -242,9 +206,8 @@ export async function listarTarefasPorData(
       where,
       include: { subtarefas: { orderBy: { ordem: "asc" } } },
       orderBy: [
-        // mantenha a ordenação desejada; por exemplo prioridade ASC (ou ajuste)
         { prioridade: "asc" },
-        { fimPrevisto: "asc" },
+        { inicioPrevisto: "asc" },
       ],
       take,
       skip,
