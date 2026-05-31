@@ -274,25 +274,29 @@ export default function DayModal({
                       }}
                     >
                       <div className={styles.itemContent}>
-                        <div className={styles.progressBar}>
-                          <div
-                            className={styles.progressFill}
-                            style={{
-                              width: `${progress}%`,
-                              backgroundColor: isCompleted
-                                ? "#22c55e"
-                                : "var(--primary)",
-                            }}
-                          />
-                        </div>
+                        {tarefa.subtarefas && tarefa.subtarefas.length > 0 && (
+                          <div className={styles.progressBar}>
+                            <div
+                              className={styles.progressFill}
+                              style={{
+                                width: `${progress}%`,
+                                backgroundColor: isCompleted
+                                  ? "#22c55e"
+                                  : "var(--primary)",
+                              }}
+                            />
+                          </div>
+                        )}
                         <div className={styles.itemInfo}>
                           <h3>{formatTarefaDisplay(tarefa)}</h3>
-                          <p className={styles.progress}>
-                            {progress}%
-                            {tarefa.subtarefas && tarefa.subtarefas.length > 0
-                              ? ` (${tarefa.subtarefas.filter((s) => s.estaConcluida).length}/${tarefa.subtarefas.length})`
-                              : ""}
-                          </p>
+                          {tarefa.subtarefas && tarefa.subtarefas.length > 0 && (
+                            <p className={styles.progress}>
+                              {progress}%
+                              {tarefa.subtarefas && tarefa.subtarefas.length > 0
+                                ? ` (${tarefa.subtarefas.filter((s) => s.estaConcluida).length}/${tarefa.subtarefas.length})`
+                                : ""}
+                            </p>
+                          )}
                         </div>
                       </div>
 
