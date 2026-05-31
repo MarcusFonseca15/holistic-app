@@ -52,7 +52,7 @@ export function useAudioRecorder() {
       mediaRecorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
-
+      // ---------- Aqui ta dando erro nesse DIAAAAAAAAAAAAAAAAABO ------------
          mediaRecorder.onstop = async () => {
         streamRef.current?.getTracks().forEach((t) => t.stop());
         streamRef.current = null;

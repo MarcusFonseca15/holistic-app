@@ -1,7 +1,7 @@
 "use client";
 
 import { DateTime } from "luxon";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import ActionBarClient from "@/app/components/ActionBarClient/ActionBarClient";
 import CalendarMonthView, {
@@ -334,6 +334,16 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
     [loadEventsForRange],
   );
 
+  useEffect(() => {
+    const handleRefresh = () => {
+      if (currentRangeRef.current.start && currentRangeRef.current.end) {
+        loadEventsForRange(currentRangeRef.current.start, currentRangeRef.current.end);
+      }
+    };
+    window.addEventListener("agenda-refresh", handleRefresh);
+    return () => window.removeEventListener("agenda-refresh", handleRefresh);
+  }, [loadEventsForRange]);
+
   /* ------------------------------------------------------------------------
    * Manipulação de drag/move de eventos (optimistic update)
    * ------------------------------------------------------------------------ */
@@ -547,7 +557,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
 
   const handleEventClick = useCallback((item: CalendarItem) => {
     const dateIso = DateTime.fromISO(item.start, { zone: "utc" }).toISODate();
-  
+
     setDayModalState({
       isOpen: true,
       date: dateIso,

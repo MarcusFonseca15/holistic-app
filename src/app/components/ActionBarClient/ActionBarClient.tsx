@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-
+import { useRouter } from "next/navigation";
 import micIcon from "@/app/assets/mic.svg";
 import styles from "./ActionBarClient.module.scss";
 import AgendaCreateTaskModal from "../AgendaCreateTaskModal/AgendaCreateTaskModal";
@@ -10,8 +10,9 @@ import ModalAudio from "../VoiceModal/VoiceModal";
 
 export default function ActionBarClient({ initialDate }: { initialDate?: string }) {
   const [openCreate, setOpenCreate] = useState(false);
-  const [formType, setFormType] = useState<"task" | "event" | "subtask">("task");
+  const [formType, setFormType] = useState<"task" | "event">("task");
   const [openAudio, setOpenAudio] = useState(false);
+  const router = useRouter();
 
   const executarAcaoInterpretada = async (interpretacao: any) => {
     switch (interpretacao.acao) {
@@ -45,6 +46,9 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
       default:
         throw new Error("Ação não reconhecida");
     }
+
+    router.refresh();
+    window.dispatchEvent(new CustomEvent("agenda-refresh"));
   };
 
   return (
@@ -70,15 +74,6 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
 
         <button
           type="button"
-          className={styles.actionButton}
-          aria-label="Adicionar subtarefa"
-           onClick={() => { setFormType("subtask"); setOpenCreate(true); }}
-        >
-          + Subtarefa
-        </button>
-
-        <button
-          type="button"
           className={styles.actionButtonMic}
           aria-label="Gravar por voz"
           onClick={() => setOpenAudio(true)}
@@ -97,6 +92,9 @@ export default function ActionBarClient({ initialDate }: { initialDate?: string 
         onClose={() => setOpenCreate(false)}
         formType={formType}
         initialDate={initialDate}
+        onCreated={() => {
+          window.dispatchEvent(new CustomEvent("agenda-refresh"));
+        }}
       />
 
       <ModalAudio

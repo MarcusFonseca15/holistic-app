@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState } from "react";
 import { Tarefa, Evento, DayModalState } from "@/app/types/dayModal";
 import { DateTime } from "luxon";
 
@@ -152,6 +152,8 @@ export function useDayModal(initialDate: string, isOpen: boolean = true) {
         tarefas: prev.tarefas.filter((t) => t.id !== id),
       }));
 
+      window.dispatchEvent(new CustomEvent("agenda-refresh"));
+
       return true;
     } catch (err) {
       const errorMsg = (err as Error).message;
@@ -184,6 +186,8 @@ export function useDayModal(initialDate: string, isOpen: boolean = true) {
         ...prev,
         eventos: prev.eventos.filter((e) => e.id !== id),
       }));
+
+      window.dispatchEvent(new CustomEvent("agenda-refresh"));
 
       return true;
     } catch (err) {
@@ -227,6 +231,8 @@ const finalizeTarefa = useCallback(async (id: string) => {
       ),
     }));
 
+    window.dispatchEvent(new CustomEvent("agenda-refresh"));
+
     return true;
   } catch (err) {
     const errorMsg = (err as Error).message;
@@ -260,6 +266,8 @@ const finalizeTarefa = useCallback(async (id: string) => {
         ...prev,
         eventos: prev.eventos.filter((e) => e.id !== id),
       }));
+
+      window.dispatchEvent(new CustomEvent("agenda-refresh"));
 
       return true;
     } catch (err) {

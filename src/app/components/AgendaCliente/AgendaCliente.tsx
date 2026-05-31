@@ -71,6 +71,16 @@ export default function AgendaClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const handleRefresh = () => {
+      const searchQuery = searchType === "tag" ? tagInput : q;
+      fetchForDate(date, 1, searchQuery, searchType);
+    };
+    window.addEventListener("agenda-refresh", handleRefresh);
+    return () => window.removeEventListener("agenda-refresh", handleRefresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [date, q, tagInput, searchType]);
+
   // Filtrar tarefas pelo dia selecionado (mesma lógica do backend)
   function filterTarefasByDate(tarefas: Tarefa[], targetDate: string, timezone: string): Tarefa[] {
     const start = DateTime.fromISO(targetDate, { zone: timezone }).startOf("day").toUTC();
@@ -778,14 +788,20 @@ export default function AgendaClient() {
                                   if ((e.target as HTMLElement).closest("button")) return;
                                   if (e.key === "Enter" || e.key === " ") {
                                     e.preventDefault();
-                                    e.stopPropagation();
-                                    toggleItemSelection(sub.id, e as any);
+                                    if (selectedItems.size > 0) {
+                                      toggleItemSelection(sub.id, e as any);
+                                    } else {
+                                      handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida);
+                                    }
                                   }
                                 }}
                                 onClick={(e) => {
-                                  e.stopPropagation();
                                   if ((e.target as HTMLElement).closest("button")) return;
-                                  toggleItemSelection(sub.id, e);
+                                  if (selectedItems.size > 0) {
+                                    toggleItemSelection(sub.id, e);
+                                  } else {
+                                    handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida);
+                                  }
                                 }}
                               >
                                 <button
