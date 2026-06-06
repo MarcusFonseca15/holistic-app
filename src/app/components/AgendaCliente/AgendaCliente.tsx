@@ -758,7 +758,7 @@ export default function AgendaClient() {
                         </div>
                       </div>
 
-                      {subtCount > 0 && (
+                      {subtCount > 1 && (
                         <div>
                           <div className={styles.progressWrap} aria-hidden>
                             <div
@@ -823,7 +823,7 @@ export default function AgendaClient() {
                         <div>
                           {subtCount > 0 ? `${doneCount}/${subtCount} subtarefa(s)` : "Sem subtarefas"}
                         </div>
-                        {subtCount > 0 && <div>{progress}%</div>}
+                        {subtCount > 1 && <div>{progress}%</div>}
                       </div>
                     </li>
                   );

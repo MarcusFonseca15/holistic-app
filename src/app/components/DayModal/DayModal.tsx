@@ -268,7 +268,7 @@ export default function DayModal({
                       }}
                     >
                       <div className={styles.itemContent}>
-                        {tarefa.subtarefas && tarefa.subtarefas.length > 0 && (
+                        {tarefa.subtarefas && tarefa.subtarefas.length > 1 && (
                           <div className={styles.progressBar}>
                             <div
                               className={styles.progressFill}
@@ -283,10 +283,10 @@ export default function DayModal({
                         )}
                         <div className={styles.itemInfo}>
                           <h3>{formatTarefaDisplay(tarefa)}</h3>
-                          {tarefa.subtarefas && tarefa.subtarefas.length > 0 && (
+                          {tarefa.subtarefas && tarefa.subtarefas.length > 1 && (
                             <p className={styles.progress}>
                               {progress}%
-                              {tarefa.subtarefas && tarefa.subtarefas.length > 0
+                              {tarefa.subtarefas && tarefa.subtarefas.length > 1
                                 ? ` (${tarefa.subtarefas.filter((s) => s.estaConcluida).length}/${tarefa.subtarefas.length})`
                                 : ""}
                             </p>
