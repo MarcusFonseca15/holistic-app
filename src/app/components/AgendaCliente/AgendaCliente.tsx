@@ -788,20 +788,14 @@ export default function AgendaClient() {
                                   if ((e.target as HTMLElement).closest("button")) return;
                                   if (e.key === "Enter" || e.key === " ") {
                                     e.preventDefault();
-                                    if (selectedItems.size > 0) {
-                                      toggleItemSelection(sub.id, e as any);
-                                    } else {
-                                      handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida);
-                                    }
+                                    e.stopPropagation();
+                                    toggleItemSelection(sub.id, e as any);
                                   }
                                 }}
                                 onClick={(e) => {
+                                  e.stopPropagation();
                                   if ((e.target as HTMLElement).closest("button")) return;
-                                  if (selectedItems.size > 0) {
-                                    toggleItemSelection(sub.id, e);
-                                  } else {
-                                    handleToggleSubtarefa(t.id, sub.id, sub.estaConcluida);
-                                  }
+                                  toggleItemSelection(sub.id, e);
                                 }}
                               >
                                 <button
