@@ -1,21 +1,25 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { DateTime } from "luxon";
 import styles from "./TaskForm.module.scss";
 
+type SubtarefaLocal = {
+  titulo: string;
+  ordem: number;
+};
+
 type FormValues = {
   titulo: string;
   descricao?: string;
-  date: string; // yyyy-MM-dd (required)
-  time?: string; // HH:mm (optional)
+  date: string;
+  time?: string;
   endDate?: string;
   endTime?: string;
   duracaoEstimadaEmMin?: number | null;
   prioridade?: "BAIXA" | "NORMAL" | "ALTA";
   ajusteAutomatico?: boolean;
-  eRotina?: boolean;
   frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL";
 };
 
@@ -26,7 +30,7 @@ export default function TaskForm({
   onCancel,
 }: {
   defaultZone?: string;
-  initialDate?: string; // yyyy-MM-dd
+  initialDate?: string;
   onCreated?: (created: any) => void;
   onCancel?: () => void;
 }) {
@@ -35,7 +39,6 @@ export default function TaskForm({
     handleSubmit,
     watch,
     control,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     defaultValues: {
@@ -48,106 +51,115 @@ export default function TaskForm({
       duracaoEstimadaEmMin: 60,
       prioridade: "NORMAL",
       ajusteAutomatico: false,
-      eRotina: false,
       frequencia: "NENHUMA",
     },
   });
 
   const watched = watch();
 
-  // Helper to validate that if start is provided then end must be provided and end >= start
+  // --- Subtarefas state ---
+  const [subtarefas, setSubtarefas] = useState<SubtarefaLocal[]>([]);
+  const [novaSubtarefa, setNovaSubtarefa] = useState("");
+
+  function adicionarSubtarefa() {
+    const titulo = novaSubtarefa.trim();
+    if (!titulo) return;
+    setSubtarefas((prev) => [...prev, { titulo, ordem: prev.length + 1 }]);
+    setNovaSubtarefa("");
+  }
+
+  function removerSubtarefa(index: number) {
+    setSubtarefas((prev) =>
+      prev
+        .filter((_, i) => i !== index)
+        .map((s, i) => ({ ...s, ordem: i + 1 })),
+    );
+  }
+
+  // --- Date validation ---
   const validateStartEnd = (): { valid: boolean; message?: string } => {
     const zone = defaultZone;
 
-    // Detect if user provided any start info
     const hasStartDate = !!(watched.date && watched.date.trim());
     const hasStartTime = !!(watched.time && watched.time.trim());
     const hasStart = hasStartDate || hasStartTime;
 
-    if (!hasStart) {
-      // start not provided -> no requirement for end
-      return { valid: true };
-    }
+    if (!hasStart) return { valid: true };
 
-    // Build start ISO with fallbacks:
-    // - if user provided date use it; otherwise fallback to today's date in zone
-    const startDatePart = hasStartDate ? watched.date! : DateTime.now().setZone(zone).toISODate();
+    const startDatePart = hasStartDate
+      ? watched.date!
+      : DateTime.now().setZone(zone).toISODate();
     const startTimePart = hasStartTime ? watched.time! : "00:00:00";
-    const startLocalIso = `${startDatePart}T${startTimePart}`;
-    const startDt = DateTime.fromISO(startLocalIso, { zone }).set({ millisecond: 0 });
+    const startDt = DateTime.fromISO(`${startDatePart}T${startTimePart}`, {
+      zone,
+    }).set({ millisecond: 0 });
 
-    if (!startDt.isValid) {
-      return { valid: false, message: "Início Previsto inválido" };
-    }
+    if (!startDt.isValid) return { valid: false, message: "Início Previsto inválido" };
 
-    // Determine if user provided any end info
     const hasEndDate = !!(watched.endDate && watched.endDate.trim());
     const hasEndTime = !!(watched.endTime && watched.endTime.trim());
     const hasEnd = hasEndDate || hasEndTime;
 
-    // If no end, it's invalid because start was provided
     if (!hasEnd) {
-      return { valid: false, message: "Se Início Previsto for preenchido, informe Fim Previsto" };
+      return {
+        valid: false,
+        message: "Se Início Previsto for preenchido, informe Fim Previsto",
+      };
     }
 
-    // If has end fields, validate end >= start
-    if (hasEnd) {
-      const endDatePart = hasEndDate ? watched.endDate! : startDatePart; // fallback to start date if endDate missing
-      const endTimePart = hasEndTime ? watched.endTime! : (hasStartTime ? watched.time! : "23:59:59.999");
-      const endLocalIso = `${endDatePart}T${endTimePart}`;
+    const endDatePart = hasEndDate ? watched.endDate! : startDatePart;
+    const endTimePart = hasEndTime
+      ? watched.endTime!
+      : hasStartTime
+        ? watched.time!
+        : "23:59:59.999";
+    const endDt = DateTime.fromISO(`${endDatePart}T${endTimePart}`, { zone });
 
-      const endDt = DateTime.fromISO(endLocalIso, { zone });
-      // ensure endDt valid
-      if (!endDt.isValid) {
-        return { valid: false, message: "Fim Previsto inválido" };
-      }
-
-      // compare (use endDt >= startDt)
-      if (endDt < startDt) {
-        return { valid: false, message: "Fim Previsto deve ser posterior ou igual ao Início Previsto." };
-      }
+    if (!endDt.isValid) return { valid: false, message: "Fim Previsto inválido" };
+    if (endDt < startDt) {
+      return {
+        valid: false,
+        message: "Fim Previsto deve ser posterior ou igual ao Início Previsto.",
+      };
     }
 
     return { valid: true };
   };
 
+  // --- Submit ---
   const onSubmit = async (data: FormValues) => {
     try {
-      // Basic validation: if user had start (date) and provided any end fields -> ensure presence & order
-      const zone = defaultZone;     
+      const zone = defaultZone;
 
-      // Start local
-      const startLocalIso = data.time && data.time.trim() ? `${data.date}T${data.time}` : `${data.date}T00:00:00`;
-      const startDt = DateTime.fromISO(startLocalIso, { zone }).set({ millisecond: 0 });
+      const startLocalIso =
+        data.time && data.time.trim()
+          ? `${data.date}T${data.time}`
+          : `${data.date}T00:00:00`;
+      const startDt = DateTime.fromISO(startLocalIso, { zone }).set({
+        millisecond: 0,
+      });
       const startUtcIso = startDt.toUTC().toISO({ suppressMilliseconds: false });
 
-      // End determination
       let endUtcIso: string | null = null;
 
-    if (data.endDate || data.endTime) {
-      const endDate = data.endDate ?? data.date;
-      // Se não houver endTime, assumimos fim do dia
-      const endTime = (data.endTime ?? data.time) ? (data.endTime ?? data.time) : "23:59:59.999";
+      if (data.endDate || data.endTime) {
+        const endDate = data.endDate ?? data.date;
+        const endTime =
+          data.endTime ?? data.time ? data.endTime ?? data.time : "23:59:59.999";
+        const endDt = DateTime.fromISO(`${endDate}T${endTime}`, { zone });
 
-      const endLocalIso = `${endDate}T${endTime}`;
-      const endDt = DateTime.fromISO(endLocalIso, { zone });
-
-      if (!endDt.isValid) {
-        console.warn("endDt inválido:", endLocalIso, endDt.invalidReason, endDt.invalidExplanation);
-        endUtcIso = null;
-      } else {
-        // garante milissegundos 999 (fim do segundo)
-        const endDtWithMs = endDt.set({ millisecond: 999 });
-        if (endDtWithMs < startDt) {
-          alert("Fim Previsto deve ser posterior ou igual ao Início Previsto");
-          return;
+        if (!endDt.isValid) {
+          endUtcIso = null;
+        } else {
+          const endDtWithMs = endDt.set({ millisecond: 999 });
+          if (endDtWithMs < startDt) {
+            alert("Fim Previsto deve ser posterior ou igual ao Início Previsto");
+            return;
+          }
+          endUtcIso = endDtWithMs.toUTC().toISO({ suppressMilliseconds: false });
         }
-        endUtcIso = endDtWithMs.toUTC().toISO({ suppressMilliseconds: false });
       }
-    } else {
-      endUtcIso = null;
-    }
-      // Build payload to send to backend. Use ISO strings (backend should parse into Date)
+
       const payload: any = {
         titulo: data.titulo,
         descricao: data.descricao || "",
@@ -155,13 +167,13 @@ export default function TaskForm({
         fimPrevisto: endUtcIso,
         prioridade: data.prioridade,
         ajusteAutomatico: !!data.ajusteAutomatico,
-        eRotina: !!data.eRotina,
+        eRotina: false,
         frequencia: data.frequencia,
+        subtarefas: subtarefas.length > 0 ? subtarefas : undefined,
       };
 
       console.log(payload);
 
-      // send request
       const res = await fetch("/api/tarefas", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -175,14 +187,13 @@ export default function TaskForm({
 
       const created = await res.json();
       onCreated?.(created);
-      // optionally reset form or close modal handled by parent
     } catch (err) {
       console.error(err);
       alert("Erro ao criar tarefa. Veja console para detalhes.");
     }
   };
 
-  // UI helpers for Sim/Não buttons
+  // --- Toggle boolean helper ---
   function ToggleBoolean({
     name,
     value,
@@ -199,7 +210,9 @@ export default function TaskForm({
           className={styles.btnSecondary}
           onClick={() => onChange(true)}
           style={{
-            background: value ? "linear-gradient(180deg, #5843FF 0%, #472fe6 100%)" : undefined,
+            background: value
+              ? "linear-gradient(180deg, #5843FF 0%, #472fe6 100%)"
+              : undefined,
             color: value ? "#fff" : undefined,
           }}
         >
@@ -210,7 +223,9 @@ export default function TaskForm({
           className={styles.btnSecondary}
           onClick={() => onChange(false)}
           style={{
-            background: !value ? "linear-gradient(180deg, #5843FF 0%, #472fe6 100%)" : undefined,
+            background: !value
+              ? "linear-gradient(180deg, #5843FF 0%, #472fe6 100%)"
+              : undefined,
             color: !value ? "#fff" : undefined,
           }}
         >
@@ -220,24 +235,29 @@ export default function TaskForm({
     );
   }
 
-  // Render
+  // --- Render ---
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={styles.container}>
       <div className={styles.formGrid}>
         {/* Título */}
         <div className={`${styles.field} ${styles.full}`}>
           <label>Título *</label>
-          <input type="text" {...register("titulo", { required: "Título é obrigatório" })} />
-          {errors.titulo && <div className={styles.error}>{(errors.titulo as any).message}</div>}
+          <input
+            type="text"
+            {...register("titulo", { required: "Título é obrigatório" })}
+          />
+          {errors.titulo && (
+            <div className={styles.error}>{(errors.titulo as any).message}</div>
+          )}
         </div>
 
         {/* Descrição */}
         <div className={`${styles.field} ${styles.full}`}>
           <label>Descrição</label>
           <textarea {...register("descricao")} />
-        </div>     
+        </div>
 
-
+        {/* Início Previsto */}
         <div className={styles.field}>
           <label>Início Previsto - Data</label>
           <input
@@ -246,7 +266,9 @@ export default function TaskForm({
             {...register("date")}
             defaultValue={watch("date") || ""}
           />
-          <div className={styles.hint}>Se preenchido, Fim Previsto será requerido.</div>
+          <div className={styles.hint}>
+            Se preenchido, Fim Previsto será requerido.
+          </div>
         </div>
 
         <div className={styles.field}>
@@ -259,6 +281,7 @@ export default function TaskForm({
           />
         </div>
 
+        {/* Fim Previsto */}
         <div className={styles.field}>
           <label>Fim Previsto - Data</label>
           <input
@@ -295,17 +318,13 @@ export default function TaskForm({
           <Controller
             control={control}
             name="ajusteAutomatico"
-            render={({ field: { value, onChange } }) => <ToggleBoolean name="ajusteAutomatico" value={!!value} onChange={onChange} />}
-          />
-        </div>
-
-        {/* Modo Rotina */}
-        <div className={styles.field}>
-          <label>Modo Rotina</label>
-          <Controller
-            control={control}
-            name="eRotina"
-            render={({ field: { value, onChange } }) => <ToggleBoolean name="eRotina" value={!!value} onChange={onChange} />}
+            render={({ field: { value, onChange } }) => (
+              <ToggleBoolean
+                name="ajusteAutomatico"
+                value={!!value}
+                onChange={onChange}
+              />
+            )}
           />
         </div>
 
@@ -320,14 +339,62 @@ export default function TaskForm({
           </select>
         </div>
 
-        {/* Errors from start/end validation */}
+        {/* Subtarefas */}
+        <div className={`${styles.field} ${styles.full}`}>
+          <label>Subtarefas</label>
+
+          {subtarefas.length > 0 && (
+            <ul className={styles.subtarefaLista}>
+              {subtarefas.map((s, i) => (
+                <li key={i} className={styles.subtarefaItem}>
+                  <span className={styles.subtarefaOrdem}>{s.ordem}.</span>
+                  <span className={styles.subtarefaTitulo}>{s.titulo}</span>
+                  <button
+                    type="button"
+                    className={styles.subtarefaRemover}
+                    onClick={() => removerSubtarefa(i)}
+                    aria-label="Remover subtarefa"
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className={styles.subtarefaInput}>
+            <input
+              type="text"
+              placeholder="Nova subtarefa..."
+              value={novaSubtarefa}
+              onChange={(e) => setNovaSubtarefa(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  adicionarSubtarefa();
+                }
+              }}
+            />
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={adicionarSubtarefa}
+            >
+              + Adicionar
+            </button>
+          </div>
+          <div className={styles.hint}>
+            Pressione Enter ou clique em "+ Adicionar".
+          </div>
+        </div>
+
+        {/* Erro de validação de datas */}
         {(() => {
-          // compute validation error for start/end
-          const startEndValidation = validateStartEnd();
-          if (!startEndValidation.valid) {
+          const v = validateStartEnd();
+          if (!v.valid) {
             return (
               <div className={`${styles.field} ${styles.full}`}>
-                <div className={styles.error}>{startEndValidation.message}</div>
+                <div className={styles.error}>{v.message}</div>
               </div>
             );
           }
@@ -335,8 +402,12 @@ export default function TaskForm({
         })()}
 
         {/* Controls */}
-        <div className={`${styles.controls}`}>
-          <button type="button" className={styles.btnSecondary} onClick={() => onCancel?.()}>
+        <div className={styles.controls}>
+          <button
+            type="button"
+            className={styles.btnSecondary}
+            onClick={() => onCancel?.()}
+          >
             Cancelar
           </button>
           <button
