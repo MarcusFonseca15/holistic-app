@@ -50,13 +50,15 @@ export default function ConfirmationModal({
           >
             {cancelText}
           </button>
-          <button
-            className={`${styles.btnConfirm} ${isDangerous ? styles.danger : ""}`}
-            onClick={handleConfirm}
-            disabled={isLoading}
-          >
-            {isLoading ? "Processando..." : confirmText}
-          </button>
+          {onConfirm !== undefined && (
+            <button
+              className={`${styles.btnConfirm} ${isDangerous ? styles.danger : ""}`}
+              onClick={handleConfirm}
+              disabled={isLoading}
+            >
+              {isLoading ? "Processando..." : confirmText}
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -46,6 +46,7 @@ export default function DayModal({
     type: "delete" | "finalize";
     itemId: string;
     itemType: "tarefa" | "evento";
+    error?: string;
   }>({
     isOpen: false,
     type: "delete",
@@ -179,10 +180,36 @@ export default function DayModal({
     });
   };
 
+  
+  const canFinalizeTarefa = (tarefa: Tarefa): boolean => {
+    if (!tarefa.subtarefas || tarefa.subtarefas.length === 0) {
+      return true; // Sem subtarefas, pode finalizar
+    }  
+    return tarefa.subtarefas.every((s) => s.estaConcluida);
+  };
+
+
   const openFinalizeConfirm = (
     itemId: string,
     itemType: "tarefa" | "evento"
   ) => {
+    
+    if (itemType === "tarefa") {
+      const tarefa = tarefas.find((t) => t.id === itemId);
+
+      if (tarefa && !canFinalizeTarefa(tarefa)) {
+        // Mostra mensagem de erro
+        setConfirmModal({
+          isOpen: true,
+          type: "finalize",
+          itemId,
+          itemType,
+          error: "É necessário finalizar todas as subtarefas antes de finalizar a tarefa.",
+        });
+        return;
+      }
+    }
+
     setConfirmModal({
       isOpen: true,
       type: "finalize",
@@ -403,16 +430,7 @@ export default function DayModal({
                       </div>
                     </div>
 
-                    <div className={styles.actions}>
-                      <button
-                        className={`${styles.btn} ${styles.finalize}`}
-                        onClick={() =>
-                          openFinalizeConfirm(evento.id, "evento")
-                        }
-                        title="Finalizar evento"
-                      >
-                        FINALIZAR
-                      </button>
+                    <div className={styles.actions}>                      
                       <button
                         className={`${styles.btn} ${styles.edit}`}
                         onClick={() => onEditEvento?.(evento)}
@@ -445,14 +463,19 @@ export default function DayModal({
             : "Finalizar item"
         }
         message={
-          confirmModal.type === "delete"
+          confirmModal.error ||
+          (confirmModal.type === "delete"
             ? "Tem certeza que deseja deletar este item? Esta ação não pode ser desfeita."
-            : "Tem certeza que deseja finalizar este item?"
+            : "Tem certeza que deseja finalizar este item?")
         }
         confirmText={confirmModal.type === "delete" ? "Deletar" : "Finalizar"}
         isDangerous={confirmModal.type === "delete"}
         onConfirm={
-          confirmModal.type === "delete" ? handleDelete : handleFinalize
+          confirmModal.error
+            ? undefined // ✅ Sem botão de confirmação se houver erro
+            : confirmModal.type === "delete"
+              ? handleDelete
+              : handleFinalize
         }
         onCancel={() =>
           setConfirmModal({ ...confirmModal, isOpen: false })
