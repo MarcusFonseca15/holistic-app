@@ -12,7 +12,7 @@ import VerticalMenu from "@/app/components/VerticalMenu/VerticalMenu";
 import DayModal from "@/app/components/DayModal/DayModal";
 import TaskFormWrapper from "@/app/components/TaskFormWrapper/TaskFormWrapper";
 import EventFormWrapper from "@/app/components/EventFormWrapper/EventFormWrapper";
-import { Tarefa, Evento } from "@/app/types/dayModal";
+import { Tarefa, Evento } from "@/types/dayModal";
 
 import styles from "./calendar.module.scss";
 
@@ -116,7 +116,7 @@ function buildNewStartNewEnd(item: CalendarItem, targetDateIso: string) {
 
       if (newStart) {
         const newStartDt = DateTime.fromISO(newStart, { zone: "utc" });
-        newEnd = newStartDt.plus({ milliseconds: durationMs }).toUTC().toISO();
+        newEnd = newStartDt.plus({ milliseconds: durationMs }).toUTC().toISO() ?? undefined;
       }
     } else {
       // fallback: só reseta a data do end
@@ -171,7 +171,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
   const [editModalState, setEditModalState] = useState<{
     isOpen: boolean;
     type: "tarefa" | "evento" | null;
-    item: Tarefa | Evento | null;
+    item: any;
   }>({
     isOpen: false,
     type: null,
@@ -372,7 +372,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
         computedNewStarts = newStarts.map((ns) => {
           const original = items.find((it) => it.id === ns.id);
           const targetDateIso =
-            ns.targetDate ?? ns.newStart ?? ns.newEnd ?? (ns as any).date ?? (ns as any).dateIso;
+            (ns as any).targetDate ?? ns.newStart ?? ns.newEnd ?? (ns as any).date ?? (ns as any).dateIso;
 
           const targetIso = targetDateIso ?? ns.newStart ?? ns.newEnd ?? "";
 
@@ -556,7 +556,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
    * ------------------------------------------------------------------------ */
 
   const handleEventClick = useCallback((item: CalendarItem) => {
-    const dateIso = DateTime.fromISO(item.start, { zone: "utc" }).toISODate();
+    const dateIso = DateTime.fromISO(item.start, { zone: "utc" }).toISODate() ?? "";
 
     setDayModalState({
       isOpen: true,
@@ -579,7 +579,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
     setEditModalState({
       isOpen: true,
       type: "tarefa",
-      item: tarefaComDatasConvertidas as Tarefa,
+      item: tarefaComDatasConvertidas as any,
     });
   }, []);
 
@@ -598,7 +598,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
     setEditModalState({
       isOpen: true,
       type: "evento",
-      item: eventoComDatasConvertidas as Evento,
+      item: eventoComDatasConvertidas as any,
     });
   }, []);
 
@@ -751,9 +751,13 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             onClick={(e) => e.stopPropagation()}
           >
             <TaskFormWrapper
-              initialDate={DateTime.fromJSDate(
-                (editModalState.item as Tarefa).inicioPrevisto || new Date(),
-              ).toISODate()}
+              initialDate={
+                (() => {
+                  const val = (editModalState.item as Tarefa).inicioPrevisto || new Date();
+                  if (val instanceof Date) return DateTime.fromJSDate(val).toISODate() ?? undefined;
+                  return DateTime.fromISO(String(val)).toISODate() ?? undefined;
+                })()
+              }
               tarefaData={editModalState.item as Tarefa}
               isEditing={true}
               onCreated={handleEditModalCreated}
@@ -771,9 +775,13 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             onClick={(e) => e.stopPropagation()}
           >
             <EventFormWrapper
-              initialDate={DateTime.fromJSDate(
-                (editModalState.item as Evento).dataInicio,
-              ).toISODate()}
+              initialDate={
+                (() => {
+                  const val = (editModalState.item as Evento).dataInicio || new Date();
+                  if (val instanceof Date) return DateTime.fromJSDate(val).toISODate() ?? undefined;
+                  return DateTime.fromISO(String(val)).toISODate() ?? undefined;
+                })()
+              }
               eventoData={editModalState.item as Evento}
               isEditing={true}
               onCreated={handleEditModalCreated}

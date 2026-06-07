@@ -28,6 +28,7 @@ export interface TarefaBase {
   concluidaEm: Date | null;
   criadaEm: Date;
   subtarefas: SubtarefaBase[];
+  tags?: any[];
 }
 
 export interface CriarTarefaInput {
@@ -86,6 +87,14 @@ export interface ITarefaRepository {
   ): Promise<TarefaBase>;
   deletar(id: string, usuarioId: string): Promise<void>;
   listarPorData(
+    usuarioId: string,
+    startUtc: Date,
+    endUtc: Date,
+    termo?: string,
+    page?: number,
+    limit?: number,
+  ): Promise<ListaTarefasPorDataResult>;
+  listarPorIntervaloCriacao(
     usuarioId: string,
     startUtc: Date,
     endUtc: Date,

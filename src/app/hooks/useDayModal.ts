@@ -1,5 +1,5 @@
 import { useCallback, useState, useEffect } from "react";
-import { Tarefa, Evento, DayModalState } from "@/app/types/dayModal";
+import { Tarefa, Evento, DayModalState } from "@/types/dayModal";
 import { DateTime } from "luxon";
 
 export function useDayModal(initialDate: string, isOpen: boolean = true) {

@@ -237,3 +237,35 @@ export async function listarTarefasPorData(
   const repo = obterTarefaRepository();
   return repo.listarPorData(usuarioId, startUtc, endUtc, termo, page, limit);
 }
+
+export async function listarTarefasPorIntervalo(
+  usuarioId: string,
+  startStr: string,
+  endStr: string,
+  tz?: string,
+  termo?: string,
+  page = 1,
+  limit = 100,
+) {
+  const zone =
+    tz ??
+    (typeof Intl !== "undefined"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone
+      : "UTC");
+
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: zone });
+  } catch (err) {
+    throw new Error("Timezone inválido");
+  }
+
+  // startStr e endStr são strings YYYY-MM-DD
+  const start = DateTime.fromISO(startStr, { zone }).startOf("day").toUTC();
+  const end = DateTime.fromISO(endStr, { zone }).endOf("day").toUTC();
+
+  const startUtc = start.toJSDate();
+  const endUtc = end.toJSDate();
+
+  const repo = obterTarefaRepository();
+  return repo.listarPorIntervaloCriacao(usuarioId, startUtc, endUtc, termo, page, limit);
+}

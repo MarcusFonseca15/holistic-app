@@ -1,0 +1,84 @@
+.container {
+  background: #eeeef5;
+  border: 1px solid #2a2a35;
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.header {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+
+.metrica {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metricaValor {
+  font-size: 28px;
+  font-weight: 700;
+  color: #7c6aff;
+  line-height: 1;
+}
+
+.metricaLabel {
+  font-size: 11px;
+  color: #606070;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.controles {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.grupo {
+  display: flex;
+  gap: 6px;
+}
+
+.btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #2a2a35;
+  background: #eeeef5;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover { background: #2a2a35; color: #e8e8f0; }
+}
+
+.ativo {
+  background: #7c6aff20;
+  border-color: #7c6aff;
+  color: #7c6aff;
+}
+
+.grafico {
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.info {
+  font-size: 13px;
+  color: #606070;
+}
+
+.erro {
+  font-size: 13px;
+  color: #ff6a6a;
+}

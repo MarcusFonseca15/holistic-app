@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 
 import { CriarTarefaSchema } from "./tarefas.dto";
-import { cadastrarTarefa, listarTarefas, listarTarefasPorData } from "./tarefas.service";
+import { cadastrarTarefa, listarTarefas, listarTarefasPorData, listarTarefasPorIntervalo } from "./tarefas.service";
 
 /**
 Listar todas as tarefas ou tarefas de um dia específico
@@ -41,12 +41,43 @@ export async function GET(req: NextRequest) {
     const url = new URL(req.url);
     const termo = url.searchParams.get("q") ?? undefined;
     const date = url.searchParams.get("date") ?? undefined; // YYYY-MM-DD
+    const start = url.searchParams.get("start") ?? undefined; // YYYY-MM-DD
+    const end = url.searchParams.get("end") ?? undefined; // YYYY-MM-DD
     const tz = url.searchParams.get("tz") ?? undefined; // IANA timezone (optional)
     const page = parseInt(url.searchParams.get("page") ?? "1", 10) || 1;
     const limit = parseInt(url.searchParams.get("limit") ?? "100", 10) || 100;
 
-    // If date param is provided (or tz), use the per-day endpoint
-    const isDateQuery = Boolean(date || tz);
+    const isRangeQuery = Boolean(start && end);
+    const isDateQuery = !isRangeQuery && Boolean(date || tz);
+
+    if (isRangeQuery) {
+      if (start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) {
+        return NextResponse.json({ error: "Parâmetro start inválido. Use YYYY-MM-DD." }, { status: 400 });
+      }
+      if (end && !/^\d{4}-\d{2}-\d{2}$/.test(end)) {
+        return NextResponse.json({ error: "Parâmetro end inválido. Use YYYY-MM-DD." }, { status: 400 });
+      }
+
+      if (tz) {
+        try {
+          Intl.DateTimeFormat(undefined, { timeZone: tz });
+        } catch {
+          return NextResponse.json({ error: "Timezone (tz) inválido." }, { status: 400 });
+        }
+      }
+
+      const { tarefas, total, page: outPage, limit: outLimit } = await listarTarefasPorIntervalo(
+        sessao.user.id,
+        start!,
+        end!,
+        tz,
+        termo,
+        page,
+        limit,
+      );
+
+      return NextResponse.json({ data: tarefas, meta: { total, page: outPage, limit: outLimit } });
+    }
 
     if (isDateQuery) {
       // basic validation for date if provided

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { DateTime } from "luxon";
 import styles from "./DayModal.module.scss";
 import { useDayModal } from "@/app/hooks/useDayModal";
-import { Tarefa, Evento } from "@/app/types/dayModal";
+import { Tarefa, Evento } from "@/types/dayModal";
 import ConfirmationModal from "@/app/components/ConfirmationModal/ConfirmationModal";
 
 type Tab = "tarefas" | "eventos";

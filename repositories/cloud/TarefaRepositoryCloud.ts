@@ -16,6 +16,7 @@ import type {
 
 const INCLUDE_SUBTAREFAS = {
   subtarefas: { orderBy: { ordem: "asc" as const } },
+  tags: { include: { tag: true } },
 };
 
 export class TarefaRepositoryCloud implements ITarefaRepository {
@@ -220,6 +221,60 @@ export class TarefaRepositoryCloud implements ITarefaRepository {
         where,
         include: INCLUDE_SUBTAREFAS,
         orderBy: [{ prioridade: "asc" }, { inicioPrevisto: "asc" }],
+        take,
+        skip,
+      }),
+      prisma.tarefa.count({ where }),
+    ]);
+
+    return {
+      tarefas: tarefas as unknown as TarefaBase[],
+      total,
+      page: Math.max(page, 1),
+      limit: take,
+    };
+  }
+
+  async listarPorIntervaloCriacao(
+    usuarioId: string,
+    startUtc: Date,
+    endUtc: Date,
+    termo?: string,
+    page = 1,
+    limit = 100,
+  ): Promise<ListaTarefasPorDataResult> {
+    const take = Math.min(limit, 1000);
+    const skip = (Math.max(page, 1) - 1) * take;
+
+    const andClauses: Prisma.TarefaWhereInput[] = [];
+
+    if (termo && termo.trim()) {
+      andClauses.push({
+        OR: [
+          { titulo: { contains: termo, mode: "insensitive" } },
+          { descricao: { contains: termo, mode: "insensitive" } },
+        ],
+      });
+    }
+
+    // Filtrar por data de criação criadaEm
+    andClauses.push({
+      criadaEm: {
+        gte: startUtc,
+        lte: endUtc,
+      },
+    });
+
+    const where: Prisma.TarefaWhereInput = {
+      usuarioId,
+      AND: andClauses,
+    };
+
+    const [tarefas, total] = await Promise.all([
+      prisma.tarefa.findMany({
+        where,
+        include: INCLUDE_SUBTAREFAS,
+        orderBy: [{ criadaEm: "asc" }],
         take,
         skip,
       }),
