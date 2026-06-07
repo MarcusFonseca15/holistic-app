@@ -27,18 +27,23 @@ export interface DadosRendimento {
   erro: string | null;
 }
 
-// progresso de 0-1
-function calcularProgressoTarefa(tarefa: any): number {
-  if (tarefa.estaConcluida) return 1;
+// progresso de 0-1 no contexto de um período específico
+function calcularProgressoTarefa(tarefa: any, fimPeriodo?: DateTime): number {
+  // Se a tarefa foi concluída, mas após o fim do período, consideramos como não concluída no período
+  const concluidaNoPeriodo = tarefa.estaConcluida && (
+    !fimPeriodo || !tarefa.concluidaEm || DateTime.fromISO(tarefa.concluidaEm) <= fimPeriodo
+  );
+
+  if (concluidaNoPeriodo) return 1;
   if (!tarefa.subtarefas || tarefa.subtarefas.length === 0) return 0;
   const concluidas = tarefa.subtarefas.filter((s: any) => s.estaConcluida).length;
   return concluidas / tarefa.subtarefas.length;
 }
 
 // rendimento 0-100 de um grupo de tarefas
-function calcularRendimento(tarefas: any[]): number {
+function calcularRendimento(tarefas: any[], fimPeriodo?: DateTime): number {
   if (tarefas.length === 0) return 0;
-  const soma = tarefas.reduce((acc, t) => acc + calcularProgressoTarefa(t), 0);
+  const soma = tarefas.reduce((acc, t) => acc + calcularProgressoTarefa(t, fimPeriodo), 0);
   return Math.round((soma / tarefas.length) * 100);
 }
 
@@ -50,42 +55,59 @@ function agruparPorSemana(tarefas: any[], inicioMes: DateTime): DadosBarra[] {
     { label: "Sem 4", tarefas: [] },
   ];
 
+  const fimMes = inicioMes.endOf("month");
+
   for (const t of tarefas) {
     const data = DateTime.fromISO(t.criadaEm);
+    if (data.month !== inicioMes.month || data.year !== inicioMes.year) {
+      continue;
+    }
     const diaDoMes = data.day;
     const idx = Math.min(Math.floor((diaDoMes - 1) / 7), 3);
     semanas[idx].tarefas.push(t);
   }
 
-  return semanas.map((s) => ({
-    label: s.label,
-    NORMAL: calcularRendimento(s.tarefas.filter((t) => !t.prioridade || t.prioridade === "NORMAL")),
-    BAIXA: calcularRendimento(s.tarefas.filter((t) => t.prioridade === "BAIXA")),
-    MEDIA: calcularRendimento(s.tarefas.filter((t) => t.prioridade === "MEDIA")),
-    ALTA: calcularRendimento(s.tarefas.filter((t) => t.prioridade === "ALTA")),
-    total: calcularRendimento(s.tarefas),
-  }));
-}
+  return semanas.map((s, idx) => {
+    const diaFimSemana = idx === 3 ? fimMes.day : (idx + 1) * 7;
+    const fimPeriodoSemana = inicioMes.set({ day: diaFimSemana }).endOf("day");
 
-// Agrupa tarefas por mês (para semestral/anual)
-function agruparPorMes(tarefas: any[], meses: string[]): DadosBarra[] {
-  return meses.map((label, idx) => {
-    const doMes = tarefas.filter((t) => {
-      const data = DateTime.fromISO(t.criadaEm);
-      return data.month === idx + 1;
-    });
     return {
-      label,
-      NORMAL: calcularRendimento(doMes.filter((t) => !t.prioridade || t.prioridade === "NORMAL")),
-      BAIXA: calcularRendimento(doMes.filter((t) => t.prioridade === "BAIXA")),
-      MEDIA: calcularRendimento(doMes.filter((t) => t.prioridade === "MEDIA")),
-      ALTA: calcularRendimento(doMes.filter((t) => t.prioridade === "ALTA")),
-      total: calcularRendimento(doMes),
+      label: s.label,
+      NORMAL: calcularRendimento(s.tarefas.filter((t) => !t.prioridade || t.prioridade === "NORMAL"), fimPeriodoSemana),
+      BAIXA: calcularRendimento(s.tarefas.filter((t) => t.prioridade === "BAIXA"), fimPeriodoSemana),
+      MEDIA: calcularRendimento(s.tarefas.filter((t) => t.prioridade === "MEDIA"), fimPeriodoSemana),
+      ALTA: calcularRendimento(s.tarefas.filter((t) => t.prioridade === "ALTA"), fimPeriodoSemana),
+      total: calcularRendimento(s.tarefas, fimPeriodoSemana),
     };
   });
 }
 
-function agruparPorTag(tarefas: any[]): DadosBarra[] {
+interface MesFiltro {
+  label: string;
+  month: number;
+  year: number;
+  fimPeriodo: DateTime;
+}
+
+// Agrupa tarefas por mês (para semestral/anual)
+function agruparPorMes(tarefas: any[], meses: MesFiltro[]): DadosBarra[] {
+  return meses.map((m) => {
+    const doMes = tarefas.filter((t) => {
+      const data = DateTime.fromISO(t.criadaEm);
+      return data.month === m.month && data.year === m.year;
+    });
+    return {
+      label: m.label,
+      NORMAL: calcularRendimento(doMes.filter((t) => !t.prioridade || t.prioridade === "NORMAL"), m.fimPeriodo),
+      BAIXA: calcularRendimento(doMes.filter((t) => t.prioridade === "BAIXA"), m.fimPeriodo),
+      MEDIA: calcularRendimento(doMes.filter((t) => t.prioridade === "MEDIA"), m.fimPeriodo),
+      ALTA: calcularRendimento(doMes.filter((t) => t.prioridade === "ALTA"), m.fimPeriodo),
+      total: calcularRendimento(doMes, m.fimPeriodo),
+    };
+  });
+}
+
+function agruparPorTag(tarefas: any[], fimPeriodoGeral: DateTime): DadosBarra[] {
   const mapaTag = new Map<string, any[]>();
 
   for (const t of tarefas) {
@@ -105,11 +127,11 @@ function agruparPorTag(tarefas: any[]): DadosBarra[] {
 
   return Array.from(mapaTag.entries()).map(([label, ts]) => ({
     label,
-    NORMAL: calcularRendimento(ts.filter((t) => !t.prioridade || t.prioridade === "NORMAL")),
-    BAIXA: calcularRendimento(ts.filter((t) => t.prioridade === "BAIXA")),
-    MEDIA: calcularRendimento(ts.filter((t) => t.prioridade === "MEDIA")),
-    ALTA: calcularRendimento(ts.filter((t) => t.prioridade === "ALTA")),
-    total: calcularRendimento(ts),
+    NORMAL: calcularRendimento(ts.filter((t) => !t.prioridade || t.prioridade === "NORMAL"), fimPeriodoGeral),
+    BAIXA: calcularRendimento(ts.filter((t) => t.prioridade === "BAIXA"), fimPeriodoGeral),
+    MEDIA: calcularRendimento(ts.filter((t) => t.prioridade === "MEDIA"), fimPeriodoGeral),
+    ALTA: calcularRendimento(ts.filter((t) => t.prioridade === "ALTA"), fimPeriodoGeral),
+    total: calcularRendimento(ts, fimPeriodoGeral),
   }));
 }
 
@@ -133,8 +155,8 @@ export function useRendimento(periodo: Periodo, filtroTag: boolean) {
         let inicio: DateTime;
 
         if (periodo === "mensal") inicio = agora.startOf("month");
-        else if (periodo === "semestral") inicio = agora.minus({ months: 6 }).startOf("month");
-        else inicio = agora.minus({ months: 12 }).startOf("month");
+        else if (periodo === "semestral") inicio = agora.minus({ months: 5 }).startOf("month"); // 6 meses incluindo o atual
+        else inicio = agora.minus({ months: 11 }).startOf("month"); // 12 meses incluindo o atual
 
         const startStr = inicio.toISODate();
         const endStr = agora.toISODate();
@@ -153,21 +175,31 @@ export function useRendimento(periodo: Periodo, filtroTag: boolean) {
 
         // Métricas gerais
         const totalTarefas = tarefas.length;
-        const tarefasConcluidas = tarefas.filter((t) => t.estaConcluida).length;
-        const rendimentoGeral = calcularRendimento(tarefas);
+        const tarefasConcluidas = tarefas.filter((t) => {
+          return t.estaConcluida && (!t.concluidaEm || DateTime.fromISO(t.concluidaEm) <= agora);
+        }).length;
+        const rendimentoGeral = calcularRendimento(tarefas, agora);
 
         // Calcula as barras conforme o modo ativo
         let barras: DadosBarra[];
 
         if (filtroTag) {
-          barras = agruparPorTag(tarefas);
+          barras = agruparPorTag(tarefas, agora);
         } else if (periodo === "mensal") {
           barras = agruparPorSemana(tarefas, inicio);
         } else {
-          const meses =
-            periodo === "semestral"
-              ? ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun"].slice(inicio.month - 1)
-              : ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+          const NOME_MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+          const meses: MesFiltro[] = [];
+          let curr = inicio;
+          while (curr <= agora || curr.hasSame(agora, "month")) {
+            meses.push({
+              label: `${NOME_MESES[curr.month - 1]}/${curr.toFormat("yy")}`,
+              month: curr.month,
+              year: curr.year,
+              fimPeriodo: curr.endOf("month") <= agora ? curr.endOf("month") : agora,
+            });
+            curr = curr.plus({ months: 1 });
+          }
           barras = agruparPorMes(tarefas, meses);
         }
 

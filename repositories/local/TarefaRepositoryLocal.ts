@@ -18,6 +18,10 @@ const INCLUDE_SUBTAREFAS = {
     where: { deletadoEm: null }, // ignora soft-deleted
     orderBy: { ordem: "asc" as const },
   },
+  tags: {
+    where: { deletadoEm: null },
+    include: { tag: true },
+  },
 };
 
 // Filtro padrão que exclui registros soft-deleted
@@ -230,8 +234,8 @@ export class TarefaRepositoryLocal implements ITarefaRepository {
     if (termo && termo.trim()) {
       andClauses.push({
         OR: [
-          { titulo: { contains: termo, mode: "insensitive" } },
-          { descricao: { contains: termo, mode: "insensitive" } },
+          { titulo: { contains: termo } },
+          { descricao: { contains: termo } },
         ],
       });
     }
@@ -257,6 +261,61 @@ export class TarefaRepositoryLocal implements ITarefaRepository {
         where,
         include: INCLUDE_SUBTAREFAS,
         orderBy: [{ prioridade: "asc" }, { inicioPrevisto: "asc" }],
+        take,
+        skip,
+      }),
+      prismaLocal.tarefa.count({ where }),
+    ]);
+
+    return {
+      tarefas: tarefas as unknown as TarefaBase[],
+      total,
+      page: Math.max(page, 1),
+      limit: take,
+    };
+  }
+
+  async listarPorIntervaloCriacao(
+    usuarioId: string,
+    startUtc: Date,
+    endUtc: Date,
+    termo?: string,
+    page = 1,
+    limit = 100,
+  ): Promise<ListaTarefasPorDataResult> {
+    const take = Math.min(limit, 1000);
+    const skip = (Math.max(page, 1) - 1) * take;
+
+    const andClauses: Prisma.TarefaWhereInput[] = [];
+
+    if (termo && termo.trim()) {
+      andClauses.push({
+        OR: [
+          { titulo: { contains: termo } },
+          { descricao: { contains: termo } },
+        ],
+      });
+    }
+
+    // Filtrar por data de criação criadaEm
+    andClauses.push({
+      criadaEm: {
+        gte: startUtc,
+        lte: endUtc,
+      },
+    });
+
+    const where: Prisma.TarefaWhereInput = {
+      usuarioId,
+      ...ATIVO,
+      AND: andClauses,
+    };
+
+    const [tarefas, total] = await Promise.all([
+      prismaLocal.tarefa.findMany({
+        where,
+        include: INCLUDE_SUBTAREFAS,
+        orderBy: [{ criadaEm: "asc" }],
         take,
         skip,
       }),
