@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import VerticalMenu from "@/app/components/VerticalMenu/VerticalMenu";
 
 import styles from "./profile.page.module.scss";
+import GraficoRendimento from "@/app/components/GraficoRendimento/GraficoRendimento";
 
 export default async function ProfilePage() {
   const sessao = await auth.api.getSession({ headers: await headers() });
@@ -60,12 +61,12 @@ export default async function ProfilePage() {
 
           <section className={styles.futureSection}>
             <div className={styles.futureBox}>
-              <h2 className={styles.futureTitle}>Espaço reservado</h2>
+              <h2 className={styles.futureTitle}>Rendimento</h2>
               <p className={styles.futureDescription}>
                 Aqui ficará o painel de desempenho e as opções de configuração do usuário.
                 Por enquanto, deixamos este espaço pronto para futuras melhorias.
               </p>
-              <div className={styles.futurePlaceholder}>Gráfico de rendimento / configurações</div>
+              <GraficoRendimento />
             </div>
           </section>
         </main>
