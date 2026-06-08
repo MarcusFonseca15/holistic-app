@@ -282,51 +282,57 @@ const finalizeTarefa = useCallback(async (id: string) => {
   }, []);
 
   const toggleSubtarefa = useCallback(
-  async (tarefaId: string, subtarefaId: string, estaConcluida: boolean) => {
-    try {
-      console.log("🔄 Toggling subtarefa:", subtarefaId);
+    async (tarefaId: string, subtarefaId: string, estaConcluida: boolean) => {
+      try {
+        console.log("🔄 Toggling subtarefa:", subtarefaId);
 
-      const res = await fetch(`/api/subtarefas/${subtarefaId}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ estaConcluida: !estaConcluida }),
-      });
+        const res = await fetch(`/api/subtarefas/${subtarefaId}`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ estaConcluida: !estaConcluida }),
+        });
 
-      if (!res.ok) {
-        throw new Error(`Erro ao atualizar subtarefa: ${res.status}`);
+        if (!res.ok) {
+          throw new Error(`Erro ao atualizar subtarefa: ${res.status}`);
+        }
+
+        console.log("✅ Subtarefa atualizada");
+
+        // ✅ Refetch a tarefa inteira para pegar estaConcluida atualizado
+        const tarefaRes = await fetch(
+          `/api/tarefas/${tarefaId}`,
+          {
+            credentials: "include",
+          }
+        );
+
+        if (!tarefaRes.ok) {
+          throw new Error("Erro ao buscar tarefa atualizada");
+        }
+
+        const tarefaAtualizada = await tarefaRes.json();
+
+        // Atualiza o estado com a tarefa completa do backend
+        setState((prev) => ({
+          ...prev,
+          tarefas: prev.tarefas.map((t) =>
+            t.id === tarefaId ? tarefaAtualizada : t
+          ),
+        }));
+
+        return true;
+      } catch (err) {
+        const errorMsg = (err as Error).message;
+        console.error("❌ Erro ao toggle subtarefa:", errorMsg);
+        setState((prev) => ({
+          ...prev,
+          error: errorMsg,
+        }));
+        return false;
       }
-
-      console.log("✅ Subtarefa atualizada");
-
-      // Atualiza localmente
-      setState((prev) => ({
-        ...prev,
-        tarefas: prev.tarefas.map((t) => {
-          if (t.id !== tarefaId) return t;
-          return {
-            ...t,
-            subtarefas: (t.subtarefas ?? []).map((s) =>
-              s.id === subtarefaId
-                ? { ...s, estaConcluida: !estaConcluida }
-                : s
-            ),
-          };
-        }),
-      }));
-
-      return true;
-    } catch (err) {
-      const errorMsg = (err as Error).message;
-      console.error("❌ Erro ao toggle subtarefa:", errorMsg);
-      setState((prev) => ({
-        ...prev,
-        error: errorMsg,
-      }));
-      return false;
-    }
-  },
-  []
+    },
+    []
   );
 
   return {

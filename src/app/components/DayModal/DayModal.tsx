@@ -46,6 +46,7 @@ export default function DayModal({
     type: "delete" | "finalize";
     itemId: string;
     itemType: "tarefa" | "evento";
+    error?: string;
   }>({
     isOpen: false,
     type: "delete",
@@ -179,17 +180,43 @@ export default function DayModal({
     });
   };
 
-  const openFinalizeConfirm = (
-    itemId: string,
-    itemType: "tarefa" | "evento"
-  ) => {
-    setConfirmModal({
-      isOpen: true,
-      type: "finalize",
-      itemId,
-      itemType,
-    });
+  
+  const canFinalizeTarefa = (tarefa: Tarefa): boolean => {
+    if (!tarefa.subtarefas || tarefa.subtarefas.length === 0) {
+      return true; // Sem subtarefas, pode finalizar
+    } 
+    return tarefa.subtarefas.every((s) => s.estaConcluida);
   };
+
+
+  const openFinalizeConfirm = (
+  itemId: string,
+  itemType: "tarefa" | "evento"
+) => {
+  
+  if (itemType === "tarefa") {
+    const tarefa = tarefas.find((t) => t.id === itemId);
+
+    if (tarefa && !canFinalizeTarefa(tarefa)) {      
+      setConfirmModal({
+        isOpen: true, 
+        type: "finalize",
+        itemId,
+        itemType,
+        error: "É necessário finalizar todas as subtarefas antes de finalizar a tarefa.",
+      });
+      return;
+    }
+  }
+
+ 
+  setConfirmModal({
+    isOpen: true,
+    type: "finalize",
+    itemId,
+    itemType,
+  });
+};
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -262,21 +289,29 @@ export default function DayModal({
 
                   return (
                     <div key={tarefa.id}>
-                      {/* Card da tarefa */}
-                      <div
-                        className={`${styles.item} ${
-                          isCompleted ? styles.completed : ""
-                        }`}
-                        style={{
-                          borderLeftColor: isCompleted
-                            ? "#22c55e"
-                            : progress > 0
-                              ? "var(--primary)"
-                              : "#d1d5db",
-                        }}
-                      >
-                        <div className={styles.itemContent}>
-                          {hasSubtarefas && (
+                    {/* Card da tarefa */}
+                    <div
+                      className={`${styles.item} ${
+                        isCompleted ? styles.completed : ""
+                      }`}
+                      style={{
+                        borderLeftColor: isCompleted
+                          ? "#22c55e"
+                          : progress > 0
+                            ? "var(--primary)"
+                            : "#d1d5db",
+                      }}
+                    >
+                      <div className={styles.itemContent}>
+                        <div className={styles.itemInfo}>
+                          <div className={styles.titleWithExpand}>
+                            <h3>{formatTarefaDisplay(tarefa)}</h3>
+                          </div>
+                        </div>
+
+                        {/* ✅ Botão e Progresso DENTRO do card, na mesma linha */}
+                        {hasSubtarefas && (
+                          <div className={styles.expandButtonRow}>
                             <button
                               className={`${styles.expandBtn} ${
                                 isExpanded ? styles.expanded : ""
@@ -297,87 +332,89 @@ export default function DayModal({
                               </span>
                               {isExpanded ? "Ocultar" : "Ver"} subtarefas
                             </button>
-                          )}
-                          <div className={styles.itemInfo}>
-                            <div className={styles.titleWithExpand}>
-                              <h3>{formatTarefaDisplay(tarefa)}</h3>                              
-                            </div>
-                            {hasSubtarefas && tarefa.subtarefas.length > 1 && (
+
+                            {tarefa.subtarefas.length > 1 && (
                               <p className={styles.progress}>
                                 {progress}%
                                 {` (${tarefa.subtarefas.filter((s) => s.estaConcluida).length}/${tarefa.subtarefas.length})`}
                               </p>
                             )}
                           </div>
-                        </div>
-
-                        <div className={styles.actions}>
-                          {!isCompleted && (
-                            <button
-                              className={`${styles.btn} ${styles.finalize}`}
-                              onClick={() =>
-                                openFinalizeConfirm(tarefa.id, "tarefa")
-                              }
-                              title="Finalizar tarefa"
-                            >
-                              FINALIZAR
-                            </button>
-                          )}
-                          <button
-                            className={`${styles.btn} ${styles.edit}`}
-                            onClick={() => onEditTarefa?.(tarefa)}
-                            title="Editar tarefa"
-                          >
-                            EDITAR
-                          </button>
-                          <button
-                            className={`${styles.btn} ${styles.delete}`}
-                            onClick={() =>
-                              openDeleteConfirm(tarefa.id, "tarefa")
-                            }
-                            title="Deletar tarefa"
-                          >
-                            EXCLUIR
-                          </button>
-                        </div>
+                        )}
                       </div>
 
-                      {/* Checklist de subtarefas (expandido) */}
-                      {isExpanded && hasSubtarefas && (
-                        <div className={styles.subtarefasContainer}>
-                          {tarefa.subtarefas.map((subtarefa) => (
-                            <div
-                              key={subtarefa.id}
-                              className={`${styles.subtarefaItem} ${
-                                subtarefa.estaConcluida
-                                  ? styles.subtarefaConcluida
-                                  : ""
-                              }`}
-                            >
-                              <input
-                                type="checkbox"
-                                className={styles.subtarefaCheckbox}
-                                checked={subtarefa.estaConcluida}
-                                onChange={() =>
-                                  toggleSubtarefa(
-                                    tarefa.id,
-                                    subtarefa.id,
-                                    subtarefa.estaConcluida
-                                  )
-                                }
-                                id={`subtarefa-${subtarefa.id}`}
-                              />
-                              <label
-                                htmlFor={`subtarefa-${subtarefa.id}`}
-                                className={styles.subtarefaLabel}
-                              >
-                                {subtarefa.titulo}
-                              </label>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                      <div className={styles.actions}>
+                        {!isCompleted && (
+                          <button
+                            className={`${styles.btn} ${styles.finalize}`}
+                            onClick={() =>
+                              openFinalizeConfirm(tarefa.id, "tarefa")
+                            }
+                            disabled={false}
+                            title={
+                              canFinalizeTarefa(tarefa)
+                                ? "Finalizar tarefa"
+                                : "É necessário finalizar todas as subtarefas"
+                            }
+                          >
+                            FINALIZAR
+                          </button>
+                        )}
+                        <button
+                          className={`${styles.btn} ${styles.edit}`}
+                          onClick={() => onEditTarefa?.(tarefa)}
+                          title="Editar tarefa"
+                        >
+                          EDITAR
+                        </button>
+                        <button
+                          className={`${styles.btn} ${styles.delete}`}
+                          onClick={() =>
+                            openDeleteConfirm(tarefa.id, "tarefa")
+                          }
+                          title="Deletar tarefa"
+                        >
+                          EXCLUIR
+                        </button>
+                      </div>
                     </div>
+
+                    {/* Checklist de subtarefas (expandido) */}
+                    {isExpanded && hasSubtarefas && (
+                      <div className={styles.subtarefasContainer}>
+                        {tarefa.subtarefas.map((subtarefa) => (
+                          <div
+                            key={subtarefa.id}
+                            className={`${styles.subtarefaItem} ${
+                              subtarefa.estaConcluida
+                                ? styles.subtarefaConcluida
+                                : ""
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              className={styles.subtarefaCheckbox}
+                              checked={subtarefa.estaConcluida}
+                              onChange={() =>
+                                toggleSubtarefa(
+                                  tarefa.id,
+                                  subtarefa.id,
+                                  subtarefa.estaConcluida
+                                )
+                              }
+                              id={`subtarefa-${subtarefa.id}`}
+                            />
+                            <label
+                              htmlFor={`subtarefa-${subtarefa.id}`}
+                              className={styles.subtarefaLabel}
+                            >
+                              {subtarefa.titulo}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                   );
                 })
               )}
@@ -403,16 +440,7 @@ export default function DayModal({
                       </div>
                     </div>
 
-                    <div className={styles.actions}>
-                      <button
-                        className={`${styles.btn} ${styles.finalize}`}
-                        onClick={() =>
-                          openFinalizeConfirm(evento.id, "evento")
-                        }
-                        title="Finalizar evento"
-                      >
-                        FINALIZAR
-                      </button>
+                    <div className={styles.actions}>                      
                       <button
                         className={`${styles.btn} ${styles.edit}`}
                         onClick={() => onEditEvento?.(evento)}
@@ -445,14 +473,19 @@ export default function DayModal({
             : "Finalizar item"
         }
         message={
-          confirmModal.type === "delete"
+          confirmModal.error ||
+          (confirmModal.type === "delete"
             ? "Tem certeza que deseja deletar este item? Esta ação não pode ser desfeita."
-            : "Tem certeza que deseja finalizar este item?"
+            : "Tem certeza que deseja finalizar este item?")
         }
         confirmText={confirmModal.type === "delete" ? "Deletar" : "Finalizar"}
         isDangerous={confirmModal.type === "delete"}
         onConfirm={
-          confirmModal.type === "delete" ? handleDelete : handleFinalize
+          confirmModal.error
+            ? undefined // ✅ Sem botão de confirmação se houver erro
+            : confirmModal.type === "delete"
+              ? handleDelete
+              : handleFinalize
         }
         onCancel={() =>
           setConfirmModal({ ...confirmModal, isOpen: false })
