@@ -6,12 +6,206 @@
   --surface: #F7EBE8;
   --text: #0f172a;
   --muted: #64748b;
+  --bg-light: #FAFBFC;
 }
 
 .calendarWrap {
   font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background: var(--bg-light);
+  border-radius: 12px;
+  padding: 24px;
+  height: calc(100vh - 270px);
+
+  // ✅ Melhorar eventos do FullCalendar
+  :global(.fc-event) {
+    border: none !important;
+    border-radius: 6px !important;
+    padding: 6px 8px !important;
+    box-shadow: 0 2px 6px rgba(88, 67, 255, 0.12);
+    transition: all 0.2s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(88, 67, 255, 0.2);
+    }
+  }
+
+  // ✅ Tarefas com cor primária
+  :global(.fc-event-task) {
+    background: linear-gradient(135deg, var(--primary) 0%, #7c5cff 100%) !important;
+    border-color: var(--primary) !important;
+  }
+
+  // ✅ Eventos com cor secundária
+  :global(.fc-event-evt) {
+    background: linear-gradient(135deg, var(--secondary) 0%, #a8a8ff 100%) !important;
+    border-color: var(--secondary) !important;
+  }
+
+  // ✅ Melhorar células do calendário
+  :global(.fc-daygrid-day) {
+    border: 1px solid rgba(93, 87, 107, 0.12);
+    background: white;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background: rgba(88, 67, 255, 0.05);
+    }
+  }
+
+  // ✅ Dia atual com destaque
+  :global(.fc-day-today) {
+    background: rgba(88, 67, 255, 0.1) !important;
+
+    :global(.fc-daygrid-day-number) {
+      background: var(--primary);
+      color: white;
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 13px;
+    }
+  }
+
+  // ✅ Cabeçalho com dias da semana
+  :global(.fc-col-header-cell) {
+    border: 1px solid rgba(93, 87, 107, 0.12);
+    color: var(--aux);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 10px 4px;
+  }
+
+  // ✅ Título do mês
+  :global(.fc-toolbar-title) {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    text-transform: capitalize;
+    letter-spacing: 0.3px;
+  }
+
+  // ✅ Botões de navegação
+  :global(.fc-button-primary) {
+    background: var(--secondary) !important;
+    border: none !important;
+    border-radius: 6px !important;
+    font-weight: 600;
+    transition: all 0.2s ease;
+
+    &:hover:not(:disabled) {
+      background: #4a36e6 !important;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(88, 67, 255, 0.3);
+    }
+
+    &:active:not(:disabled) {
+      transform: translateY(0);
+    }
+  }
+
+  :global(.fc-button-primary:not(:disabled).fc-button-active) {
+    background: #4a36e6 !important;
+  }
+
+  // ✅ Link "mais"
+  :global(.fc-daygrid-more-link) {
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 12px;
+    transition: all 0.2s ease;
+
+    &:hover {
+      color: #4a36e6;
+      text-decoration: underline;
+    }
+    
+  }
+
+  // ✅ Números dos dias
+  :global(.fc-daygrid-day-number) {
+    color: var(--text);
+    font-weight: 600;
+    font-size: 13px;
+    padding: 8px;
+    transition: all 0.2s ease;
+  }
+
+  // ✅ Texto do evento
+  :global(.fc-event-title) {
+    font-weight: 600;
+    font-size: 12px;
+  }
 }
 
-.calendarWrap :global(.fc-daygrid-event) {  
-  overflow: hidden; 
+// ✅ Conteúdo do evento
+.eventContent {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px 0;
+  width: 100%;
+}
+
+.eventTime {
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.9;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.eventTitle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+}
+
+.eventIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  min-width: 13px;
+  flex-shrink: 0;
+  color: inherit;
+  opacity: 0.95;
+}
+
+// ✅ Responsividade
+@media (max-width: 768px) {
+  .calendarWrap {
+    padding: 16px;
+
+    :global(.fc-toolbar-title) {
+      font-size: 16px;
+    }
+
+    :global(.fc-daygrid-day) {
+      min-height: 80px;
+    }
+
+    .eventTitle {
+      font-size: 11px;
+    }
+
+    .eventTime {
+      font-size: 9px;
+    }
+  }
 }

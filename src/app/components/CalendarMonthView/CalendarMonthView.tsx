@@ -116,20 +116,18 @@ export default function CalendarMonthView({
     return out;
   }, [events]);
 
-  const renderEventContent = (arg: EventContentArg) => {
+ const renderEventContent = (arg: EventContentArg) => {
   const title = arg.event.title;
   const start = arg.event.start;
   const end = arg.event.end;
   const allday = arg.event.allDay;
+  const isTask = arg.event.classNames?.includes("fc-event-task");
 
-  // Função para verificar se é all day (00:00 até 23:59)
   const isAllDay = (startDate?: Date | null, endDate?: Date | null) => {
-    if (!startDate || !endDate) return allday; // fallback para o allDay flag
-
+    if (!startDate || !endDate) return allday;
     try {
       const s = DateTime.fromJSDate(startDate);
       const e = DateTime.fromJSDate(endDate);
-
       return (
         s.isValid &&
         e.isValid &&
@@ -147,17 +145,31 @@ export default function CalendarMonthView({
 
   const shouldShowTime = !isAllDay(start, end) && start;
 
+  const TaskIcon = () => (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+      <path d="M2 2h8v8H2z" stroke="currentColor" strokeWidth="1.5" fill="none" rx="1" />
+      <path d="M3.5 6L5 7.5L8.5 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </svg>
+  );
+
+  const EventIcon = () => (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+      <circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="1.5" fill="none" />
+      <path d="M6 3v3h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+
   return (
     <div className={styles.eventContent}>
-      <div className="eventTitle" title={title}>
-        {shouldShowTime && start ? (
-          <>
-            <span className="eventTime">
-              {DateTime.fromJSDate(start).toFormat("HH:mm")}
-            </span>
-            <span> - </span>
-          </>
-        ) : null}
+      {shouldShowTime && start && (
+        <span className={styles.eventTime}>
+          {DateTime.fromJSDate(start).toFormat("HH:mm")}
+        </span>
+      )}
+      <div className={styles.eventTitle} title={title}>
+        <span className={styles.eventIcon}>
+          {isTask ? <TaskIcon /> : <EventIcon />}
+        </span>
         {title}
       </div>
     </div>
@@ -260,10 +272,8 @@ export default function CalendarMonthView({
 
   const handleEventDragStop = () => {
     draggingSetRef.current = null;
-  };
-
+  }; 
   
-
   return (
     <div className={styles.calendarWrap}>
       <FullCalendar
@@ -272,8 +282,12 @@ export default function CalendarMonthView({
         initialView="dayGridMonth"
         locale={ptBr}
         initialDate={initialDate}
-        headerToolbar={{ left: "prev,next today", center: "title", right: "" }}
-        dayMaxEvents={4}
+        headerToolbar={{
+          start: "prev next",
+          center: "title",
+          end: "today" 
+        }}
+        dayMaxEvents={3} 
         moreLinkContent={(args) => `+${args.num} mais`}
         moreLinkClick={(arg: any) => {
           arg.jsEvent?.preventDefault?.();
@@ -287,9 +301,10 @@ export default function CalendarMonthView({
         eventDragStart={(info) => handleEventDragStart(info.event)}
         eventDrop={handleEventDrop}
         eventDragStop={handleEventDragStop}
-        dayMaxEventRows={4}
+        dayMaxEventRows={4} 
         showNonCurrentDates={false}
-        height="auto"
+        height="100%"
+        contentHeight="fixed"
       />
     </div>
   );
