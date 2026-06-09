@@ -3,8 +3,8 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { DateTime } from "luxon";
 import styles from "./AgendaCliente.module.scss";
-import TaskFormWrapper from "../TaskFormWrapper/TaskFormWrapper";
-import EventFormWrapper from "../EventFormWrapper/EventFormWrapper";
+import TaskForm from "../TaskForm/TaskForm";
+import EventForm from "../EventForm/EventForm";
 
 type Subtarefa = {
   id: string;
@@ -921,7 +921,7 @@ export default function AgendaClient() {
                 </button>
 
                 {editingItem.type === "tarefa" && (
-                  <TaskFormWrapper
+                  <TaskForm
                     key={editingItem.data.id}
                     defaultZone={tz}
                     tarefaData={editingItem.data}
@@ -932,7 +932,7 @@ export default function AgendaClient() {
                 )}
 
                 {editingItem.type === "evento" && (
-                  <EventFormWrapper
+                  <EventForm
                     key={editingItem.data.id}
                     defaultZone={tz}
                     eventoData={editingItem.data}
