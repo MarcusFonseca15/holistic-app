@@ -24,7 +24,6 @@ model User {
   name      String?
   criadoEm  DateTime @default(now())
 
-  compromissos Compromisso[]
   tarefas   Tarefa[]
   eventos   Evento[]
 
@@ -96,20 +95,6 @@ model Evento {
   tags    ItemTag[]
 }
 
-model Compromisso {
-  id           String   @id @default(cuid())
-  usuarioId    String
-  titulo       String
-  descricao    String?
-  diaSemana    String   // DOMINGO|SEGUNDA|...|SABADO
-  horaInicio   String   // "HH:MM"
-  horaFim      String   // "HH:MM"
-  criadoEm    DateTime @default(now())
-  atualizadoEm DateTime @default(now()) @updatedAt
-  sincronizado Boolean  @default(false)
-  deletadoEm   DateTime?
-  usuario      User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-}
 
 model Tag {
   id        String   @id @default(cuid())
