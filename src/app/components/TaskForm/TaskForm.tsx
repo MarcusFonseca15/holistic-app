@@ -46,7 +46,6 @@ type TarefaData = {
   duracaoEstimadaEmMin?: number | null;
   prioridade?: string | null;
   ajusteAutomatico?: boolean;
-  eRotina?: boolean;
   frequencia?: string | null;
   subtarefas?: SubtarefaExistente[];
 };
@@ -355,7 +354,6 @@ export default function TaskForm({
           fimPrevisto: endUtcIso,
           prioridade: data.prioridade,
           ajusteAutomatico: !!data.ajusteAutomatico,
-          eRotina: false,
           frequencia: data.frequencia,
           // Subtarefas novas são sincronizadas via AtualizarTarefaSchema
           subtarefas: subtarefasNovas.length > 0
@@ -429,7 +427,6 @@ export default function TaskForm({
           fimPrevisto: endUtcIso,
           prioridade: data.prioridade,
           ajusteAutomatico: !!data.ajusteAutomatico,
-          eRotina: false,
           frequencia: data.frequencia,
           subtarefas: subtarefasNovas.length > 0 ? subtarefasNovas : undefined,
         };

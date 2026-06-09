@@ -15,7 +15,6 @@ type FormValues = {
   duracaoEstimadaEmMin?: number | null;
   prioridade?: "BAIXA" | "NORMAL" | "ALTA" | "MEDIA";
   ajusteAutomatico?: boolean;
-  eRotina?: boolean;
   frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL";
 };
 
@@ -28,7 +27,6 @@ type Tarefa = {
   duracaoEstimadaEmMin?: number | null;
   prioridade?: string | null;
   ajusteAutomatico?: boolean;
-  eRotina?: boolean;
   frequencia?: string | null;
 };
 
@@ -96,7 +94,6 @@ export default function TaskFormWrapper({
       duracaoEstimadaEmMin: tarefaData?.duracaoEstimadaEmMin || 60,
       prioridade: (tarefaData?.prioridade as any) || "NORMAL",
       ajusteAutomatico: tarefaData?.ajusteAutomatico || false,
-      eRotina: tarefaData?.eRotina || false,
       frequencia: (tarefaData?.frequencia as any) || "NENHUMA",
     },
   });
@@ -180,7 +177,7 @@ export default function TaskFormWrapper({
         fimPrevisto: endUtcIso,
         prioridade: data.prioridade,
         ajusteAutomatico: !!data.ajusteAutomatico,
-        eRotina: !!data.eRotina,
+        eRotina: false,
         frequencia: data.frequencia,
       };
 
@@ -266,16 +263,10 @@ export default function TaskFormWrapper({
         </div>
       </div>
 
-      <div
-        style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}
-      >
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, alignItems: "center" }}>
         <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <input type="checkbox" {...register("ajusteAutomatico")} />
           Ajuste Automático
-        </label>
-        <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <input type="checkbox" {...register("eRotina")} />
-          É Rotina
         </label>
         <div className={styles.formGroup}>
           <label>Frequência</label>

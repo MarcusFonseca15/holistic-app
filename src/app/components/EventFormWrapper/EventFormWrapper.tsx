@@ -172,7 +172,7 @@ export default function EventFormWrapper({
         descricao: data.descricao || "",
         dataInicio: startUtcIso,
         dataFim: endUtcIso,
-        eRotina: !!data.eRotina,
+        eRotina: false,
         local: data.local || "",
         frequencia: data.frequencia,
       };
@@ -249,11 +249,7 @@ export default function EventFormWrapper({
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-        <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <input type="checkbox" {...register("eRotina")} />
-          É Rotina
-        </label>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12 }}>
         <div className={styles.formGroup}>
           <label>Frequência</label>
           <select {...register("frequencia")}>

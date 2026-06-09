@@ -201,7 +201,7 @@ export default function EventoForm({
         descricao: data.descricao || "",
         dataInicio: inicioUtcIso,
         dataFim: fimUtcIso,
-        eRotina: !!data.eRotina,
+        eRotina: false,
         local: data.local || "",
         frequencia: data.frequencia ?? "NENHUMA",
       };
@@ -263,39 +263,6 @@ export default function EventoForm({
           <input type="time" {...register("horaFim")} />
         </div>
 
-        <div className={styles.field}>
-          <label>Modo Rotina</label>
-          <Controller
-            control={control}
-            name="eRotina"
-            render={({ field: { value, onChange } }) => (
-              <div className={styles.row} role="group" aria-label="Modo Rotina">
-                <button
-                  type="button"
-                  className={styles.btnSecondary}
-                  onClick={() => onChange(true)}
-                  style={{
-                    background: value ? "linear-gradient(180deg, #5843FF 0%, #472fe6 100%)" : undefined,
-                    color: value ? "#fff" : undefined,
-                  }}
-                >
-                  Sim
-                </button>
-                <button
-                  type="button"
-                  className={styles.btnSecondary}
-                  onClick={() => onChange(false)}
-                  style={{
-                    background: !value ? "linear-gradient(180deg, #5843FF 0%, #472fe6 100%)" : undefined,
-                    color: !value ? "#fff" : undefined,
-                  }}
-                >
-                  Não
-                </button>
-              </div>
-            )}
-          />
-        </div>
 
         <div className={styles.field}>
           <label>Local</label>
