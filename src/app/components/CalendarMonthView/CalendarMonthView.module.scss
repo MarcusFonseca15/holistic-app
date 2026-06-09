@@ -42,6 +42,13 @@
     border-color: var(--secondary) !important;
   }
 
+   :global(.fc-event-selected) {
+    background: #ef4444 !important;
+    background-image: none !important;
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 2px #fca5a5, 0 2px 8px rgba(239, 68, 68, 0.4) !important;
+  }
+
   // ✅ Melhorar células do calendário
   :global(.fc-daygrid-day) {
     border: 1px solid rgba(93, 87, 107, 0.12);

@@ -13,10 +13,8 @@ import interactionPlugin from "@fullcalendar/interaction";
 import ptBr from "@fullcalendar/core/locales/pt-br";
 import { DateTime } from "luxon";
 import styles from "./CalendarMonthView.module.scss";
+import DeleteConfirmationModal from "@/app/components/DeleteConfirmationModal/DeleteConfirmationModal";
 
-/**
- * CalendarItem: unified interface for tasks/events passed in
- */
 export type CalendarItem = {
   id: string;
   masterId?: string | null;
@@ -41,6 +39,7 @@ type Props = {
     newStarts?: { id: string; newStart: string; newEnd?: string | null }[];
   }) => void;
   onDatesSet?: (startIso: string, endIso: string) => void;
+  onDeleteMultiple?: (items: CalendarItem[]) => Promise<void>; 
 };
 
 export default function CalendarMonthView({
@@ -51,13 +50,16 @@ export default function CalendarMonthView({
   onEventClick,
   onEventsChange,
   onDatesSet,
+  onDeleteMultiple,
 }: Props) {
   const calendarRef = useRef<FullCalendar | null>(null);
   const [currentDate, setCurrentDate] = useState<string | undefined>(initialDate);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false); 
   const draggingSetRef = useRef<CalendarItem[] | null>(null);
 
-  // Normalize and memoize EventInput list to avoid recreating unchanged event objects.
-  // We key by item.id and reuse previous objects from a ref-cache when the fields didn't change.
   const prevFcEventMapRef = useRef<Map<string, EventInput>>(new Map());
   const fcEvents: EventInput[] = useMemo(() => {
     const nextMap = new Map<string, EventInput>();
@@ -66,11 +68,13 @@ export default function CalendarMonthView({
     for (const it of events) {
       const id = String(it.id);
       const isTask = it.type === "task";
-      const bg = it.color ?? (isTask ? "#5843FF" : "#484456");
-      const border = bg;
+      const isSelected = selectedIds.has(id); // ✅ NOVO     
+
+      // ✅ Se selecionado, usa vermelho; senão, usa cor original
+      const bg = isSelected ? "#ef4444" : (it.color ?? (isTask ? "#5843FF" : "#484456"));
+      const border = isSelected ? "#dc2626" : bg;
       const text = "#ffffff";
 
-      // Normalize end: undefined when not present
       const endVal = it.end ? it.end : undefined;
       const allDayVal = !!it.allDay;
 
@@ -83,7 +87,10 @@ export default function CalendarMonthView({
         backgroundColor: bg,
         borderColor: border,
         textColor: text,
-        classNames: [isTask ? "fc-event-task" : "fc-event-evt"],
+        classNames: [
+          isTask ? "fc-event-task" : "fc-event-evt",
+          isSelected ? "fc-event-selected" : "",
+        ],
         extendedProps: {
           calendarItem: it,
           masterId: it.masterId ?? null,
@@ -91,18 +98,17 @@ export default function CalendarMonthView({
       };
 
       const prev = prevFcEventMapRef.current.get(id);
-      // compare relevant fields shallowly to decide if we can reuse previous object
       const equal =
         prev &&
         prev.title === newObj.title &&
         prev.start === newObj.start &&
         (prev.end ?? undefined) === (newObj.end ?? undefined) &&
         prev.allDay === newObj.allDay &&
-        JSON.stringify(prev.extendedProps?.calendarItem?.masterId) === JSON.stringify(newObj.extendedProps.calendarItem.masterId) &&
-        prev.backgroundColor === newObj.backgroundColor;
+        JSON.stringify(prev.extendedProps?.calendarItem?.masterId) ===
+          JSON.stringify(newObj.extendedProps.calendarItem.masterId) &&
+        prev.backgroundColor === newObj.backgroundColor; // ✅ Compara cor também
 
       if (equal && prev) {
-        // reuse previous reference
         out.push(prev);
         nextMap.set(id, prev);
       } else {
@@ -111,76 +117,86 @@ export default function CalendarMonthView({
       }
     }
 
-    // swap cache
     prevFcEventMapRef.current = nextMap;
     return out;
-  }, [events]);
+  }, [events, selectedIds]);
 
- const renderEventContent = (arg: EventContentArg) => {
-  const title = arg.event.title;
-  const start = arg.event.start;
-  const end = arg.event.end;
-  const allday = arg.event.allDay;
-  const isTask = arg.event.classNames?.includes("fc-event-task");
+  const renderEventContent = (arg: EventContentArg) => {
+    const title = arg.event.title;
+    const start = arg.event.start;
+    const end = arg.event.end;
+    const allday = arg.event.allDay;
+    const isTask = arg.event.classNames?.includes("fc-event-task");
 
-  const isAllDay = (startDate?: Date | null, endDate?: Date | null) => {
-    if (!startDate || !endDate) return allday;
-    try {
-      const s = DateTime.fromJSDate(startDate);
-      const e = DateTime.fromJSDate(endDate);
-      return (
-        s.isValid &&
-        e.isValid &&
-        s.hour === 0 &&
-        s.minute === 0 &&
-        s.second === 0 &&
-        e.hour === 23 &&
-        e.minute === 59 &&
-        e.second === 59
-      );
-    } catch {
-      return allday;
-    }
-  };
+    const isAllDay = (startDate?: Date | null, endDate?: Date | null) => {
+      if (!startDate || !endDate) return allday;
+      try {
+        const s = DateTime.fromJSDate(startDate);
+        const e = DateTime.fromJSDate(endDate);
+        return (
+          s.isValid &&
+          e.isValid &&
+          s.hour === 0 &&
+          s.minute === 0 &&
+          s.second === 0 &&
+          e.hour === 23 &&
+          e.minute === 59 &&
+          e.second === 59
+        );
+      } catch {
+        return allday;
+      }
+    };
 
-  const shouldShowTime = !isAllDay(start, end) && start;
+    const shouldShowTime = !isAllDay(start, end) && start;
 
-  const TaskIcon = () => (
-    <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
-      <path d="M2 2h8v8H2z" stroke="currentColor" strokeWidth="1.5" fill="none" rx="1" />
-      <path d="M3.5 6L5 7.5L8.5 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </svg>
-  );
+    const TaskIcon = () => (
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+        <path d="M2 2h8v8H2z" stroke="currentColor" strokeWidth="1.5" fill="none" rx="1" />
+        <path
+          d="M3.5 6L5 7.5L8.5 4"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      </svg>
+    );
 
-  const EventIcon = () => (
-    <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
-      <circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="1.5" fill="none" />
-      <path d="M6 3v3h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
+    const EventIcon = () => (
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+        <circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="1.5" fill="none" />
+        <path d="M6 3v3h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    );
 
-  return (
-    <div className={styles.eventContent}>
-      {shouldShowTime && start && (
-        <span className={styles.eventTime}>
-          {DateTime.fromJSDate(start).toFormat("HH:mm")}
-        </span>
-      )}
-      <div className={styles.eventTitle} title={title}>
-        <span className={styles.eventIcon}>
-          {isTask ? <TaskIcon /> : <EventIcon />}
-        </span>
-        {title}
+    return (
+      <div className={styles.eventContent}>
+        {shouldShowTime && start && (
+          <span className={styles.eventTime}>
+            {DateTime.fromJSDate(start).toFormat("HH:mm")}
+          </span>
+        )}
+        <div className={styles.eventTitle} title={title}>
+          <span className={styles.eventIcon}>
+            {isTask ? <TaskIcon /> : <EventIcon />}
+          </span>
+          {title}
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
   const handleDatesSet = (arg: DatesSetArg) => {
     setCurrentDate(arg.startStr);
     if (onDatesSet) {
-      const startIso = DateTime.fromJSDate(arg.start).toUTC().toISO({ suppressMilliseconds: true });
-      const endIso = DateTime.fromJSDate(arg.end).toUTC().toISO({ suppressMilliseconds: true });
+      const startIso = DateTime.fromJSDate(arg.start)
+        .toUTC()
+        .toISO({ suppressMilliseconds: true });
+      const endIso = DateTime.fromJSDate(arg.end)
+        .toUTC()
+        .toISO({ suppressMilliseconds: true });
       onDatesSet(startIso, endIso);
     }
   };
@@ -198,11 +214,24 @@ export default function CalendarMonthView({
   };
 
   const handleEventClick = (arg: any) => {
-    const item: CalendarItem = (arg.event.extendedProps as any).calendarItem;
-    onEventClick?.(item);
+    if (isSelectionMode) {
+      const id = arg.event.id;
+      const newSelected = new Set(selectedIds);
+      if (newSelected.has(id)) {
+        newSelected.delete(id);
+      } else {
+        newSelected.add(id);
+      }
+      setSelectedIds(newSelected);
+    } else {
+      const item: CalendarItem = (arg.event.extendedProps as any).calendarItem;
+      onEventClick?.(item);
+    }
   };
 
   const handleEventDragStart = (evApi: EventApi) => {
+    if (isSelectionMode) return;
+
     const item: CalendarItem | undefined = (evApi.extendedProps as any).calendarItem;
     if (!item) {
       draggingSetRef.current = null;
@@ -237,7 +266,9 @@ export default function CalendarMonthView({
             {
               id: movedItem.id,
               newStart: DateTime.fromJSDate(arg.event.start!).toUTC().toISO(),
-              newEnd: arg.event.end ? DateTime.fromJSDate(arg.event.end!).toUTC().toISO() : undefined,
+              newEnd: arg.event.end
+                ? DateTime.fromJSDate(arg.event.end!).toUTC().toISO()
+                : undefined,
             },
           ],
         });
@@ -257,6 +288,7 @@ export default function CalendarMonthView({
           id: it.id,
           newStart: newStart.toUTC().toISO(),
           newEnd: newEnd ? newEnd.toUTC().toISO() : undefined,
+          type: it.type,
         };
       });
 
@@ -272,8 +304,38 @@ export default function CalendarMonthView({
 
   const handleEventDragStop = () => {
     draggingSetRef.current = null;
-  }; 
-  
+  };
+
+  const handleDeleteSelected = async () => {
+    if (selectedIds.size === 0) return;
+
+    setIsDeleting(true);
+    try {
+      const itemsToDelete = events.filter((item) => selectedIds.has(item.id));
+      await onDeleteMultiple?.(itemsToDelete);
+
+      // ✅ Chama callback para remover do pai
+      const deletedIds = Array.from(selectedIds);
+      
+
+      // Limpar seleção após sucesso
+      setSelectedIds(new Set());
+      setIsSelectionMode(false);
+      setShowDeleteModal(false);
+    } catch (err) {
+      console.error("Erro ao deletar:", err);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const toggleSelectionMode = () => {
+    setIsSelectionMode(!isSelectionMode);
+    if (!isSelectionMode) {
+      setSelectedIds(new Set());
+    }
+  };
+
   return (
     <div className={styles.calendarWrap}>
       <FullCalendar
@@ -285,9 +347,22 @@ export default function CalendarMonthView({
         headerToolbar={{
           start: "prev next",
           center: "title",
-          end: "today" 
+          end: isSelectionMode 
+            ? `today deleteSelected` 
+            : `today selectMultiple`, // ✅ Botão dinâmico
         }}
-        dayMaxEvents={3} 
+        customButtons={{
+          selectMultiple: {
+            text: "Excluir",
+            click: toggleSelectionMode,
+          },
+          deleteSelected: {
+            text: `Excluir (${selectedIds.size})`,
+            click: () => setShowDeleteModal(true),           
+            active: selectedIds.size > 0,
+          },
+        }}
+        dayMaxEvents={3}
         moreLinkContent={(args) => `+${args.num} mais`}
         moreLinkClick={(arg: any) => {
           arg.jsEvent?.preventDefault?.();
@@ -297,14 +372,22 @@ export default function CalendarMonthView({
         eventContent={renderEventContent}
         eventClick={handleEventClick}
         datesSet={handleDatesSet}
-        editable={true}
+        editable={!isSelectionMode}
         eventDragStart={(info) => handleEventDragStart(info.event)}
         eventDrop={handleEventDrop}
         eventDragStop={handleEventDragStop}
-        dayMaxEventRows={4} 
+        dayMaxEventRows={4}
         showNonCurrentDates={false}
         height="100%"
         contentHeight="fixed"
+      />
+
+      <DeleteConfirmationModal
+        isOpen={showDeleteModal}
+        itemCount={selectedIds.size}
+        isDeleting={isDeleting}
+        onConfirm={handleDeleteSelected}
+        onCancel={() => setShowDeleteModal(false)}
       />
     </div>
   );

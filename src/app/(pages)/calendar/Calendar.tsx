@@ -502,18 +502,21 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
         const json = await res.json();
         const updated = json.updated ?? [];
         const failed = json.failed ?? [];
-
+        
         if (Array.isArray(updated) && updated.length > 0) {
           const updatedMapped: Array<Partial<CalendarItem> & { id: string }> = updated.map(
             (it: any) => {
               const itemData = it.item;
 
+              // ✅ É tarefa se o campo ajusteAutomatico existir (mesmo que undefined)
+              const type = "ajusteAutomatico" in itemData ? "task" : "event";
+
               return {
                 id: String(it.id),
-                type: itemData.type === "event" ? "event" : "task",
+                type,
                 title: itemData.titulo ?? itemData.title ?? "",
-                start: itemData.inicioPrevisto ?? itemData.start,
-                end: itemData.fimPrevisto ?? itemData.end,
+                start: itemData.dataInicio ?? itemData.inicioPrevisto ?? itemData.start,
+                end: itemData.dataFim ?? itemData.fimPrevisto ?? itemData.end,
                 allDay: !!itemData.allDay,
                 masterId: itemData.masterId ?? null,
               };
@@ -703,6 +706,60 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
     console.log("More for", dateIso, itemsForDay);
   }, []);
 
+  
+  const handleDeleteMultiple = async (items: CalendarItem[]) => {
+    try {
+      const tasks = items.filter(item => item.type === "task");
+      const eventItems = items.filter(item => item.type === "event");
+
+      // ✅ OTIMIZAÇÃO: Use Promise.all para requisições paralelas
+      const promises = [
+        ...tasks.map(task =>
+          fetch(`/api/tarefas/${task.id}`, {
+            method: "DELETE",
+            credentials: "include",
+            headers: { Accept: "application/json" },
+          }).then(res => {
+            if (!res.ok) throw new Error(`Erro ao deletar tarefa ${task.id}: ${res.status}`);
+            return { id: task.id, success: true };
+          }).catch(err => ({ id: task.id, success: false, error: err.message }))
+        ),
+        ...eventItems.map(event =>
+          fetch(`/api/eventos/${event.id}`, {
+            method: "DELETE",
+            credentials: "include",
+            headers: { Accept: "application/json" },
+          }).then(res => {
+            if (!res.ok) throw new Error(`Erro ao deletar evento ${event.id}: ${res.status}`);
+            return { id: event.id, success: true };
+          }).catch(err => ({ id: event.id, success: false, error: err.message }))
+        ),
+      ];
+
+      const results = await Promise.all(promises);
+
+      // ✅ Verificar se todos foram deletados com sucesso
+      const failed = results.filter(r => !r.success);
+      if (failed.length > 0) {
+        console.error("Alguns itens falharam:", failed);
+        throw new Error(`${failed.length} item(ns) não puderam ser deletados`);
+      }
+
+      // ✅ Remove itens do estado
+      const deletedIds = items.map(item => item.id);
+      setItems(prevItems => 
+        prevItems.filter(ev => !deletedIds.includes(ev.id))
+      );
+
+      // Dispara evento customizado
+      window.dispatchEvent(new CustomEvent("agenda-refresh"));
+
+      console.log(`✅ ${items.length} item(ns) deletado(s) com sucesso`);
+    } catch (error) {
+      console.error("Erro ao deletar múltiplos:", error);
+      throw error;
+    }
+  };
   /* ------------------------------------------------------------------------
    * Render
    * ------------------------------------------------------------------------ */
@@ -729,7 +786,8 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             onMoreClick={handleMoreClick}
             onEventClick={handleEventClick}
             onEventsChange={handleEventsChange}
-            onDatesSet={handleDatesSet}
+            onDatesSet={handleDatesSet}           
+            onDeleteMultiple={handleDeleteMultiple}
           />
         </main>
       </div>
