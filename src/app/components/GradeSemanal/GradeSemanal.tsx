@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type CompromissoRotina,
   type DiaSemana,
@@ -34,6 +34,29 @@ export default function GradeSemanal({
   previewSlot,
 }: GradeSemanalProps) {
   const [hover, setHover] = useState<string | null>(null);
+  const [canScrollTop, setCanScrollTop] = useState(false);
+  const [canScrollBottom, setCanScrollBottom] = useState(false);
+  const corpoRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const elemento = corpoRef.current;
+    if (!elemento) return;
+
+    const atualizarIndicadores = () => {
+      const { scrollTop, scrollHeight, clientHeight } = elemento;
+      setCanScrollTop(scrollTop > 0);
+      setCanScrollBottom(scrollTop + clientHeight < scrollHeight - 1);
+    };
+
+    atualizarIndicadores();
+    elemento.addEventListener("scroll", atualizarIndicadores, { passive: true });
+    window.addEventListener("resize", atualizarIndicadores);
+
+    return () => {
+      elemento.removeEventListener("scroll", atualizarIndicadores);
+      window.removeEventListener("resize", atualizarIndicadores);
+    };
+  }, []);
 
   function posicaoBloco(horaInicio: string, horaFim: string) {
     const inicioGrade = toMinutos(SLOTS[0]); // 06:00 = 360min
@@ -56,7 +79,9 @@ export default function GradeSemanal({
       </div>
 
       {/* Corpo da grade */}
-      <div className={styles.corpo}>
+      <div className={styles.corpoWrapper}>
+        {canScrollTop && <div className={styles.fadeTop} />}
+        <div className={styles.corpo} ref={corpoRef}>
         {/* Coluna de horas */}
         <div className={styles.colunaHoras}>
           {SLOTS.map((slot) => (
@@ -124,6 +149,8 @@ export default function GradeSemanal({
             </div>
           );
         })}
+        </div>
+        {canScrollBottom && <div className={styles.fadeBottom} />}
       </div>
     </div>
   );

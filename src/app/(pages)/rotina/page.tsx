@@ -19,6 +19,8 @@ export default function RotinaPage() {
   const [diaSelecionado, setDiaSelecionado] = useState<DiaSemana | null>(null);
   const [horaInicio, setHoraInicio] = useState<string | null>(null);
   const [horaFim, setHoraFim] = useState<string | null>(null);
+  const [compromissoEmEdicao, setCompromissoEmEdicao] =
+    useState<CompromissoRotina | null>(null);
 
   useEffect(() => {
     carregarRotina();
@@ -29,35 +31,50 @@ export default function RotinaPage() {
     if (res.ok) setCompromissos(await res.json());
   }
 
+  function resetFormulario() {
+    setCompromissoEmEdicao(null);
+    setDiaSelecionado(null);
+    setHoraInicio(null);
+    setHoraFim(null);
+  }
+
   function handleSlotClick(slot: { diaSemana: DiaSemana; horaInicio: string }) {
-    // Se clicou em um dia diferente, reseta e começa novo
+    setCompromissoEmEdicao(null);
+
+    const horaSelecionadaMinutos = toMinutos(slot.horaInicio);
+    const proximoSlot = toHora(Math.min(horaSelecionadaMinutos + 30, 22 * 60));
+
     if (diaSelecionado !== null && slot.diaSemana !== diaSelecionado) {
       setDiaSelecionado(slot.diaSemana);
       setHoraInicio(slot.horaInicio);
-      setHoraFim(null);
+      setHoraFim(proximoSlot);
       return;
     }
 
-    // Mesmo dia
     setDiaSelecionado(slot.diaSemana);
 
-    // Se não há hora de início, marca como início
-    if (!horaInicio) {
+    if (!horaInicio || !horaFim || diaSelecionado !== slot.diaSemana) {
       setHoraInicio(slot.horaInicio);
+      setHoraFim(proximoSlot);
       return;
     }
 
-    // Se há hora de início, marca como fim
-    const horaSelecionadaMinutos = toMinutos(slot.horaInicio);
     const horaInicioMinutos = toMinutos(horaInicio);
+    const horaFimMinutos = toMinutos(horaFim);
+    const horaSelecionadaFimMinutos = Math.min(horaSelecionadaMinutos + 30, 22 * 60);
 
-    // Se clicar em um horário anterior ao início, inverte
     if (horaSelecionadaMinutos < horaInicioMinutos) {
       setHoraInicio(slot.horaInicio);
-      setHoraFim(horaInicio);
-    } else {
-      setHoraFim(slot.horaInicio);
+    } else if (horaSelecionadaFimMinutos > horaFimMinutos) {
+      setHoraFim(toHora(horaSelecionadaFimMinutos));
     }
+  }
+
+  function handleCompromissoClick(compromisso: CompromissoRotina) {
+    setCompromissoEmEdicao(compromisso);
+    setDiaSelecionado(compromisso.diaSemana);
+    setHoraInicio(compromisso.horaInicio);
+    setHoraFim(compromisso.horaFim);
   }
 
   return (
@@ -76,9 +93,9 @@ export default function RotinaPage() {
               <GradeSemanal
                 compromissos={compromissos}
                 onSlotClick={handleSlotClick}
-                onCompromissoClick={(c) => console.log("editar", c)} // TODO: abrir edição
+                onCompromissoClick={handleCompromissoClick}
                 previewSlot={
-                  horaInicio && horaFim && diaSelecionado !== null
+                  !compromissoEmEdicao && horaInicio && horaFim && diaSelecionado !== null
                     ? { diaSemana: diaSelecionado, horaInicio, horaFim }
                     : undefined
                 }
@@ -90,17 +107,13 @@ export default function RotinaPage() {
               horaInicio={horaInicio || undefined}
               horaFim={horaFim || undefined}
               diaSemana={diaSelecionado !== null ? diaSelecionado : undefined}
+              compromissoEdicao={compromissoEmEdicao}
+              compromissos={compromissos}
               onCreated={async () => {
-                setDiaSelecionado(null);
-                setHoraInicio(null);
-                setHoraFim(null);
                 await carregarRotina();
+                resetFormulario();
               }}
-              onCancel={() => {
-                setDiaSelecionado(null);
-                setHoraInicio(null);
-                setHoraFim(null);
-              }}
+              onCancel={resetFormulario}
             />
           </div>
         </main>

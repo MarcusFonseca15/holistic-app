@@ -34,12 +34,36 @@
   }
 }
 
+.corpoWrapper {
+  position: relative;
+}
+
 .corpo {
   display: grid;
   grid-template-columns: 52px repeat(7, 1fr);
   overflow-y: auto;
   max-height: 540px;
   scrollbar-width: none;
+}
+
+.fadeTop,
+.fadeBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 24px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.fadeTop {
+  top: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+.fadeBottom {
+  bottom: 0;
+  background: linear-gradient(0deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 100%);
 }
 
 .colunaHoras {

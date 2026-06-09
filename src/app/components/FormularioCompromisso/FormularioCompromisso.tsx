@@ -1,7 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { DateTime } from "luxon";
+import {
+  type CompromissoRotina,
+  toMinutos,
+} from "@/app/utils/rotina.utils";
 import styles from "./FormularioCompromisso.module.scss";
 
 type TipoCompromisso = "TAREFA" | "EVENTO";
@@ -13,12 +17,16 @@ interface FormularioCompromissoProps {
   horaFim?: string;
   /** Zona de tempo padrão */
   defaultZone?: string;
-  /** Callback quando compromisso é criado */
+  /** Callback quando compromisso é criado/atualizado */
   onCreated?: (data: any) => void;
   /** Callback para cancelar */
   onCancel?: () => void;
   /** Dia da semana (0-6, onde 0=domingo) */
   diaSemana?: number;
+  /** Compromisso sendo editado */
+  compromissoEdicao?: CompromissoRotina | null;
+  /** Compromissos existentes para verificar colisões */
+  compromissos?: CompromissoRotina[];
 }
 
 export default function FormularioCompromisso({
@@ -28,6 +36,8 @@ export default function FormularioCompromisso({
   onCreated,
   onCancel,
   diaSemana: propDiaSemana,
+  compromissoEdicao,
+  compromissos = [],
 }: FormularioCompromissoProps) {
   const [tipo, setTipo] = useState<TipoCompromisso>("TAREFA");
   const [titulo, setTitulo] = useState("");
@@ -37,8 +47,43 @@ export default function FormularioCompromisso({
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
 
-  // Sincronizar props com estado
+  const isEditing = Boolean(compromissoEdicao);
+
+  function encontrarConflitos() {
+    if (!diaSemana || !horaInicio || !horaFim || !compromissos.length) {
+      return [];
+    }
+
+    const inicio = toMinutos(horaInicio);
+    const fim = toMinutos(horaFim);
+
+    if (fim <= inicio) {
+      return [];
+    }
+
+    return compromissos.filter((compromisso) => {
+      if (compromisso.id === compromissoEdicao?.id) return false;
+      if (compromisso.diaSemana !== diaSemana) return false;
+
+      const conflitoInicio = toMinutos(compromisso.horaInicio);
+      const conflitoFim = toMinutos(compromisso.horaFim);
+      return inicio < conflitoFim && fim > conflitoInicio;
+    });
+  }
+
+  const conflitos = encontrarConflitos();
+
   useEffect(() => {
+    if (compromissoEdicao) {
+      setTipo(compromissoEdicao.tipo);
+      setTitulo(compromissoEdicao.titulo);
+      setHoraInicio(compromissoEdicao.horaInicio);
+      setHoraFim(compromissoEdicao.horaFim);
+      setDiaSemana(compromissoEdicao.diaSemana);
+      setErro("");
+      return;
+    }
+
     if (propHoraInicio) {
       setHoraInicio(propHoraInicio);
     }
@@ -48,18 +93,24 @@ export default function FormularioCompromisso({
     if (propDiaSemana !== undefined) {
       setDiaSemana(propDiaSemana);
     }
-  }, [propHoraInicio, propHoraFim, propDiaSemana]);
 
-  // Limpar formulário quando não há seleção
-  useEffect(() => {
     if (!propHoraInicio || !propHoraFim) {
       setTitulo("");
       setErro("");
       setTipo("TAREFA");
     }
-  }, [propHoraInicio, propHoraFim]);
+  }, [compromissoEdicao, propHoraInicio, propHoraFim, propDiaSemana]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  function resetForm() {
+    setTitulo("");
+    setHoraInicio("");
+    setHoraFim("");
+    setDiaSemana(undefined);
+    setTipo("TAREFA");
+    setErro("");
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErro("");
 
@@ -78,33 +129,32 @@ export default function FormularioCompromisso({
       return;
     }
 
+    const conflitosAtuais = encontrarConflitos();
+    if (conflitosAtuais.length > 0) {
+      const titulos = conflitosAtuais.map((item) => `"${item.titulo}"`).join(", ");
+      setErro(`Conflito de horário com ${titulos}. Escolha outro intervalo.`);
+      return;
+    }
+
     setLoading(true);
 
     try {
-      // Calcular data base (hoje na zona especificada)
       const hoje = DateTime.now().setZone(defaultZone);
-      
-      // Se há diaSemana, ajustar a data para aquele dia da semana
+
       let dataBase = hoje;
       if (diaSemana !== undefined) {
-        const diaAtual = hoje.weekday === 7 ? 0 : hoje.weekday; // Luxon usa 1-7, converter para 0-6
+        const diaAtual = hoje.weekday === 7 ? 0 : hoje.weekday;
         let diasAjuste = diaSemana - diaAtual;
         if (diasAjuste < 0) {
-          diasAjuste += 7; // próxima semana
-        } else if (diasAjuste === 0 && horaInicio < hoje.toFormat("HH:mm")) {
-          // Se é hoje mas a hora já passou, ir para próxima semana
-          // Na verdade, para rotina semanal, sempre usar a semana atual
-          diasAjuste = 0;
+          diasAjuste += 7;
         }
         dataBase = hoje.plus({ days: diasAjuste });
       }
 
-      // Construir ISO strings no fuso horário local
       const dataIso = dataBase.toISODate();
       const inicioLocalIso = `${dataIso}T${horaInicio}:00`;
       const fimLocalIso = `${dataIso}T${horaFim}:00`;
 
-      // Converter para UTC
       const inicioUtc = DateTime.fromISO(inicioLocalIso, { zone: defaultZone })
         .toUTC()
         .toISO({ suppressMilliseconds: false });
@@ -112,8 +162,7 @@ export default function FormularioCompromisso({
         .toUTC()
         .toISO({ suppressMilliseconds: false });
 
-      // Preparar payload baseado no tipo
-      let payload: any;
+      let payload: Record<string, unknown>;
 
       if (tipo === "TAREFA") {
         payload = {
@@ -138,23 +187,32 @@ export default function FormularioCompromisso({
         };
       }
 
-      const endpoint = tipo === "TAREFA" ? "/api/tarefas" : "/api/eventos";
+      const endpoint =
+        tipo === "TAREFA"
+          ? isEditing
+            ? `/api/tarefas/${compromissoEdicao?.id}`
+            : "/api/tarefas"
+          : isEditing
+            ? `/api/eventos/${compromissoEdicao?.id}`
+            : "/api/eventos";
+
+      const method = isEditing ? "PUT" : "POST";
       const res = await fetch(endpoint, {
-        method: "POST",
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
       if (!res.ok) {
         const errorText = await res.text();
-        throw new Error(errorText || `Erro ao criar ${tipo.toLowerCase()}`);
+        throw new Error(
+          errorText || `Erro ao ${isEditing ? "atualizar" : "criar"} ${tipo.toLowerCase()}`,
+        );
       }
 
-      const created = await res.json();
-      setTitulo("");
-      setHoraInicio("");
-      setHoraFim("");
-      onCreated?.(created);
+      await res.json();
+      resetForm();
+      onCreated?.(null);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Erro desconhecido";
       setErro(message);
@@ -162,17 +220,57 @@ export default function FormularioCompromisso({
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  async function handleDelete() {
+    if (!compromissoEdicao) return;
+
+    const confirmar = window.confirm(`Excluir o compromisso "${compromissoEdicao.titulo}"?`);
+    if (!confirmar) return;
+
+    setLoading(true);
+    setErro("");
+
+    try {
+      const endpoint =
+        compromissoEdicao.tipo === "TAREFA"
+          ? `/api/tarefas/${compromissoEdicao.id}`
+          : `/api/eventos/${compromissoEdicao.id}`;
+
+      const res = await fetch(endpoint, { method: "DELETE" });
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || "Erro ao excluir o compromisso");
+      }
+
+      resetForm();
+      onCreated?.(null);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Erro desconhecido";
+      setErro(message);
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function handleCancel() {
+    resetForm();
+    onCancel?.();
+  }
 
   return (
     <form onSubmit={handleSubmit} className={styles.formulario}>
       <h2 className={styles.titulo}>
-        {horaInicio && horaFim ? "Novo compromisso" : "Selecione um horário"}
+        {horaInicio && horaFim
+          ? isEditing
+            ? "Editar compromisso"
+            : "Novo compromisso"
+          : "Selecione um horário"}
       </h2>
 
       {horaInicio && horaFim && (
         <>
-          {/* Seletor de tipo */}
           <div className={styles.switchTipo}>
             <button
               type="button"
@@ -190,7 +288,6 @@ export default function FormularioCompromisso({
             </button>
           </div>
 
-          {/* Campo de título */}
           <div className={styles.campo}>
             <label className={styles.label}>Título</label>
             <input
@@ -203,7 +300,6 @@ export default function FormularioCompromisso({
             />
           </div>
 
-          {/* Campos de hora */}
           <div className={styles.camposHora}>
             <div className={styles.campo}>
               <label className={styles.label}>Início</label>
@@ -225,25 +321,38 @@ export default function FormularioCompromisso({
             </div>
           </div>
 
-          {/* Mensagem de erro */}
           {erro && <div className={styles.erro}>{erro}</div>}
+          {conflitos.length > 0 && !erro && (
+            <div className={styles.erro}>
+              Conflito de horário com {conflitos.map((item) => `"${item.titulo}"`).join(", ")}. Escolha outro intervalo.
+            </div>
+          )}
 
-          {/* Botões */}
           <div className={styles.acoes}>
             <button
               type="submit"
               className={styles.btnSalvar}
-              disabled={loading || !titulo.trim()}
+              disabled={loading || !titulo.trim() || conflitos.length > 0}
             >
-              {loading ? "Salvando..." : "Salvar compromisso"}
+              {loading ? "Salvando..." : isEditing ? "Salvar alterações" : "Salvar compromisso"}
             </button>
             <button
               type="button"
               className={styles.btnCancelar}
-              onClick={onCancel}
+              onClick={handleCancel}
             >
-              Cancelar
+              {isEditing ? "Cancelar edição" : "Cancelar"}
             </button>
+            {isEditing && (
+              <button
+                type="button"
+                className={styles.btnExcluir}
+                onClick={handleDelete}
+                disabled={loading}
+              >
+                {loading ? "Excluindo..." : "Excluir compromisso"}
+              </button>
+            )}
           </div>
         </>
       )}
