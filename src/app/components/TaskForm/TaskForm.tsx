@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { DateTime } from "luxon";
 import styles from "./TaskForm.module.scss";
@@ -8,6 +8,17 @@ import styles from "./TaskForm.module.scss";
 type SubtarefaLocal = {
   titulo: string;
   ordem: number;
+};
+
+type TagExistente = {
+  id: string;
+  nome: string;
+  cor: string;
+};
+
+type TagNova = {
+  nome: string;
+  cor: string;
 };
 
 type FormValues = {
@@ -76,6 +87,73 @@ export default function TaskForm({
     );
   }
 
+  // --- Tags state ---
+  const [tagsExistentes, setTagsExistentes] = useState<TagExistente[]>([]);
+  const [loadingTags, setLoadingTags] = useState(true);
+  const [tagsSelecionadas, setTagsSelecionadas] = useState<TagExistente[]>([]);
+  const [tagsNovas, setTagsNovas] = useState<TagNova[]>([]);
+  const [novaTagNome, setNovaTagNome] = useState("");
+  const [novaTagCor, setNovaTagCor] = useState("#5843FF");
+  const [tagErro, setTagErro] = useState("");
+
+  useEffect(() => {
+    async function fetchTags() {
+      try {
+        const res = await fetch("/api/tags");
+        if (res.ok) {
+          const data = await res.json();
+          setTagsExistentes(data);
+        }
+      } catch (err) {
+        console.error("Erro ao carregar tags:", err);
+      } finally {
+        setLoadingTags(false);
+      }
+    }
+    fetchTags();
+  }, []);
+
+  function toggleTagExistente(tag: TagExistente) {
+    setTagsSelecionadas((prev) => {
+      const jaSelecionada = prev.some((t) => t.id === tag.id);
+      return jaSelecionada
+        ? prev.filter((t) => t.id !== tag.id)
+        : [...prev, tag];
+    });
+  }
+
+  function adicionarTagNova() {
+    const nome = novaTagNome.trim();
+    setTagErro("");
+
+    if (!nome) {
+      setTagErro("O nome da tag é obrigatório.");
+      return;
+    }
+    if (!/^#[0-9A-Fa-f]{6}$/.test(novaTagCor)) {
+      setTagErro("Cor inválida. Use formato hexadecimal (ex: #FF0000).");
+      return;
+    }
+    const nomeRepetidoExistente = tagsExistentes.some(
+      (t) => t.nome.toLowerCase() === nome.toLowerCase(),
+    );
+    const nomeRepetidoNova = tagsNovas.some(
+      (t) => t.nome.toLowerCase() === nome.toLowerCase(),
+    );
+    if (nomeRepetidoExistente || nomeRepetidoNova) {
+      setTagErro("Já existe uma tag com este nome.");
+      return;
+    }
+
+    setTagsNovas((prev) => [...prev, { nome, cor: novaTagCor }]);
+    setNovaTagNome("");
+    setNovaTagCor("#5843FF");
+  }
+
+  function removerTagNova(index: number) {
+    setTagsNovas((prev) => prev.filter((_, i) => i !== index));
+  }
+
   // --- Date validation ---
   const validateStartEnd = (): { valid: boolean; message?: string } => {
     const zone = defaultZone;
@@ -94,7 +172,8 @@ export default function TaskForm({
       zone,
     }).set({ millisecond: 0 });
 
-    if (!startDt.isValid) return { valid: false, message: "Início Previsto inválido" };
+    if (!startDt.isValid)
+      return { valid: false, message: "Início Previsto inválido" };
 
     const hasEndDate = !!(watched.endDate && watched.endDate.trim());
     const hasEndTime = !!(watched.endTime && watched.endTime.trim());
@@ -115,7 +194,8 @@ export default function TaskForm({
         : "23:59:59.999";
     const endDt = DateTime.fromISO(`${endDatePart}T${endTimePart}`, { zone });
 
-    if (!endDt.isValid) return { valid: false, message: "Fim Previsto inválido" };
+    if (!endDt.isValid)
+      return { valid: false, message: "Fim Previsto inválido" };
     if (endDt < startDt) {
       return {
         valid: false,
@@ -145,7 +225,9 @@ export default function TaskForm({
       if (data.endDate || data.endTime) {
         const endDate = data.endDate ?? data.date;
         const endTime =
-          data.endTime ?? data.time ? data.endTime ?? data.time : "23:59:59.999";
+          data.endTime ?? data.time
+            ? data.endTime ?? data.time
+            : "23:59:59.999";
         const endDt = DateTime.fromISO(`${endDate}T${endTime}`, { zone });
 
         if (!endDt.isValid) {
@@ -159,6 +241,25 @@ export default function TaskForm({
           endUtcIso = endDtWithMs.toUTC().toISO({ suppressMilliseconds: false });
         }
       }
+
+      // Criar tags novas antes de criar a tarefa
+      const idsTagsCriadas: string[] = [];
+      for (const tag of tagsNovas) {
+        const res = await fetch("/api/tags", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(tag),
+        });
+        if (res.ok) {
+          const criada = await res.json();
+          idsTagsCriadas.push(criada.id);
+        }
+      }
+
+      const tagIds = [
+        ...tagsSelecionadas.map((t) => t.id),
+        ...idsTagsCriadas,
+      ];
 
       const payload: any = {
         titulo: data.titulo,
@@ -186,6 +287,20 @@ export default function TaskForm({
       }
 
       const created = await res.json();
+
+      // Associar tags à tarefa criada via ItemTag
+      if (tagIds.length > 0) {
+        await Promise.all(
+          tagIds.map((tagId) =>
+            fetch("/api/itemTag", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ tagId, tarefaId: created.id }),
+            }),
+          ),
+        );
+      }
+
       onCreated?.(created);
     } catch (err) {
       console.error(err);
@@ -247,7 +362,9 @@ export default function TaskForm({
             {...register("titulo", { required: "Título é obrigatório" })}
           />
           {errors.titulo && (
-            <div className={styles.error}>{(errors.titulo as any).message}</div>
+            <div className={styles.error}>
+              {(errors.titulo as any).message}
+            </div>
           )}
         </div>
 
@@ -385,6 +502,109 @@ export default function TaskForm({
           </div>
           <div className={styles.hint}>
             Pressione Enter ou clique em "+ Adicionar".
+          </div>
+        </div>
+
+        {/* Tags */}
+        <div className={`${styles.field} ${styles.full}`}>
+          <label>Tags</label>
+
+          {/* Tags existentes para selecionar */}
+          {loadingTags && (
+            <div className={styles.hint}>Carregando tags...</div>
+          )}
+          {!loadingTags && tagsExistentes.length > 0 && (
+            <div className={styles.tagExistentesLista}>
+              {tagsExistentes.map((tag) => {
+                const selecionada = tagsSelecionadas.some((t) => t.id === tag.id);
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    className={`${styles.tagChip} ${selecionada ? styles.tagChipSelecionada : ""}`}
+                    style={{ "--tag-cor": tag.cor } as React.CSSProperties}
+                    onClick={() => toggleTagExistente(tag)}
+                    aria-pressed={selecionada}
+                  >
+                    <span
+                      className={styles.tagDot}
+                      style={{ background: tag.cor }}
+                    />
+                    {tag.nome}
+                    {selecionada && (
+                      <span className={styles.tagCheck}>✓</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {!loadingTags && tagsExistentes.length === 0 && (
+            <div className={styles.hint}>Nenhuma tag cadastrada ainda.</div>
+          )}
+
+          {/* Tags novas adicionadas localmente */}
+          {tagsNovas.length > 0 && (
+            <ul className={styles.subtarefaLista} style={{ marginTop: 10 }}>
+              {tagsNovas.map((t, i) => (
+                <li key={i} className={styles.subtarefaItem}>
+                  <span
+                    className={styles.tagDotInline}
+                    style={{ background: t.cor }}
+                  />
+                  <span className={styles.subtarefaTitulo}>{t.nome}</span>
+                  <span className={styles.tagCorLabel}>{t.cor}</span>
+                  <button
+                    type="button"
+                    className={styles.subtarefaRemover}
+                    onClick={() => removerTagNova(i)}
+                    aria-label="Remover tag"
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {/* Input para criar nova tag */}
+          <div className={styles.tagNovaInput}>
+            <input
+              type="text"
+              placeholder="Nome da nova tag..."
+              value={novaTagNome}
+              onChange={(e) => {
+                setNovaTagNome(e.target.value);
+                setTagErro("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  adicionarTagNova();
+                }
+              }}
+            />
+            <div className={styles.tagCorWrapper}>
+              <input
+                type="color"
+                value={novaTagCor}
+                onChange={(e) => setNovaTagCor(e.target.value)}
+                className={styles.tagCorPicker}
+                title="Escolher cor"
+              />
+              <span className={styles.tagCorHex}>{novaTagCor}</span>
+            </div>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={adicionarTagNova}
+            >
+              + Criar tag
+            </button>
+          </div>
+          {tagErro && <div className={styles.error}>{tagErro}</div>}
+          <div className={styles.hint}>
+            Selecione tags existentes ou crie novas. As novas serão salvas ao criar a tarefa.
           </div>
         </div>
 
