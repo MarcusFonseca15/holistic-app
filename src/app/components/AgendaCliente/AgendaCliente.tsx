@@ -65,6 +65,7 @@ export default function AgendaClient() {
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<SelectedItem | null>(null);
   const [showEditForm, setShowEditForm] = useState(false);
+  const [expandedTasks, setExpandedTasks] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     fetchForDate(date, 1, q);
@@ -80,6 +81,21 @@ export default function AgendaClient() {
     return () => window.removeEventListener("agenda-refresh", handleRefresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, q, tagInput, searchType]);
+
+  // 
+  useEffect(() => {
+  setExpandedTasks((prev) => {
+    const next = new Set(prev);
+
+    tarefas.forEach((t) => {
+      if (!next.has(t.id)) {
+        next.add(t.id);
+      }
+    });
+
+    return next;
+  });
+}, [tarefas]);
 
   // Filtrar tarefas pelo dia selecionado (mesma lógica do backend)
   function filterTarefasByDate(tarefas: Tarefa[], targetDate: string, timezone: string): Tarefa[] {
@@ -245,6 +261,21 @@ export default function AgendaClient() {
       return newSet;
     });
   }
+
+  // Ocultar/mostrar subtarefas
+  function toggleSubtarefas(tarefaId: string) {
+  setExpandedTasks((prev) => {
+    const next = new Set(prev);
+
+    if (next.has(tarefaId)) {
+      next.delete(tarefaId);
+    } else {
+      next.add(tarefaId);
+    }
+
+    return next;
+  });
+}
 
   // Abrir formulário de edição
   function openEditForm(item: SelectedItem) {
@@ -707,6 +738,7 @@ export default function AgendaClient() {
                   const progress = calcProgress(t);
                   const subtCount = (t.subtarefas ?? []).length;
                   const doneCount = (t.subtarefas ?? []).filter((s) => s.estaConcluida).length;
+                  const isExpanded = expandedTasks.has(t.id);
 
                   const priorityClass = t.prioridade === "ALTA" ? `${styles.badge} ${styles["priority-high"]}` : `${styles.badge} ${styles.solid}`;
                   const statusClass = `${styles.badge} ${styles.status} ${t.status}`;
@@ -769,7 +801,7 @@ export default function AgendaClient() {
                         </div>
                       )}
 
-                      {subtCount > 0 && (
+                      {subtCount > 0 && isExpanded && (
                         <div className={styles.subtarefasContainer}>
                           <ul className={styles.subtarefasList}>
                             {(t.subtarefas ?? []).map((sub) => (
@@ -820,10 +852,28 @@ export default function AgendaClient() {
                       )}
 
                       <div className={styles.taskFooter}>
-                        <div>
-                          {subtCount > 0 ? `${doneCount}/${subtCount} subtarefa(s)` : "Sem subtarefas"}
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          {subtCount > 0
+                            ? `${doneCount}/${subtCount} subtarefa(s)`
+                            : "Sem subtarefas"}
+
+                          {subtCount > 0 && (
+                            <button
+                              type="button"
+                              className={styles.subtarefasToggle}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleSubtarefas(t.id);
+                              }}
+                            >
+                              {isExpanded ? "▲ Ocultar" : "▼ Mostrar"}
+                            </button>
+                          )}
                         </div>
-                        {subtCount > 1 && <div>{progress}%</div>}
+
+                        <div>
+                          {subtCount > 1 && <span>{progress}%</span>}
+                        </div>
                       </div>
                     </li>
                   );
