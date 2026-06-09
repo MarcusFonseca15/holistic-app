@@ -3,11 +3,8 @@ import {
   extrairHoraLocal,
 } from "@/app/utils/dates.utils";
 import {
-  calcularEmpurrao,
   type CompromissoRotina,
-  detectarColisao,
   type DiaSemana,
-  type NovoCompromisso,
 } from "@/app/utils/rotina.utils";
 import { prisma } from "@/lib/prisma";
 
@@ -46,55 +43,4 @@ export async function listarRotina(usuarioId: string): Promise<CompromissoRotina
   }));
  
   return [...compromissosTarefas, ...compromissosEventos];
-}
- 
-export async function verificarColisao(usuarioId: string, novo: NovoCompromisso) {
-  const existentes = await listarRotina(usuarioId);
-  return detectarColisao(novo, existentes);
-}
- 
-export async function aplicarEmpurrao(
-  usuarioId: string,
-  params: NovoCompromisso & { substituirId?: string },
-) {
-  const existentes = await listarRotina(usuarioId);
-  const base = params.substituirId
-    ? existentes.filter((c) => c.id !== params.substituirId)
-    : existentes;
- 
-  const resultado = calcularEmpurrao(params, base);
-  if (!resultado.sucesso) return resultado;
- 
-  await prisma.$transaction(
-    resultado.ajustes.map((ajuste) => {
-      const compromisso = existentes.find((c) => c.id === ajuste.id);
-      if (!compromisso) return prisma.$queryRaw`SELECT 1`;
-      if (compromisso.tipo === "TAREFA") {
-        return prisma.tarefa.update({
-          where: { id: ajuste.id },
-          data: { inicioPrevisto: montarDateTime(ajuste.novaHoraInicio), fimPrevisto: montarDateTime(ajuste.novaHoraFim) },
-        });
-      } else {
-        return prisma.evento.update({
-          where: { id: ajuste.id },
-          data: { dataInicio: montarDateTime(ajuste.novaHoraInicio), dataFim: montarDateTime(ajuste.novaHoraFim) },
-        });
-      }
-    }),
-  );
- 
-  if (params.substituirId) {
-    const alvo = existentes.find((c) => c.id === params.substituirId);
-    if (alvo?.tipo === "TAREFA") await prisma.tarefa.delete({ where: { id: params.substituirId } });
-    else if (alvo?.tipo === "EVENTO") await prisma.evento.delete({ where: { id: params.substituirId } });
-  }
- 
-  return resultado;
-}
- 
-function montarDateTime(hora: string): Date {
-  const [h, m] = hora.split(":").map(Number);
-  const d = new Date();
-  d.setUTCHours(h, m, 0, 0);
-  return d;
 }
