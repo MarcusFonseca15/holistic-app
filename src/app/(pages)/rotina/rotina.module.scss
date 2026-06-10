@@ -4,7 +4,7 @@
   grid-template-rows: auto auto 1fr;
   gap: 16px;
   min-height: 100vh;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-bg-light) 100%);
   box-sizing: border-box;
 }
 
@@ -52,6 +52,6 @@
 
 .titulo {
   margin: 0;
-  font-size: 22px;
-  color: #0f1724;
+  font-size: var(--font-size-xl);
+  color: var(--color-text-main);
 }

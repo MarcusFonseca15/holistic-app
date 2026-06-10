@@ -19,9 +19,9 @@
 }
 
 .modal {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
   width: 90%;
   max-width: 400px;
   animation: slideUp 0.3s ease;
@@ -44,13 +44,13 @@
   justify-content: space-between;
   align-items: center;
   padding: 20px 24px;
-  border-bottom: 1px solid rgba(93, 87, 107, 0.12);
+  border-bottom: 1px solid var(--color-border);
 
   h2 {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--font-size-md);
     font-weight: 700;
-    color: #0f172a;
+    color: var(--color-text-main);
   }
 }
 
@@ -59,19 +59,19 @@
   border: none;
   font-size: 24px;
   cursor: pointer;
-  color: #64748b;
+  color: var(--color-text-light);
   padding: 0;
   width: 32px;
   height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   transition: all 0.2s ease;
 
   &:hover:not(:disabled) {
     background: rgba(0, 0, 0, 0.05);
-    color: #0f172a;
+    color: var(--color-text-main);
   }
 
   &:disabled {
@@ -92,20 +92,20 @@
 
 .message {
   margin: 0 0 8px 0;
-  font-size: 16px;
+  font-size: var(--font-size-md);
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-text-main);
   line-height: 1.5;
 
   strong {
-    color: #ef4444;
+    color: var(--color-danger-text);
   }
 }
 
 .warning {
   margin: 0;
-  font-size: 13px;
-  color: #64748b;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
   line-height: 1.4;
 }
 
@@ -113,7 +113,7 @@
   display: flex;
   gap: 12px;
   padding: 16px 24px;
-  border-top: 1px solid rgba(93, 87, 107, 0.12);
+  border-top: 1px solid var(--color-border);
 }
 
 .btnCancel,
@@ -121,9 +121,9 @@
   flex: 1;
   padding: 12px 16px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   cursor: pointer;
   transition: all 0.2s ease;
 
@@ -134,11 +134,11 @@
 }
 
 .btnCancel {
-  background: rgba(88, 67, 255, 0.1);
-  color: #5843ff;
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  color: var(--color-primary);
 
   &:hover:not(:disabled) {
-    background: rgba(88, 67, 255, 0.2);
+    background: color-mix(in srgb, var(--color-primary) 20%, transparent);
   }
 
   &:active:not(:disabled) {
@@ -147,11 +147,12 @@
 }
 
 .btnDelete {
-  background: #ef4444;
+  background: var(--color-danger-text);
   color: white;
 
   &:hover:not(:disabled) {
-    background: #dc2626;
+    background: var(--color-danger-text);
+    opacity: 0.9;
     box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
   }
 

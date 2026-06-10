@@ -150,7 +150,7 @@ export async function buscarItensPorIntervalo(
     return DateTime.fromISO(a.start).toMillis() - DateTime.fromISO(b.start).toMillis();
   });
 
-  const total = (tarefasResult.total ?? tarefasResult.length ?? normalizedTarefas.length) + (eventosResult.total ?? eventosResult.length ?? normalizedEventos.length);
+  const total = ((tarefasResult as any).total ?? (tarefasResult as any).length ?? normalizedTarefas.length) + ((eventosResult as any).total ?? (eventosResult as any).length ?? normalizedEventos.length);
 
   return { items: combined, total, page, limit };
 }

@@ -1,5 +1,5 @@
 .bloco {
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   padding: 4px 7px;
   cursor: pointer;
   overflow: hidden;
@@ -16,17 +16,17 @@
 }
 
 .tarefa {
-  background: linear-gradient(135deg, #4f8ef7, #6cc1ff);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
   color: #fff;
 }
 
 .evento {
-  background: linear-gradient(135deg, #10b981, #34d399);
+  background: linear-gradient(135deg, var(--color-success), #34d399);
   color: #fff;
 }
 
 .titulo {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;

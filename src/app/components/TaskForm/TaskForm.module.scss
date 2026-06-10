@@ -1,30 +1,18 @@
 /* TaskForm.module.scss */
 
-/* Palette */
-$primary: #5843FF;
-$primary-600: #472fe6; /* slightly darker */
-$primary-100: #8C8CFF;
-$accent: #61E8E1;
-$text-1: #5D576B; /* primary text */
-$surface: #ffffff;
-$muted: #9b98a6;
-$danger-bg: #F7EBE8;
-$border: rgba(93, 87, 107, 0.12);
-
 .container {
   max-width: 720px;
   padding: 20px;
-  background: $surface;
-  border-radius: 12px;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
   box-shadow: 0 6px 18px rgba(89, 75, 180, 0.08);
-  color: $text-1;
-  font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial;
+  color: var(--color-text-muted);
 }
 
 .container h2 {
   margin: 0 0 18px;
-  font-size: 20px;
-  color: $primary;
+  font-size: var(--font-size-lg);
+  color: var(--color-primary);
 }
 
 .formGroup {
@@ -61,8 +49,8 @@ $border: rgba(93, 87, 107, 0.12);
   }
 
   label {
-    font-size: 13px;
-    color: $muted;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-light);
     font-weight: 600;
   }
 
@@ -74,11 +62,11 @@ $border: rgba(93, 87, 107, 0.12);
   select {
     height: 44px;
     padding: 8px 12px;
-    border-radius: 8px;
-    border: 1px solid $border;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
     background: #fff;
-    color: $text-1;
-    font-size: 14px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
     outline: none;
     transition: box-shadow 120ms ease, border-color 120ms ease;
     box-shadow: none;
@@ -93,21 +81,21 @@ $border: rgba(93, 87, 107, 0.12);
   input:focus,
   textarea:focus,
   select:focus {
-    border-color: $primary;
+    border-color: var(--color-primary);
     box-shadow: 0 6px 16px rgba(88, 67, 255, 0.08);
   }
 
   .hint {
-    font-size: 12px;
-    color: $muted;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-light);
   }
 
   .error {
-    font-size: 12px;
-    color: darken($primary, 14%); /* or a red if you prefer */
-    background: $danger-bg;
+    font-size: var(--font-size-xs);
+    color: var(--color-primary-dark); /* or a red if you prefer */
+    background: var(--color-danger-bg);
     padding: 6px 8px;
-    border-radius: 6px;
+    border-radius: var(--radius-xs);
     margin-top: 6px;
   }
 }
@@ -129,7 +117,7 @@ $border: rgba(93, 87, 107, 0.12);
   gap: 8px;
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   font-weight: 600;
   cursor: pointer;
   border: none;
@@ -138,7 +126,7 @@ $border: rgba(93, 87, 107, 0.12);
 
 .btnPrimary {
   @extend .button;
-  background: linear-gradient(180deg, $primary 0%, $primary-600 100%);
+  background: linear-gradient(180deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
   color: #fff;
   box-shadow: 0 6px 18px rgba(88, 67, 255, 0.16);
 
@@ -158,12 +146,12 @@ $border: rgba(93, 87, 107, 0.12);
 .btnSecondary {
   @extend .button;
   background: transparent;
-  color: $primary;
-  border: 1px solid rgba($primary, 0.12);
+  color: var(--color-primary);
+  border: 1px solid rgba(88, 67, 255, 0.12);
   background-color: rgba(140, 140, 255, 0.06);
 
   &:hover {
-    background: rgba($primary, 0.08);
+    background: rgba(88, 67, 255, 0.08);
   }
 }
 
@@ -175,8 +163,8 @@ $border: rgba(93, 87, 107, 0.12);
 }
 
 .labelMuted {
-  color: $muted;
-  font-size: 13px;
+  color: var(--color-text-light);
+  font-size: var(--font-size-xs);
 }
 
 /* Visual preview of conversion (local -> UTC) */
@@ -184,11 +172,11 @@ $border: rgba(93, 87, 107, 0.12);
   grid-column: 1 / -1;
   margin-top: 6px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(90deg, rgba(140,140,255,0.04), rgba(97,232,225,0.02));
-  border: 1px dashed rgba($primary, 0.06);
-  color: $text-1;
-  font-size: 13px;
+  border: 1px dashed rgba(88, 67, 255, 0.06);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
 
   .line {
     display: flex;
@@ -197,8 +185,8 @@ $border: rgba(93, 87, 107, 0.12);
     align-items: center;
     margin-bottom: 6px;
 
-    .left { color: $muted; }
-    .right { font-weight: 700; color: $primary; }
+    .left { color: var(--color-text-light); }
+    .right { font-weight: 700; color: var(--color-primary); }
   }
 }
 
@@ -217,35 +205,35 @@ $border: rgba(93, 87, 107, 0.12);
   align-items: center;
   gap: 8px;
   background: rgba(140, 140, 255, 0.06);
-  border: 1px solid $border;
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   padding: 8px 10px;
 }
 
 .subtarefaOrdem {
-  color: $muted;
-  font-size: 12px;
+  color: var(--color-text-light);
+  font-size: var(--font-size-xs);
   min-width: 16px;
 }
 
 .subtarefaTitulo {
   flex: 1;
-  font-size: 14px;
-  color: $text-1;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 
 .subtarefaRemover {
   background: none;
   border: none;
   cursor: pointer;
-  color: $muted;
-  font-size: 13px;
+  color: var(--color-text-light);
+  font-size: var(--font-size-xs);
   padding: 0 4px;
   line-height: 1;
   transition: color 120ms ease;
 
   &:hover {
-    color: darken($primary, 14%);
+    color: var(--color-primary-dark);
   }
 }
 
@@ -258,16 +246,16 @@ $border: rgba(93, 87, 107, 0.12);
     flex: 1;
     height: 44px;
     padding: 8px 12px;
-    border-radius: 8px;
-    border: 1px solid $border;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
     background: #fff;
-    color: $text-1;
-    font-size: 14px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
     outline: none;
     transition: box-shadow 120ms ease, border-color 120ms ease;
 
     &:focus {
-      border-color: $primary;
+      border-color: var(--color-primary);
       box-shadow: 0 6px 16px rgba(88, 67, 255, 0.08);
     }
   }
@@ -286,24 +274,24 @@ $border: rgba(93, 87, 107, 0.12);
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 20px;
-  border: 1px solid $border;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
   background: rgba(140, 140, 255, 0.04);
-  color: $text-1;
-  font-size: 13px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
   cursor: pointer;
   transition: border-color 120ms ease, background 120ms ease;
 
   &:hover {
-    border-color: rgba($primary, 0.3);
+    border-color: rgba(88, 67, 255, 0.3);
     background: rgba(140, 140, 255, 0.08);
   }
 }
 
 .tagChipSelecionada {
-  border-color: var(--tag-cor, #{$primary});
-  background: color-mix(in srgb, var(--tag-cor, #{$primary}) 12%, transparent);
-  color: $text-1;
+  border-color: var(--tag-cor, var(--color-primary));
+  background: color-mix(in srgb, var(--tag-cor, var(--color-primary)) 12%, transparent);
+  color: var(--color-text-muted);
   font-weight: 600;
 }
 
@@ -322,14 +310,14 @@ $border: rgba(93, 87, 107, 0.12);
 }
 
 .tagCheck {
-  font-size: 11px;
-  color: $primary;
+  font-size: var(--font-size-xs);
+  color: var(--color-primary);
   font-weight: 700;
 }
 
 .tagCorLabel {
-  font-size: 11px;
-  color: $muted;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
   font-family: monospace;
 }
 
@@ -343,16 +331,16 @@ $border: rgba(93, 87, 107, 0.12);
     flex: 1;
     height: 44px;
     padding: 8px 12px;
-    border-radius: 8px;
-    border: 1px solid $border;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
     background: #fff;
-    color: $text-1;
-    font-size: 14px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
     outline: none;
     transition: box-shadow 120ms ease, border-color 120ms ease;
 
     &:focus {
-      border-color: $primary;
+      border-color: var(--color-primary);
       box-shadow: 0 6px 16px rgba(88, 67, 255, 0.08);
     }
   }
@@ -364,8 +352,8 @@ $border: rgba(93, 87, 107, 0.12);
   gap: 6px;
   padding: 0 10px;
   height: 44px;
-  border-radius: 8px;
-  border: 1px solid $border;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
   background: #fff;
   cursor: pointer;
 }
@@ -381,8 +369,8 @@ $border: rgba(93, 87, 107, 0.12);
 }
 
 .tagCorHex {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-family: monospace;
-  color: $muted;
+  color: var(--color-text-light);
   min-width: 52px;
 }

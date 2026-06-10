@@ -425,9 +425,9 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
           const newEnd =
             found.end
               ? DateTime.fromISO(found.end, { zone: "utc" })
-                  .plus({ days: deltaDays })
-                  .toUTC()
-                  .toISO() ?? found.end
+                .plus({ days: deltaDays })
+                .toUTC()
+                .toISO() ?? found.end
               : undefined;
 
           addPendingOverride(m.id, newStart, newEnd, 5_000);
@@ -447,9 +447,9 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             const newEnd =
               p.end
                 ? DateTime.fromISO(p.end, { zone: "utc" })
-                    .plus({ days: deltaDays! })
-                    .toUTC()
-                    .toISO() ?? p.end
+                  .plus({ days: deltaDays! })
+                  .toUTC()
+                  .toISO() ?? p.end
                 : undefined;
 
             return { ...p, start: newStart, end: newEnd };
@@ -463,11 +463,11 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
         newStarts:
           Array.isArray(computedNewStarts) && computedNewStarts.length > 0
             ? computedNewStarts.map((n) => ({
-                id: n.id,
-                newStart: n.newStart,
-                newEnd: n.newEnd,
-                type: n.type,
-              }))
+              id: n.id,
+              newStart: n.newStart,
+              newEnd: n.newEnd,
+              type: n.type,
+            }))
             : undefined,
       };
 
@@ -502,7 +502,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
         const json = await res.json();
         const updated = json.updated ?? [];
         const failed = json.failed ?? [];
-        
+
         if (Array.isArray(updated) && updated.length > 0) {
           const updatedMapped: Array<Partial<CalendarItem> & { id: string }> = updated.map(
             (it: any) => {
@@ -706,7 +706,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
     console.log("More for", dateIso, itemsForDay);
   }, []);
 
-  
+
   const handleDeleteMultiple = async (items: CalendarItem[]) => {
     try {
       const tasks = items.filter(item => item.type === "task");
@@ -747,7 +747,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
 
       // ✅ Remove itens do estado
       const deletedIds = items.map(item => item.id);
-      setItems(prevItems => 
+      setItems(prevItems =>
         prevItems.filter(ev => !deletedIds.includes(ev.id))
       );
 
@@ -786,7 +786,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             onMoreClick={handleMoreClick}
             onEventClick={handleEventClick}
             onEventsChange={handleEventsChange}
-            onDatesSet={handleDatesSet}           
+            onDatesSet={handleDatesSet}
             onDeleteMultiple={handleDeleteMultiple}
           />
         </main>

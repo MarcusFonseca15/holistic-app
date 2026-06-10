@@ -1,7 +1,7 @@
 .profileContainer {
   min-height: 100vh;
   display: flex;
-  background: #f4f6ff;
+  background: var(--color-bg-app);
 }
 
 .profileMenu {
@@ -22,8 +22,8 @@
 }
 
 .sectionLabel {
-  color: #7c83a3;
-  font-size: 14px;
+  color: var(--color-text-light);
+  font-size: var(--font-size-sm);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 8px;
@@ -31,7 +31,7 @@
 
 .profileTitle {
   font-size: clamp(2rem, 2.5vw, 2.6rem);
-  color: #0f172a;
+  color: var(--color-text-main);
 }
 
 .profileMain {
@@ -43,9 +43,9 @@
 
 .profileCard,
 .futureBox {
-  background: #ffffff;
-  border-radius: 24px;
-  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
   padding: 28px;
 }
 
@@ -59,15 +59,15 @@
 
 .text {
   margin: 0 0 8px;
-  color: #334155;
+  color: var(--color-text-muted);
 }
 
 .textSpacing {
   margin: 0 0 12px;
-  color: #334155;
+  color: var(--color-text-muted);
 }
 
 .welcome {
   margin-top: 20px;
-  color: #475569;
+  color: var(--color-text-muted);
 }

@@ -2,32 +2,32 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background: #fff;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .header {
   display: grid;
   grid-template-columns: 52px repeat(7, 1fr);
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-border);
   position: sticky;
   top: 0;
-  background: #fff;
+  background: var(--color-surface);
   z-index: 2;
 }
 
 .headerHora {
-  border-right: 1px solid #e2e8f0;
+  border-right: 1px solid var(--color-border);
 }
 
 .headerDia {
   padding: 10px 0;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
-  color: #475569;
-  border-right: 1px solid #e2e8f0;
+  color: var(--color-text-muted);
+  border-right: 1px solid var(--color-border);
 
   &:last-child {
     border-right: none;
@@ -67,7 +67,7 @@
 }
 
 .colunaHoras {
-  border-right: 1px solid #e2e8f0;
+  border-right: 1px solid var(--color-border);
 }
 
 .slotHora {
@@ -77,14 +77,14 @@
   justify-content: flex-end;
   padding-right: 8px;
   font-size: 11px;
-  color: #000000;
+  color: var(--color-text-main);
   padding-top: 2px;
   box-sizing: border-box;
 }
 
 .colunaDia {
   position: relative;
-  border-right: 1px solid #e2e8f0;
+  border-right: 1px solid var(--color-border);
 
   &:last-child {
     border-right: none;
@@ -94,26 +94,26 @@
 .slot {
   width: 100%;
   box-sizing: border-box;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-bg-app);
   cursor: pointer;
   transition: background 0.1s;
 
   &:nth-child(even) {
-    border-bottom: 1px dashed #e2e8f0;
+    border-bottom: 1px dashed var(--color-border);
   }
 }
 
 .slotHover {
-  background: #eff6ff;
+  background: rgba(88, 67, 255, 0.05);
 }
 
 .preview {
   position: absolute;
   left: 3px;
   right: 3px;
-  border-radius: 6px;
-  background: rgba(79, 142, 247, 0.25);
-  border: 2px dashed #4f8ef7;
+  border-radius: var(--radius-xs);
+  background: rgba(88, 67, 255, 0.15);
+  border: 2px dashed var(--color-primary);
   pointer-events: none;
   z-index: 1;
 }

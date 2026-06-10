@@ -1,10 +1,5 @@
 /* VerticalMenu.module.scss */
 
-$primary-bg: #5843ff;
-$text-white: #ffffff;
-$accent-cyan: #61e8e1;
-$muted-purple: #8c8cff;
-
 .container {
   position: sticky;
   top: 0;
@@ -13,7 +8,7 @@ $muted-purple: #8c8cff;
   padding: 32px 20px;
   display: flex;
   flex-direction: column;
-  background-color: $primary-bg;
+  background-color: var(--color-primary);
   border-right: 1px solid rgba(255, 255, 255, 0.1);
   box-sizing: border-box;
 }
@@ -32,13 +27,13 @@ $muted-purple: #8c8cff;
 
   .appName {
     font-weight: 700;
-    font-size: 24px; 
+    font-size: var(--font-size-xl); 
     color: #ffffff;
     line-height: 1; 
   }
 
   .tagline {
-    font-size: 13px;
+    font-size: var(--font-size-xs);
     font-weight: 400; 
     color: rgba(255, 255, 255, 0.85); 
     margin-top: 4px;
@@ -57,9 +52,9 @@ $muted-purple: #8c8cff;
   align-items: center;
   gap: 18px; 
   padding: 16px 20px; 
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   text-decoration: none;
-  color: $text-white;
+  color: #ffffff;
   transition: all 0.2s ease-in-out;
 
   .icon {
@@ -68,7 +63,7 @@ $muted-purple: #8c8cff;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: $muted-purple;
+    color: var(--color-primary-light);
 
     svg {
       width: 100%;
@@ -77,7 +72,7 @@ $muted-purple: #8c8cff;
   }
 
   .label {
-    font-size: 17px; 
+    font-size: var(--font-size-md); 
     font-weight: 500;
   }
 
@@ -86,7 +81,7 @@ $muted-purple: #8c8cff;
     transform: translateX(4px); 
 
     .icon {
-      color: $text-white;
+      color: #ffffff;
     }
   }
 }
@@ -95,7 +90,7 @@ $muted-purple: #8c8cff;
   background: rgba(255, 255, 255, 0.2);
 
   .icon {
-    color: $accent-cyan;
+    color: var(--color-accent);
   }
 
   .label {
@@ -109,4 +104,4 @@ $muted-purple: #8c8cff;
   border-top: 1px solid rgba(255, 255, 255, 0.1); 
   display: flex;
   flex-direction: column;
-}
+}

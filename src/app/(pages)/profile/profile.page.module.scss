@@ -1,7 +1,7 @@
 .profileContainer {
   min-height: 100vh;
   display: flex;
-  background: #f4f6ff;
+  background: var(--color-bg-app);
 }
 
 .profileMenu {
@@ -22,8 +22,8 @@
 }
 
 .sectionLabel {
-  color: #7c83a3;
-  font-size: 14px;
+  color: var(--color-text-light);
+  font-size: var(--font-size-sm);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 8px;
@@ -31,7 +31,7 @@
 
 .profileTitle {
   font-size: clamp(2rem, 2.5vw, 2.6rem);
-  color: #0f172a;
+  color: var(--color-text-main);
 }
 
 .profileMain {
@@ -43,9 +43,9 @@
 
 .profileCard,
 .futureBox {
-  background: #ffffff;
-  border-radius: 24px;
-  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
   padding: 28px;
 }
 
@@ -63,24 +63,24 @@
 .avatarPlaceholder {
   width: 64px;
   height: 64px;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   display: grid;
   place-items: center;
-  font-size: 26px;
+  font-size: 1.625rem; /* 26px */
   font-weight: 700;
   color: #ffffff;
-  background: #5843ff;
+  background: var(--color-primary);
 }
 
 .userName {
   font-size: 1.55rem;
   font-weight: 700;
-  color: #101828;
+  color: var(--color-text-main);
   margin-bottom: 6px;
 }
 
 .userSubtitle {
-  color: #667085;
+  color: var(--color-text-light);
   font-size: 0.97rem;
 }
 
@@ -94,23 +94,23 @@
   display: grid;
   gap: 6px;
   padding: 18px 20px;
-  border-radius: 16px;
-  background: #f8fafc;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-light);
 }
 
 .fieldLabel {
-  color: #7c859c;
+  color: var(--color-text-light);
   font-size: 0.88rem;
 }
 
 .fieldValue {
-  color: #0f172a;
+  color: var(--color-text-main);
   font-size: 1rem;
   font-weight: 600;
 }
 
 .helpText {
-  color: #475569;
+  color: var(--color-text-muted);
   line-height: 1.7;
 }
 
@@ -126,27 +126,27 @@
 }
 
 .futureTitle {
-  color: #0f172a;
+  color: var(--color-text-main);
   margin: 0;
   font-size: 1.25rem;
 }
 
 .futureDescription {
-  color: #475569;
+  color: var(--color-text-muted);
   line-height: 1.75;
 }
 
 .futurePlaceholder {
   min-height: 220px;
-  border: 2px dashed #d1d5db;
-  border-radius: 20px;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-lg);
   display: grid;
   place-items: center;
-  color: #667085;
+  color: var(--color-text-light);
   text-align: center;
   padding: 28px 18px;
   font-size: 0.98rem;
-  background: #f8fafc;
+  background: var(--color-bg-light);
 }
 
 @media (max-width: 1060px) {

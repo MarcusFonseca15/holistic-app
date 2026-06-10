@@ -1,9 +1,5 @@
 /* LogoutButton.module.scss */
 
-$text-white: #ffffff;
-$muted-purple: #8c8cff;
-$danger-red: #ff5c5c; // Vermelho suave para o hover de logout
-
 .button {
   display: flex;
   align-items: center;
@@ -12,8 +8,8 @@ $danger-red: #ff5c5c; // Vermelho suave para o hover de logout
   width: 100%;
   background: transparent;
   border: none;
-  border-radius: 14px;
-  color: $text-white;
+  border-radius: var(--radius-md);
+  color: #ffffff;
   cursor: pointer;
   transition: all 0.2s ease-in-out;
   font-family: inherit; // Garante que herde a fonte do projeto
@@ -24,7 +20,7 @@ $danger-red: #ff5c5c; // Vermelho suave para o hover de logout
     display: flex;
     align-items: center;
     justify-content: center;
-    color: $muted-purple;
+    color: var(--color-primary-light);
     transition: color 0.2s ease;
 
     svg {
@@ -35,17 +31,17 @@ $danger-red: #ff5c5c; // Vermelho suave para o hover de logout
   }
 
   .label {
-    font-size: 17px; // Tamanho 17px igual às outras letras
+    font-size: var(--font-size-md); // Tamanho 16px igual às outras letras
     font-weight: 500;
   }
 
   &:hover {
-    background: rgba(255, 92, 92, 0.15); // Fundo vermelho bem sutil
-    color: $danger-red;
+    background: rgba(239, 68, 68, 0.15); // Fundo vermelho bem sutil
+    color: var(--color-danger-text);
     transform: translateX(4px); // Feedback de movimento igual ao menu
 
     .icon {
-      color: $danger-red;
+      color: var(--color-danger-text);
     }
   }
 
@@ -60,4 +56,4 @@ $danger-red: #ff5c5c; // Vermelho suave para o hover de logout
 
 @keyframes rotate {
   100% { transform: rotate(360deg); }
-}
+}

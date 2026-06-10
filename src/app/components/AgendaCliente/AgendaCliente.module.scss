@@ -1,11 +1,4 @@
 /* AgendaCliente.module.scss - atualizado */
-/* Paleta */
-$primary: #5843FF;
-$secondary: #8C8CFF;
-$accent-cyan: #61E8E1;
-$muted: #5D576B;
-$white: #ffffff;
-$muted-border: rgba(93, 87, 107, 0.08);
 
 /* Lista */
 .taskList {
@@ -22,9 +15,9 @@ $muted-border: rgba(93, 87, 107, 0.08);
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  background: $white;
-  border-radius: 12px;
-  border: 1px solid $muted-border;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
   box-shadow: 0 6px 18px rgba(89, 75, 180, 0.04);
   transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
   overflow: hidden;
@@ -53,11 +46,11 @@ $muted-border: rgba(93, 87, 107, 0.08);
   width: 28px;
   height: 28px;
   min-width: 28px;
-  border-radius: 6px;
-  background: rgba($primary, 0.08);
-  border: 1px solid rgba($primary, 0.16);
-  color: $primary;
-  font-size: 16px;
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
+  color: var(--color-primary);
+  font-size: var(--font-size-md);
   font-weight: 700;
   cursor: pointer;
   transition: all 100ms ease;
@@ -65,8 +58,8 @@ $muted-border: rgba(93, 87, 107, 0.08);
   margin-top: 2px;
 
   &:hover {
-    background: rgba($primary, 0.12);
-    border-color: rgba($primary, 0.24);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    border-color: color-mix(in srgb, var(--color-primary) 24%, transparent);
     transform: scale(1.05);
   }
 
@@ -81,18 +74,18 @@ $muted-border: rgba(93, 87, 107, 0.08);
   align-items: center;
   gap: 12px;
   padding: 8px 14px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba($accent-cyan, 0.12), rgba($primary, 0.08));
-  color: $primary;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 12%, transparent), color-mix(in srgb, var(--color-primary) 8%, transparent));
+  color: var(--color-primary);
   font-size: 15px;
   font-weight: 700;
-  box-shadow: 0 6px 18px rgba(88, 67, 255, 0.06);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Meta (descrição menor) */
 .taskMeta {
-  font-size: 13px;
-  color: $muted;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
   margin-top: 6px;
   line-height: 1.35;
   max-width: 100%;
@@ -108,9 +101,9 @@ $muted-border: rgba(93, 87, 107, 0.08);
 
 /* Badge base */
 .badge {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -124,13 +117,13 @@ $muted-border: rgba(93, 87, 107, 0.08);
 
 /* Badge variants */
 .badge.solid {
-  background: $primary;
-  color: $white;
+  background: var(--color-primary);
+  color: var(--color-surface);
 }
 
 .badge.light {
-  background: rgba($primary, 0.08);
-  color: $primary;
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  color: var(--color-primary);
 }
 
 /* Priority high (ALTA) */
@@ -146,8 +139,8 @@ $muted-border: rgba(93, 87, 107, 0.08);
 */
 .status {
   &.CONCLUIDA {
-    background: rgba(34, 197, 94, 0.12);
-    color: #22c55e;
+    background: var(--color-success-bg);
+    color: var(--color-success);
   }
   &.PENDENTE {
     background: rgba(255, 99, 99, 0.08);
@@ -155,7 +148,7 @@ $muted-border: rgba(93, 87, 107, 0.08);
   }
   &.EM_ANDAMENTO {
     background: rgba(99, 102, 241, 0.04);
-    color: $muted;
+    color: var(--color-text-muted);
   }
 }
 
@@ -163,15 +156,15 @@ $muted-border: rgba(93, 87, 107, 0.08);
 .progressWrap {
   width: 100%;
   height: 10px;
-  background: rgba($primary, 0.06);
-  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+  border-radius: var(--radius-full);
   overflow: hidden;
   margin-top: 6px;
 }
 
 .progressBar {
   height: 100%;
-  background: linear-gradient(90deg, $primary, $accent-cyan);
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
   transition: width 200ms ease;
   width: 0%;
 }
@@ -181,8 +174,8 @@ $muted-border: rgba(93, 87, 107, 0.08);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
-  color: $muted;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
   margin-top: 8px;
 }
 
@@ -204,39 +197,39 @@ $muted-border: rgba(93, 87, 107, 0.08);
 
 .pageBtn {
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
   border: 1px solid rgba(15, 23, 42, 0.06);
   cursor: pointer;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-text-main);
 }
 
 .pageBtn.active {
-  background: $primary;
-  color: $white;
+  background: var(--color-primary);
+  color: var(--color-surface);
   border-color: rgba(88, 67, 255, 0.16);
-  box-shadow: 0 6px 18px rgba(88, 67, 255, 0.06);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Arrow buttons */
 .pageArrow {
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
   border: 1px solid rgba(15, 23, 42, 0.04);
   cursor: pointer;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-text-main);
 }
 
 /* Busca input */
 .searchInput {
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   border: 1px solid #e6e9ef;
-  font-size: 14px;
-  color: #0f172a;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-main);
 }
 
 /* Botões comuns */
@@ -246,26 +239,26 @@ $muted-border: rgba(93, 87, 107, 0.08);
   justify-content: center;
   gap: 8px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   border: none;
   cursor: pointer;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   transition: all 150ms ease;
   text-decoration: none;
 }
 
 .buttonPrimary {
   @extend .button;
-  background: $primary;
-  color: $white;
-  box-shadow: 0 6px 18px rgba(88, 67, 255, 0.08);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .buttonGhost {
   @extend .button;
   background: transparent;
-  color: $white;
+  color: var(--color-surface);
   border: 1px solid rgba(88, 67, 255, 0.08);
 }
 
@@ -278,19 +271,19 @@ $muted-border: rgba(93, 87, 107, 0.08);
 
 .dateLabel {
   strong {
-    font-size: 16px;
-    color: $muted;
+    font-size: var(--font-size-md);
+    color: var(--color-text-muted);
     display: block;
   }
 }
 
-/* timezone chip — discreto, sem chamar muita atenção */
+/* timezone chip */
 .tzChip {
-  font-size: 13px;
+  font-size: var(--font-size-xs);
   color: #475569;
   background: rgba(99, 102, 241, 0.04);
   padding: 6px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   border: 1px solid rgba(15, 23, 42, 0.03);
 }
 
@@ -314,14 +307,14 @@ $muted-border: rgba(93, 87, 107, 0.08);
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  font-size: 13px;
-  color: $muted;
-  border-radius: 6px;
-  background: rgba($primary, 0.03);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--color-primary) 3%, transparent);
   transition: all 100ms ease;
 
   &:hover {
-    background: rgba($primary, 0.06);
+    background: color-mix(in srgb, var(--color-primary) 6%, transparent);
   }
 
   /* Quando concluída */
@@ -334,7 +327,7 @@ $muted-border: rgba(93, 87, 107, 0.08);
     }
 
     .subtarefaCheckbox {
-      color: #22c55e;
+      color: var(--color-success);
       font-weight: 700;
     }
   }
@@ -366,15 +359,15 @@ $muted-border: rgba(93, 87, 107, 0.08);
     padding: 12px;
   }
   .subtarefaItem {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 }
 
 /* Seleção e ações */
 .taskItem.selected {
-  background: rgba($accent-cyan, 0.45);
-  border-color: $accent-cyan;
-  box-shadow: 0 0 0 2px rgba($accent-cyan, 0.18);
+  background: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .subtarefaItem {
@@ -382,9 +375,9 @@ $muted-border: rgba(93, 87, 107, 0.08);
 }
 
 .subtarefaItem.selected {
-  background: rgba($accent-cyan, 0.45);
-  border: 1px solid $accent-cyan;
-  box-shadow: 0 0 0 2px rgba($accent-cyan, 0.18);
+  background: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border: 1px solid var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .selectCheckbox {
@@ -393,11 +386,11 @@ $muted-border: rgba(93, 87, 107, 0.08);
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
-  background: rgba($primary, 0.08);
-  border: 2px solid rgba($primary, 0.24);
-  color: $primary;
-  font-size: 14px;
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border: 2px solid color-mix(in srgb, var(--color-primary) 24%, transparent);
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
   font-weight: 700;
   cursor: pointer;
   transition: all 100ms ease;
@@ -408,13 +401,13 @@ $muted-border: rgba(93, 87, 107, 0.08);
   &:hover {
     opacity: 0.7;
     transform: scale(1.08);
-    border-color: $primary;
+    border-color: var(--color-primary);
   }
 
   &.checked {
-    background: $primary;
-    border-color: $primary;
-    color: $white;
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-surface);
     opacity: 1;
   }
 
@@ -434,8 +427,8 @@ $muted-border: rgba(93, 87, 107, 0.08);
   border-radius: 0;
   margin-bottom: 12px;
   font-weight: 600;
-  color: $primary;
-  font-size: 14px;
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
   gap: 12px;
   flex-wrap: wrap;
 }
@@ -451,22 +444,22 @@ $muted-border: rgba(93, 87, 107, 0.08);
   align-items: center;
   justify-content: center;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   border: none;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   cursor: pointer;
   transition: all 100ms ease;
 }
 
 .btnEdit {
-  background: $primary;
-  color: $white;
-  box-shadow: 0 4px 12px rgba($primary, 0.12);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  box-shadow: 0 4px 12px rgba(88, 67, 255, 0.12);
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba($primary, 0.16);
+    box-shadow: 0 6px 16px rgba(88, 67, 255, 0.16);
   }
 
   &:active {
@@ -516,8 +509,8 @@ $muted-border: rgba(93, 87, 107, 0.08);
 }
 
 .modalContent {
-  background: $white;
-  border-radius: 16px;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
   padding: 24px;
   max-width: 600px;
   width: 100%;
@@ -546,9 +539,9 @@ $muted-border: rgba(93, 87, 107, 0.08);
   width: 32px;
   height: 32px;
   border: none;
-  background: rgba($primary, 0.08);
-  border-radius: 8px;
-  color: $primary;
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border-radius: var(--radius-xs);
+  color: var(--color-primary);
   font-size: 20px;
   font-weight: 700;
   cursor: pointer;
@@ -559,7 +552,7 @@ $muted-border: rgba(93, 87, 107, 0.08);
   padding: 0;
 
   &:hover {
-    background: rgba($primary, 0.12);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
     transform: scale(1.05);
   }
 
@@ -575,21 +568,21 @@ $muted-border: rgba(93, 87, 107, 0.08);
   gap: 4px;
 
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 
-  background: rgba($primary, 0.08);
-  border: 1px solid rgba($primary, 0.12);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 12%, transparent);
 
-  color: $primary;
-  font-size: 12px;
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
   font-weight: 600;
 
   cursor: pointer;
   transition: all 120ms ease;
 
   &:hover {
-    background: rgba($primary, 0.12);
-    border-color: rgba($primary, 0.2);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    border-color: color-mix(in srgb, var(--color-primary) 20%, transparent);
     transform: translateY(-1px);
   }
 

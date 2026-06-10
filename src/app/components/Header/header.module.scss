@@ -3,7 +3,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 18px 28px;
-  border-bottom: 1px solid rgba(15, 23, 36, 0.04);
+  border-bottom: 1px solid var(--color-border);
   backdrop-filter: blur(6px);
 }
 
@@ -12,7 +12,7 @@
 }
 
 .solid {
-  background: #ffffff;
+  background: var(--color-surface);
 }
 
 .left {
@@ -24,23 +24,23 @@
 .logo {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
-  background: #5843ff;
+  background: var(--color-primary);
   color: white;
   font-weight: 800;
-  font-size: 20px;
+  font-size: var(--font-size-lg);
 }
 
 .brandTitle {
   font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem; /* 18px */
 }
 
 .subtitle {
-  font-size: 12px;
-  color: #6b7280;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
 }
 
 .right {
@@ -51,13 +51,13 @@
 
 .link {
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid rgba(15, 23, 36, 0.06);
   background: transparent;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   text-decoration: none;
-  color: #0f1724;
+  color: var(--color-text-main);
 }
 
 .primary {

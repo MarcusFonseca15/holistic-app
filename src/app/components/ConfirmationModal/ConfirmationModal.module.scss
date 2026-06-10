@@ -12,9 +12,9 @@
 }
 
 .modal {
-  background: var(--surface);
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
   max-width: 400px;
   width: 90%;
   overflow: hidden;
@@ -22,13 +22,13 @@
 
 .header {
   padding: 20px;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+  border-bottom: 1px solid var(--color-border);
 
   h2 {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--font-size-md);
     font-weight: 600;
-    color: var(--text);
+    color: var(--color-text-main);
   }
 }
 
@@ -37,8 +37,8 @@
 
   p {
     margin: 0;
-    font-size: 14px;
-    color: var(--text);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-main);
     line-height: 1.5;
   }
 }
@@ -47,7 +47,7 @@
   display: flex;
   gap: 12px;
   padding: 20px;
-  border-top: 1px solid rgba(15, 23, 42, 0.1);
+  border-top: 1px solid var(--color-border);
   justify-content: flex-end;
 }
 
@@ -55,8 +55,8 @@
 .btnConfirm {
   padding: 10px 20px;
   border: none;
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -68,7 +68,7 @@
 }
 
 .btnCancel {
-  background: var(--muted);
+  background: var(--color-text-light);
   color: white;
 
   &:hover:not(:disabled) {
@@ -77,20 +77,21 @@
 }
 
 .btnConfirm {
-  background: var(--primary);
+  background: var(--color-primary);
   color: white;
 
   &:hover:not(:disabled) {
-    background: #4a36e6;
+    background: var(--color-primary-dark);
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(88, 67, 255, 0.3);
+    box-shadow: var(--shadow-sm);
   }
 
   &.danger {
-    background: #ef4444;
+    background: var(--color-danger-text);
 
     &:hover:not(:disabled) {
-      background: #dc2626;
+      background: var(--color-danger-text);
+      opacity: 0.9;
       box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
     }
   }

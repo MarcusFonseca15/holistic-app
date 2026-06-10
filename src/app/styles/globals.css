@@ -7,15 +7,70 @@ aqui vamos definir regras, propriedades e estilos pra todo o projeto
 - comportamentos do body
 */
 
+:root {
+  /* 🎨 Paleta de Cores Coesas (Design Tokens) */
+  --color-primary: #5843FF;
+  --color-primary-dark: #472fe6;
+  --color-primary-light: #8C8CFF;
+  --color-accent: #61E8E1;
+  --color-text-main: #0f172a;
+  --color-text-muted: #5D576B;
+  --color-text-light: #9b98a6;
+  --color-surface: #ffffff;
+  --color-bg-app: #f4f6ff;
+  --color-bg-light: #FAFBFC;
+  --color-danger-bg: #F7EBE8;
+  --color-danger-text: #ef4444;
+  --color-border: rgba(93, 87, 107, 0.12);
+  
+  /* 🏷️ Status Colors */
+  --color-success: #22c55e;
+  --color-success-bg: rgba(34, 197, 94, 0.12);
+  --color-warning: #f59e0b;
+  --color-info: #60a5fa;
+
+  /* 📐 Escala Tipográfica (Remoção de disparidades pequenas) */
+  --font-family-sans: Inter, Roboto, system-ui, -apple-system, sans-serif;
+  --font-family-mono: monospace;
+
+  /* Base 1rem = 16px. Escala estruturada de tamanhos */
+  --font-size-xs: 0.75rem;   /* 12px - badges, detalhes finos, tags */
+  --font-size-sm: 0.875rem;  /* 14px - inputs, labels, parágrafos e textos normais */
+  --font-size-md: 1rem;      /* 16px - subseções, chip de usuário, botões */
+  --font-size-lg: 1.25rem;   /* 20px - títulos de cards, headers de modais */
+  --font-size-xl: 1.5rem;    /* 24px - títulos de páginas, marcas */
+  --font-size-xxl: 2.25rem;  /* 36px - hero/landing titles */
+
+  /* 📏 Padrões de Bordas e Sombras */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+
+  --shadow-sm: 0 2px 6px rgba(88, 67, 255, 0.12);
+  --shadow-md: 0 6px 18px rgba(89, 75, 180, 0.08);
+  --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.08);
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+html {
+  font-size: 16px; /* Define explicitamente a raiz de referência da aplicação (1rem = 16px) */
+}
+
 html, body {
   height: 100%;
   margin: 0;
   padding: 0;
+  background-color: var(--color-bg-app);
+  color: var(--color-text-main);
+  font-family: var(--font-family-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
