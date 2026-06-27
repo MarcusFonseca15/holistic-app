@@ -16,7 +16,7 @@ type FormValues = {
   prioridade?: "BAIXA" | "NORMAL" | "ALTA" | "MEDIA";
   ajusteAutomatico?: boolean;
   eRotina?: boolean;
-  frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL";
+  frequencia?: "NENHUMA" | "SEMANAL" | "MENSAL";
 };
 
 type Tarefa = {
@@ -280,8 +280,7 @@ export default function TaskFormWrapper({
         <div className={styles.formGroup}>
           <label>Frequência</label>
           <select {...register("frequencia")}>
-            <option value="NENHUMA">Nenhuma</option>
-            <option value="DIARIA">Diária</option>
+            <option value="NENHUMA">Nenhuma</option>          
             <option value="SEMANAL">Semanal</option>
             <option value="MENSAL">Mensal</option>
           </select>

@@ -31,7 +31,7 @@ type FormValues = {
   duracaoEstimadaEmMin?: number | null;
   prioridade?: "BAIXA" | "NORMAL" | "ALTA";
   ajusteAutomatico?: boolean;
-  frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL";
+  frequencia?: "NENHUMA" | "SEMANAL" | "MENSAL";
 };
 
 export default function TaskForm({
@@ -449,8 +449,7 @@ export default function TaskForm({
         <div className={styles.field}>
           <label>Frequência</label>
           <select {...register("frequencia")}>
-            <option value="NENHUMA">NENHUMA</option>
-            <option value="DIARIA">DIÁRIA</option>
+            <option value="NENHUMA">NENHUMA</option>         
             <option value="SEMANAL">SEMANAL</option>
             <option value="MENSAL">MENSAL</option>
           </select>

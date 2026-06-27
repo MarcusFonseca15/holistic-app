@@ -13,7 +13,7 @@ type FormValues = {
   horaFim?: string;
   eRotina?: boolean;
   local?: string;
-  frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL" | "ANUAL";
+  frequencia?: "NENHUMA" | "SEMANAL" | "MENSAL" | "ANUAL";
   timezone?: string;
 };
 
@@ -250,8 +250,7 @@ export default function EventoForm({
         <div className={styles.field}>
           <label>Frequência</label>
           <select {...register("frequencia")}>
-            <option value="NENHUMA">NENHUMA</option>
-            <option value="DIARIA">DIÁRIA</option>
+            <option value="NENHUMA">NENHUMA</option>         
             <option value="SEMANAL">SEMANAL</option>
             <option value="MENSAL">MENSAL</option>
             <option value="ANUAL">ANUAL</option>

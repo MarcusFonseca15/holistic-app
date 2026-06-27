@@ -13,7 +13,7 @@ type FormValues = {
   horaFim?: string;
   eRotina?: boolean;
   local?: string;
-  frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL" | "ANUAL";
+  frequencia?: "NENHUMA" | "SEMANAL" | "MENSAL" | "ANUAL";
 };
 
 type Evento = {
@@ -257,8 +257,7 @@ export default function EventFormWrapper({
         <div className={styles.formGroup}>
           <label>Frequência</label>
           <select {...register("frequencia")}>
-            <option value="NENHUMA">Nenhuma</option>
-            <option value="DIARIA">Diária</option>
+            <option value="NENHUMA">Nenhuma</option>           
             <option value="SEMANAL">Semanal</option>
             <option value="MENSAL">Mensal</option>
             <option value="ANUAL">Anual</option>
