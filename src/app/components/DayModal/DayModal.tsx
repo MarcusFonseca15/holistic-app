@@ -15,6 +15,7 @@ type DayModalProps = {
   onClose: () => void;
   onEditTarefa?: (tarefa: Tarefa) => void;
   onEditEvento?: (evento: Evento) => void;
+  onSetRefetch?: (fn: () => void) => void; 
 };
 
 export default function DayModal({
@@ -23,6 +24,7 @@ export default function DayModal({
   onClose,
   onEditTarefa,
   onEditEvento,
+  onSetRefetch,
 }: DayModalProps) {
   const {
     date,
@@ -39,6 +41,11 @@ export default function DayModal({
     toggleSubtarefa,
   } = useDayModal(initialDate, isOpen);
 
+  useEffect(() => {
+    onSetRefetch?.(fetchDayData);
+  }, [fetchDayData, onSetRefetch]);
+
+  
   const [expandedTarefaId, setExpandedTarefaId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("tarefas");
   const [confirmModal, setConfirmModal] = useState<{

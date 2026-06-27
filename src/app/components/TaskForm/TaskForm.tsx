@@ -190,9 +190,10 @@ export default function TaskForm({
     }
     fetchTags();
   }, []);
-
+ 
   useEffect(() => {
     if (!isEditing || !tarefaData?.id) return;
+
     async function fetchTagsAssociadas() {
       try {
         const res = await fetch(`/api/itemTag/porItem?tarefaId=${tarefaData!.id}`);
@@ -204,10 +205,11 @@ export default function TaskForm({
         console.error("Erro ao carregar tags associadas:", err);
       }
     }
+
     setItemTagsParaDeletar(new Set());
     setTagsParaAssociar(new Set());
     fetchTagsAssociadas();
-  }, [isEditing, tarefaData?.id]);
+  }, [isEditing, tarefaData?.id, tarefaData]); 
 
   function toggleDesassociarTag(itemTagId: string) {
     setItemTagsParaDeletar((prev) => {
@@ -351,7 +353,7 @@ export default function TaskForm({
         }
       }
 
-      if (isEditing && tarefaData?.id) {
+     if (isEditing && tarefaData?.id) {
         // ---- MODO EDIÇÃO ----
         const payload: any = {
           titulo: data.titulo,
@@ -361,11 +363,28 @@ export default function TaskForm({
           prioridade: data.prioridade,
           ajusteAutomatico: !!data.ajusteAutomatico,
           frequencia: data.frequencia,
-          subtarefas: subtarefasNovas.length > 0
-            ? subtarefasNovas.map((s) => ({ titulo: s.titulo, ordem: s.ordem }))
-            : undefined,
         };
 
+        const todasAsSubtarefas = [
+    ...subtarefasExistentes.map((s) => ({ 
+      id: s.id,
+      titulo: s.titulo, 
+      ordem: s.ordem,
+      estaConcluida: s.estaConcluida 
+    })),
+    ...subtarefasNovas.map((s) => ({ 
+      titulo: s.titulo, 
+      ordem: s.ordem 
+    })),
+  ];
+
+  if (todasAsSubtarefas.length > 0) {
+    payload.subtarefas = todasAsSubtarefas;
+  }
+
+        console.log("📤 Payload enviado:", payload);
+
+        // ✅ Fazer PUT
         const res = await fetch(`/api/tarefas/${tarefaData.id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -376,78 +395,73 @@ export default function TaskForm({
           let errorMsg = `Erro ao atualizar tarefa: ${res.status}`;
           try {
             const json = JSON.parse(await res.text());
-            console.log(json);
-            errorMsg = json.error || errorMsg;
+            errorMsg = json.error || json.message || errorMsg;
           } catch {}
           setSubmitError(`Erro: ${errorMsg}`);
           return;
         }
 
         const updated = await res.json();
+        console.log("📥 Resposta do PUT:", updated);
 
-        // Desassociar tags marcadas para remoção
-      if (itemTagsParaDeletar.size > 0) {
-        try {
-          await Promise.all(
-            Array.from(itemTagsParaDeletar).map(async (itemTagId) => {
-              const res = await fetch(`/api/itemTag/${itemTagId}`, { method: "DELETE" });
-              if (!res.ok) {
-                const text = await res.text();
-                let errorMsg = `Erro ao remover tag: ${res.status}`;
 
-                try {
-                  const json = JSON.parse(text);
-                  errorMsg = json.error || json.message || errorMsg;
-                } catch {
-                  errorMsg = text || errorMsg;
-                }
-
-                throw new Error(errorMsg);
-              }
-            }),
-          );
-        } catch (err) {
-          const message = err instanceof Error ? err.message : String(err);
-          setSubmitError(`Erro: ${message}`);
-          return;
+        // ✅ Remover subtarefas deletadas
+        if (itemTagsParaDeletar.size > 0) {
+          try {
+            await Promise.all(
+              Array.from(itemTagsParaDeletar).map(async (itemTagId) => {
+                const res = await fetch(`/api/itemTag/${itemTagId}`, { method: "DELETE" });
+                if (!res.ok) throw new Error(`Erro ao remover tag: ${res.status}`);
+              }),
+            );
+          } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            setSubmitError(`Erro: ${message}`);
+            return;
+          }
         }
-      }
 
-      const tagIdsNovasParaAssociar = [
-        ...idsTagsCriadas,
-        ...Array.from(tagsParaAssociar),
-      ];
-      if (tagIdsNovasParaAssociar.length > 0) {
-        try {
-          await Promise.all(
-            tagIdsNovasParaAssociar.map(async (tagId) => {
-              const res = await fetch("/api/itemTag", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ tagId, tarefaId: tarefaData.id }),
-              });
-              if (!res.ok) {
-                const text = await res.text();
-                let errorMsg = `Erro ao associar tag: ${res.status}`;
-
-                try {
-                  const json = JSON.parse(text);
-                  errorMsg = json.error || json.message || errorMsg;
-                } catch {
-                  errorMsg = text || errorMsg;
-                }
-
-                throw new Error(errorMsg);
-              }
-            }),
-          );
-        } catch (err) {
-          const message = err instanceof Error ? err.message : String(err);
-          setSubmitError(`Erro: ${message}`);
-          return;
+        // ✅ Associar novas tags
+        const tagIdsNovasParaAssociar = [
+          ...idsTagsCriadas,
+          ...Array.from(tagsParaAssociar),
+        ];
+        if (tagIdsNovasParaAssociar.length > 0) {
+          try {
+            await Promise.all(
+              tagIdsNovasParaAssociar.map(async (tagId) => {
+                const res = await fetch("/api/itemTag", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ tagId, tarefaId: tarefaData.id }),
+                });
+                if (!res.ok) throw new Error(`Erro ao associar tag: ${res.status}`);
+              }),
+            );
+          } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            setSubmitError(`Erro: ${message}`);
+            return;
+          }
         }
-      }
 
+        // ✅ NOVO: Refazer fetch da tarefa completa com subtarefas
+        try {
+          const resFresh = await fetch(`/api/tarefas/${tarefaData.id}`, {
+            method: "GET",
+          });
+
+          if (resFresh.ok) {
+            const tarefaCompleta = await resFresh.json();
+            console.log("✅ Tarefa completa com subtarefas:", tarefaCompleta);
+            onCreated?.(tarefaCompleta); // ✅ Passar a tarefa completa
+          } else {
+            onCreated?.(updated); // Fallback
+          }
+        } catch (err) {
+          console.error("Erro ao refazer fetch da tarefa:", err);
+          onCreated?.(updated); // Fallback
+        }
         
       } else {
         // ---- MODO CRIAÇÃO ----
