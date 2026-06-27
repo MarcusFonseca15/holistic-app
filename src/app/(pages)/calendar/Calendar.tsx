@@ -10,8 +10,8 @@ import CalendarMonthView, {
 import Greeting from "@/app/components/Greetings/Greetings";
 import VerticalMenu from "@/app/components/VerticalMenu/VerticalMenu";
 import DayModal from "@/app/components/DayModal/DayModal";
-import TaskFormWrapper from "@/app/components/TaskFormWrapper/TaskFormWrapper";
-import EventFormWrapper from "@/app/components/EventFormWrapper/EventFormWrapper";
+import TaskForm from "@/app/components/TaskForm/TaskForm"; 
+import EventForm from "@/app/components/EventForm/EventForm"; 
 import { Tarefa, Evento } from "@/types/dayModal";
 
 import styles from "./calendar.module.scss";
@@ -808,14 +808,9 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             className={styles.editModalContent}
             onClick={(e) => e.stopPropagation()}
           >
-            <TaskFormWrapper
-              initialDate={
-                (() => {
-                  const val = (editModalState.item as Tarefa).inicioPrevisto || new Date();
-                  if (val instanceof Date) return DateTime.fromJSDate(val).toISODate() ?? undefined;
-                  return DateTime.fromISO(String(val)).toISODate() ?? undefined;
-                })()
-              }
+            <TaskForm
+              key={editModalState.item.id}
+              defaultZone={zone} 
               tarefaData={editModalState.item as Tarefa}
               isEditing={true}
               onCreated={handleEditModalCreated}
@@ -832,14 +827,9 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             className={styles.editModalContent}
             onClick={(e) => e.stopPropagation()}
           >
-            <EventFormWrapper
-              initialDate={
-                (() => {
-                  const val = (editModalState.item as Evento).dataInicio || new Date();
-                  if (val instanceof Date) return DateTime.fromJSDate(val).toISODate() ?? undefined;
-                  return DateTime.fromISO(String(val)).toISODate() ?? undefined;
-                })()
-              }
+            <EventForm
+              key={editModalState.item.id}
+              defaultZone={zone} 
               eventoData={editModalState.item as Evento}
               isEditing={true}
               onCreated={handleEditModalCreated}
