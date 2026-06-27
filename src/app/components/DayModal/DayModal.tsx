@@ -121,20 +121,6 @@ export default function DayModal({
 
   // Formatar exibição do evento
   const formatEventoDisplay = (evento: Evento) => {
-    const allDay = isAllDay(evento.dataInicio, evento.dataFim);
-    const horaInicio = formatTime(evento.dataInicio);
-
-    if (allDay) {
-      // All day: não exibe hora
-      return `${evento.titulo}`;
-    }
-
-    if (horaInicio) {
-      // Com hora: exibe "HH:mm - Título"
-      return `${horaInicio} - ${evento.titulo}`;
-    }
-
-    // Sem hora: só o título
     return evento.titulo;
   };
 
@@ -439,10 +425,11 @@ export default function DayModal({
                       <div className={styles.itemInfo}>
                         <h3>{formatEventoDisplay(evento)}</h3>
                         <p className={styles.eventTime}>
+                          {isAllDay(evento.dataInicio, evento.dataFim) && "Dia todo"}
                           {!isAllDay(evento.dataInicio, evento.dataFim) &&
                             formatTime(evento.dataInicio) &&
-                            `${formatTime(evento.dataInicio)} • `}
-                          {evento.local && `${evento.local}`}
+                            `${formatTime(evento.dataInicio)} - ${formatTime(evento.dataFim)}`}
+                          {evento.local && ` • ${evento.local}`}
                         </p>
                       </div>
                     </div>
