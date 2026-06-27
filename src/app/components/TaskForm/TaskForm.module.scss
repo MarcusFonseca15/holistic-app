@@ -92,12 +92,24 @@
 
   .error {
     font-size: var(--font-size-xs);
-    color: var(--color-primary-dark); /* or a red if you prefer */
-    background: var(--color-danger-bg);
+    color: #dc2626;
+    background: rgba(220, 38, 38, 0.1);
     padding: 6px 8px;
     border-radius: var(--radius-xs);
+    border-left: 3px solid #dc2626;
     margin-top: 6px;
   }
+}
+
+/* ✅ Erro geral do formulário */
+.errorAlert {
+  font-size: var(--font-size-sm);
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.1);
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border-left: 4px solid #dc2626;
+  margin-bottom: 12px;
 }
 
 /* Controls row */
@@ -130,7 +142,7 @@
   color: #fff;
   box-shadow: 0 6px 18px rgba(88, 67, 255, 0.16);
 
-  &:hover {
+  &:hover:not(:disabled) {
     transform: translateY(-2px);
     box-shadow: 0 10px 26px rgba(88, 67, 255, 0.18);
   }
@@ -150,8 +162,13 @@
   border: 1px solid rgba(88, 67, 255, 0.12);
   background-color: rgba(140, 140, 255, 0.06);
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: rgba(88, 67, 255, 0.08);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 }
 
@@ -165,29 +182,6 @@
 .labelMuted {
   color: var(--color-text-light);
   font-size: var(--font-size-xs);
-}
-
-/* Visual preview of conversion (local -> UTC) */
-.preview {
-  grid-column: 1 / -1;
-  margin-top: 6px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, rgba(140,140,255,0.04), rgba(97,232,225,0.02));
-  border: 1px dashed rgba(88, 67, 255, 0.06);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-
-  .line {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    align-items: center;
-    margin-bottom: 6px;
-
-    .left { color: var(--color-text-light); }
-    .right { font-weight: 700; color: var(--color-primary); }
-  }
 }
 
 /* Subtarefas */
@@ -210,6 +204,11 @@
   padding: 8px 10px;
 }
 
+.subtarefaNova {
+  background: rgba(97, 232, 225, 0.06);
+  border-color: rgba(97, 232, 225, 0.2);
+}
+
 .subtarefaOrdem {
   color: var(--color-text-light);
   font-size: var(--font-size-xs);
@@ -220,6 +219,18 @@
   flex: 1;
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+}
+
+.subtarefaConcluida {
+  color: #10b981;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.subtarefaNovaLabel {
+  font-size: var(--font-size-xs);
+  color: #61e8e1;
+  font-weight: 600;
 }
 
 .subtarefaRemover {
@@ -233,7 +244,7 @@
   transition: color 120ms ease;
 
   &:hover {
-    color: var(--color-primary-dark);
+    color: #dc2626;
   }
 }
 
@@ -295,6 +306,12 @@
   font-weight: 600;
 }
 
+.tagChipRemover {
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.1);
+  color: #dc2626;
+}
+
 .tagDot {
   width: 10px;
   height: 10px;
@@ -313,6 +330,12 @@
   font-size: var(--font-size-xs);
   color: var(--color-primary);
   font-weight: 700;
+}
+
+.tagRemoverLabel {
+  font-size: var(--font-size-xs);
+  color: #dc2626;
+  font-weight: 600;
 }
 
 .tagCorLabel {
@@ -373,4 +396,8 @@
   font-family: monospace;
   color: var(--color-text-light);
   min-width: 52px;
+}
+
+.control {
+  // classe auxiliar se precisar
 }
