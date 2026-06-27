@@ -25,6 +25,7 @@ export type CalendarItem = {
   allDay?: boolean;
   color?: string;
   extended?: any;
+  eRotina?: boolean;
 };
 
 type Props = {

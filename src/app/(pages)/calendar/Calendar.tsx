@@ -734,7 +734,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
 
         <main className={styles.agendaMain}>
           <CalendarMonthView
-            events={applyOverridesTo(items)}
+            events={applyOverridesTo(items).filter((item) => !item.eRotina)}
             initialDate={initialDate}
             onMoreClick={handleMoreClick}
             onEventClick={handleEventClick}

@@ -79,8 +79,7 @@ export default function DayModal({
         start.minute === 0 &&
         start.second === 0 &&
         end.hour === 23 &&
-        end.minute === 59 &&
-        end.second === 59
+        end.minute === 59 
       );
     } catch {
       return false;
@@ -98,25 +97,6 @@ export default function DayModal({
     } catch {
       return "";
     }
-  };
-
-  // Formatar exibição da tarefa
-  const formatTarefaDisplay = (tarefa: Tarefa) => {
-    const allDay = isAllDay(tarefa.inicioPrevisto, tarefa.fimPrevisto);
-    const horaInicio = formatTime(tarefa.inicioPrevisto);
-
-    if (allDay) {
-      // All day: não exibe hora
-      return `${tarefa.titulo}`;
-    }
-
-    if (horaInicio) {
-      // Com hora: exibe "HH:mm - Título"
-      return `${horaInicio} - ${tarefa.titulo}`;
-    }
-
-    // Sem hora: só o título
-    return tarefa.titulo;
   };
 
   // Formatar exibição do evento
@@ -296,11 +276,17 @@ export default function DayModal({
                       }}
                     >
                       <div className={styles.itemContent}>
-                        <div className={styles.itemInfo}>
-                          <div className={styles.titleWithExpand}>
-                            <h3>{formatTarefaDisplay(tarefa)}</h3>
-                          </div>
+                        <div className={styles.itemInfo}>                         
+                            <h3>{tarefa.titulo}</h3>
+                            <p className={styles.taskTime}>                              
+                              {isAllDay(tarefa.inicioPrevisto, tarefa.fimPrevisto) && "Dia todo"}
+                              {!isAllDay(tarefa.inicioPrevisto, tarefa.fimPrevisto) &&
+                                formatTime(tarefa.inicioPrevisto) &&
+                                `${formatTime(tarefa.inicioPrevisto)} - ${formatTime(tarefa.fimPrevisto)}`}
+                            </p>                          
                         </div>
+
+                        
 
                         {/* ✅ Botão e Progresso DENTRO do card, na mesma linha */}
                         {hasSubtarefas && (
