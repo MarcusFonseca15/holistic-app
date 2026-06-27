@@ -808,9 +808,19 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             className={styles.editModalContent}
             onClick={(e) => e.stopPropagation()}
           >
+            {/* ✅ NOVO: Botão de fechar */}
+            <button
+              type="button"
+              className={styles.closeBtn}
+              onClick={handleCloseEditModal}
+              aria-label="Fechar"
+            >
+              ✕
+            </button>
+
             <TaskForm
               key={editModalState.item.id}
-              defaultZone={zone} 
+              defaultZone={zone}
               tarefaData={editModalState.item as Tarefa}
               isEditing={true}
               onCreated={handleEditModalCreated}
@@ -827,9 +837,19 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             className={styles.editModalContent}
             onClick={(e) => e.stopPropagation()}
           >
+            {/* ✅ NOVO: Botão de fechar */}
+            <button
+              type="button"
+              className={styles.closeBtn}
+              onClick={handleCloseEditModal}
+              aria-label="Fechar"
+            >
+              ✕
+            </button>
+
             <EventForm
               key={editModalState.item.id}
-              defaultZone={zone} 
+              defaultZone={zone}
               eventoData={editModalState.item as Evento}
               isEditing={true}
               onCreated={handleEditModalCreated}

@@ -386,32 +386,39 @@ export default function TaskForm({
         const updated = await res.json();
 
         // Desassociar tags marcadas para remoção
-        if (itemTagsParaDeletar.size > 0) {
-          const removals = await Promise.all(
+      if (itemTagsParaDeletar.size > 0) {
+        try {
+          await Promise.all(
             Array.from(itemTagsParaDeletar).map(async (itemTagId) => {
               const res = await fetch(`/api/itemTag/${itemTagId}`, { method: "DELETE" });
               if (!res.ok) {
-                let errorMsg = `Erro ao atualizar tarefa: ${res.status}`;
+                const text = await res.text();
+                let errorMsg = `Erro ao remover tag: ${res.status}`;
+
                 try {
-                  const json = JSON.parse(await res.text());
-                  errorMsg = json.error || errorMsg;
-                } catch {}
-                setSubmitError(`Erro: ${errorMsg}`);
-                return;
+                  const json = JSON.parse(text);
+                  errorMsg = json.error || json.message || errorMsg;
+                } catch {
+                  errorMsg = text || errorMsg;
+                }
+
+                throw new Error(errorMsg);
               }
-              return res;
             }),
           );
-          if (removals.length === 0) {
-            throw new Error("Nenhuma remoção de tag foi aplicada.");
-          }
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          setSubmitError(`Erro: ${message}`);
+          return;
         }
+      }
 
-        const tagIdsNovasParaAssociar = [
-          ...idsTagsCriadas,
-          ...Array.from(tagsParaAssociar),
-        ];
-        if (tagIdsNovasParaAssociar.length > 0) {
+      const tagIdsNovasParaAssociar = [
+        ...idsTagsCriadas,
+        ...Array.from(tagsParaAssociar),
+      ];
+      if (tagIdsNovasParaAssociar.length > 0) {
+        try {
           await Promise.all(
             tagIdsNovasParaAssociar.map(async (tagId) => {
               const res = await fetch("/api/itemTag", {
@@ -421,14 +428,27 @@ export default function TaskForm({
               });
               if (!res.ok) {
                 const text = await res.text();
-                throw new Error(text || `Erro ao associar tag: ${res.status}`);
+                let errorMsg = `Erro ao associar tag: ${res.status}`;
+
+                try {
+                  const json = JSON.parse(text);
+                  errorMsg = json.error || json.message || errorMsg;
+                } catch {
+                  errorMsg = text || errorMsg;
+                }
+
+                throw new Error(errorMsg);
               }
-              return res;
             }),
           );
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          setSubmitError(`Erro: ${message}`);
+          return;
         }
+      }
 
-        onCreated?.(updated);
+        
       } else {
         // ---- MODO CRIAÇÃO ----
         const tagIds = [
