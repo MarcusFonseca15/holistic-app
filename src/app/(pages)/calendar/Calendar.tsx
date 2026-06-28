@@ -254,7 +254,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
         const mappedFromServer: CalendarItem[] = data.map((it: any) => {
           const rawEnd =
             typeof it.end === "string" && it.end.trim() === "" ? undefined : it.end;
-
+          console.log(it);
           return {
             id: String(it.id),
             type: it.type === "event" ? "event" : "task",
@@ -263,6 +263,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             end: rawEnd,
             allDay: !!it.allDay,
             masterId: it.masterId ?? null,
+            eRotina: !!it.extended.eRotina,
           };
         });
 
