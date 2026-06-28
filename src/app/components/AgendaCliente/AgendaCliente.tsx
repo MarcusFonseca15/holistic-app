@@ -333,24 +333,20 @@ export default function AgendaClient() {
     }
   }
 
-  // Handler para atualização de tarefa via formulário
+    // Handler para atualização de tarefa via formulário
   async function handleUpdateTarefa(updatedData: any) {
     if (!editingItem || editingItem.type !== "tarefa") return;
 
     try {
-      const res = await fetch(`/api/tarefas/${editingItem.data.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedData),
-      });
+      // ✅ NÃO fazer PUT aqui! O TaskForm já fez
+      // Apenas atualizar o estado local com os dados retornados
+      setTarefas((prev) =>
+        prev.map((t) => (t.id === updatedData.id ? updatedData : t))
+      );
+      closeEditForm();
 
-      if (res.ok) {
-        const updated = await res.json();
-        setTarefas((prev) =>
-          prev.map((t) => (t.id === updated.id ? updated : t))
-        );
-        closeEditForm();
-      }
+      // Opcional: recarregar a lista se quiser garantir sincronização
+      // fetchForDate(date, 1, q);
     } catch (err) {
       console.error("Erro ao atualizar tarefa:", err);
     }
@@ -361,19 +357,15 @@ export default function AgendaClient() {
     if (!editingItem || editingItem.type !== "evento") return;
 
     try {
-      const res = await fetch(`/api/eventos/${editingItem.data.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedData),
-      });
+      // ✅ NÃO fazer PUT aqui! O EventForm já fez
+      // Apenas atualizar o estado local
+      setEventos((prev) =>
+        prev.map((e) => (e.id === updatedData.id ? updatedData : e))
+      );
+      closeEditForm();
 
-      if (res.ok) {
-        const updated = await res.json();
-        setEventos((prev) =>
-          prev.map((e) => (e.id === updated.id ? updated : e))
-        );
-        closeEditForm();
-      }
+      // Opcional: recarregar a lista
+      // fetchForDate(date, 1, q);
     } catch (err) {
       console.error("Erro ao atualizar evento:", err);
     }

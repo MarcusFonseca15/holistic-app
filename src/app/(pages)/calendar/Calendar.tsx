@@ -10,8 +10,8 @@ import CalendarMonthView, {
 import Greeting from "@/app/components/Greetings/Greetings";
 import VerticalMenu from "@/app/components/VerticalMenu/VerticalMenu";
 import DayModal from "@/app/components/DayModal/DayModal";
-import TaskFormWrapper from "@/app/components/TaskFormWrapper/TaskFormWrapper";
-import EventFormWrapper from "@/app/components/EventFormWrapper/EventFormWrapper";
+import TaskForm from "@/app/components/TaskForm/TaskForm"; 
+import EventForm from "@/app/components/EventForm/EventForm"; 
 import { Tarefa, Evento } from "@/types/dayModal";
 
 import styles from "./calendar.module.scss";
@@ -141,6 +141,7 @@ type PendingOverride = {
  * Componente Calendar
  * -------------------------------------------------------------------------- */
 
+
 type CalendarProps = {
   nomeUsuario: string | null;
   initialDate: string;
@@ -151,6 +152,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
   // Período visível atual (ISO UTC)
   const [currentRange, setCurrentRange] = useState<{ start?: string; end?: string }>({});
   const currentRangeRef = useRef<{ start?: string; end?: string }>({});
+  const dayModalRefetchRef = useRef<((date: string) => void) | null>(null);
 
   // Eventos do calendário
   const [items, setItems] = useState<CalendarItem[]>([]);
@@ -618,89 +620,40 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
   }, []);
 
   const handleEditModalCreated = useCallback(
-    async (payload: any) => {
-      try {
-        if (editModalState.type === "tarefa" && editModalState.item) {
-          // Fazer PUT para atualizar tarefa
-          const response = await fetch(
-            `/api/tarefas/${(editModalState.item as Tarefa).id}`,
-            {
-              method: "PUT",
-              credentials: "include",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify(payload),
-            }
-          );
+  async (tarefaOuEventoAtualizado: any) => {
+    try {
+      console.log("✅ Item atualizado:", tarefaOuEventoAtualizado);
 
-          if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.error || "Erro ao atualizar tarefa");
-          }
+      // ✅ Fechar o modal de edição
+      setEditModalState({
+        isOpen: false,
+        type: null,
+        item: null,
+      });
 
-          const tarefaAtualizada = await response.json();
-          console.log("✅ Tarefa atualizada:", tarefaAtualizada);
-
-          // Fechar modal de edição e reabrir modal de dia
-          handleCloseEditModal();
-          setDayModalState((prev) => ({
-            ...prev,
-            isOpen: true,
-          }));
-
-          // Recarregar dados do calendário se estiver em um range
-          if (currentRangeRef.current.start && currentRangeRef.current.end) {
-            await loadEventsForRange(
-              currentRangeRef.current.start,
-              currentRangeRef.current.end,
-            );
-          }
-        } else if (editModalState.type === "evento" && editModalState.item) {
-          // Fazer PUT para atualizar evento
-          const response = await fetch(
-            `/api/eventos/${(editModalState.item as Evento).id}`,
-            {
-              method: "PUT",
-              credentials: "include",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify(payload),
-            }
-          );
-
-          if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.error || "Erro ao atualizar evento");
-          }
-
-          const eventoAtualizado = await response.json();
-          console.log("✅ Evento atualizado:", eventoAtualizado);
-
-          // Fechar modal de edição e reabrir modal de dia
-          handleCloseEditModal();
-          setDayModalState((prev) => ({
-            ...prev,
-            isOpen: true,
-          }));
-
-          // Recarregar dados do calendário se estiver em um range
-          if (currentRangeRef.current.start && currentRangeRef.current.end) {
-            await loadEventsForRange(
-              currentRangeRef.current.start,
-              currentRangeRef.current.end,
-            );
-          }
-        }
-      } catch (err) {
-        const errorMsg = (err as Error).message;
-        console.error("❌ Erro ao atualizar:", errorMsg);
-        alert(`Erro ao atualizar: ${errorMsg}`);
+      // ✅ Refazer fetch do DayModal
+      if (dayModalState.isOpen) {
+        dayModalRefetchRef.current?.(dayModalState.date); // ✅ Passar a data
       }
-    },
-    [editModalState, handleCloseEditModal, loadEventsForRange]
-  );
+
+      // Recarregar calendário
+      if (currentRangeRef.current.start && currentRangeRef.current.end) {
+        await loadEventsForRange(
+          currentRangeRef.current.start,
+          currentRangeRef.current.end,
+        );
+      }
+    } catch (err) {
+      let errorMsg = "Erro ao atualizar";
+      if (err instanceof Error) {
+        errorMsg = err.message;
+      }
+      console.error("❌ Erro ao atualizar:", errorMsg);
+      alert(`Erro: ${errorMsg}`);
+    }
+  },
+  [loadEventsForRange, dayModalState.isOpen]
+);
 
   const handleMoreClick = useCallback((dateIso: string, itemsForDay: CalendarItem[]) => {
     console.log("More for", dateIso, itemsForDay);
@@ -781,7 +734,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
 
         <main className={styles.agendaMain}>
           <CalendarMonthView
-            events={applyOverridesTo(items)}
+            events={applyOverridesTo(items).filter((item) => !item.eRotina)}
             initialDate={initialDate}
             onMoreClick={handleMoreClick}
             onEventClick={handleEventClick}
@@ -799,6 +752,9 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
         onClose={handleCloseDayModal}
         onEditTarefa={handleEditTarefa}
         onEditEvento={handleEditEvento}
+        onSetRefetch={(fn) => {
+        dayModalRefetchRef.current = fn;
+      }}
       />
 
       {/* Modal de edição - Tarefa */}
@@ -808,14 +764,19 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             className={styles.editModalContent}
             onClick={(e) => e.stopPropagation()}
           >
-            <TaskFormWrapper
-              initialDate={
-                (() => {
-                  const val = (editModalState.item as Tarefa).inicioPrevisto || new Date();
-                  if (val instanceof Date) return DateTime.fromJSDate(val).toISODate() ?? undefined;
-                  return DateTime.fromISO(String(val)).toISODate() ?? undefined;
-                })()
-              }
+            {/* ✅ NOVO: Botão de fechar */}
+            <button
+              type="button"
+              className={styles.closeBtn}
+              onClick={handleCloseEditModal}
+              aria-label="Fechar"
+            >
+              ✕
+            </button>
+
+            <TaskForm
+              key={editModalState.item.id}
+              defaultZone={zone}
               tarefaData={editModalState.item as Tarefa}
               isEditing={true}
               onCreated={handleEditModalCreated}
@@ -832,14 +793,19 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             className={styles.editModalContent}
             onClick={(e) => e.stopPropagation()}
           >
-            <EventFormWrapper
-              initialDate={
-                (() => {
-                  const val = (editModalState.item as Evento).dataInicio || new Date();
-                  if (val instanceof Date) return DateTime.fromJSDate(val).toISODate() ?? undefined;
-                  return DateTime.fromISO(String(val)).toISODate() ?? undefined;
-                })()
-              }
+            {/* ✅ NOVO: Botão de fechar */}
+            <button
+              type="button"
+              className={styles.closeBtn}
+              onClick={handleCloseEditModal}
+              aria-label="Fechar"
+            >
+              ✕
+            </button>
+
+            <EventForm
+              key={editModalState.item.id}
+              defaultZone={zone}
               eventoData={editModalState.item as Evento}
               isEditing={true}
               onCreated={handleEditModalCreated}

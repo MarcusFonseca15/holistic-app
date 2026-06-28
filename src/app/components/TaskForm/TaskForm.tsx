@@ -30,9 +30,8 @@ type TagNova = {
   cor: string;
 };
 
-// itemTag retornado pela rota /api/itemTag/porItem
 type ItemTagAssociado = {
-  id: string; // id do itemTag
+  id: string;
   tagId: string;
   tag: TagExistente;
 };
@@ -60,7 +59,7 @@ type FormValues = {
   duracaoEstimadaEmMin?: number | null;
   prioridade?: "BAIXA" | "NORMAL" | "ALTA";
   ajusteAutomatico?: boolean;
-  frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL";
+  frequencia?: "NENHUMA" | "SEMANAL" | "MENSAL";
 };
 
 // ---- Helpers ----
@@ -95,23 +94,28 @@ export default function TaskForm({
   onCreated?: (created: any) => void;
   onCancel?: () => void;
 }) {
-  // Converte datas da tarefa existente de UTC para o timezone local
+  // ✅ Estado para erros do formulário
+  const [submitError, setSubmitError] = useState<string>("");
+
   const startLocal = convertUTCToLocal(tarefaData?.inicioPrevisto, defaultZone);
   const endLocal = convertUTCToLocal(tarefaData?.fimPrevisto, defaultZone);
+
+  const fallbackDate = initialDate || DateTime.now().setZone(defaultZone).toISODate() || "";
 
   const {
     register,
     handleSubmit,
     watch,
     control,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     defaultValues: {
       titulo: tarefaData?.titulo ?? "",
       descricao: tarefaData?.descricao ?? "",
-      date: startLocal.date || initialDate || DateTime.now().setZone(defaultZone).toISODate() || "",
+      date: startLocal.date || fallbackDate,
       time: startLocal.time || "",
-      endDate: endLocal.date || "",
+      endDate: endLocal.date || fallbackDate, // ✅ Preenche com data atual
       endTime: endLocal.time || "",
       duracaoEstimadaEmMin: tarefaData?.duracaoEstimadaEmMin ?? 60,
       prioridade: (tarefaData?.prioridade as any) ?? "NORMAL",
@@ -122,19 +126,23 @@ export default function TaskForm({
 
   const watched = watch();
 
+  // ✅ Sincroniza endDate com date automaticamente
+  useEffect(() => {
+    if (watched.date && !endLocal.date) {
+      setValue("endDate", watched.date);
+    }
+  }, [watched.date, endLocal.date, setValue]);
+
   // ---- Subtarefas ----
 
-  // Existentes (carregadas da tarefa) — podem ser deletadas
   const [subtarefasExistentes, setSubtarefasExistentes] = useState<SubtarefaExistente[]>(
     tarefaData?.subtarefas ?? [],
   );
-  // Novas adicionadas localmente no form
   const [subtarefasNovas, setSubtarefasNovas] = useState<SubtarefaLocal[]>([]);
   const [novaSubtarefa, setNovaSubtarefa] = useState("");
 
   async function removerSubtarefaExistente(id: string) {
     if (isEditing) {
-      // Deleta imediatamente na API
       await fetch(`/api/subtarefas/${id}`, { method: "DELETE" });
     }
     setSubtarefasExistentes((prev) => prev.filter((s) => s.id !== id));
@@ -160,18 +168,10 @@ export default function TaskForm({
 
   const [tagsExistentes, setTagsExistentes] = useState<TagExistente[]>([]);
   const [loadingTags, setLoadingTags] = useState(true);
-
-  // Em modo edição: itemTags já associados à tarefa
   const [itemTagsAssociados, setItemTagsAssociados] = useState<ItemTagAssociado[]>([]);
-  // IDs de itemTags marcados para desassociar (deletar)
   const [itemTagsParaDeletar, setItemTagsParaDeletar] = useState<Set<string>>(new Set());
-  // IDs de tags existentes selecionadas para associar no modo edição
   const [tagsParaAssociar, setTagsParaAssociar] = useState<Set<string>>(new Set());
-
-  // Em modo criação: tags selecionadas nos chips
   const [tagsSelecionadas, setTagsSelecionadas] = useState<TagExistente[]>([]);
-
-  // Tags novas a criar (ambos os modos)
   const [tagsNovas, setTagsNovas] = useState<TagNova[]>([]);
   const [novaTagNome, setNovaTagNome] = useState("");
   const [novaTagCor, setNovaTagCor] = useState("#5843FF");
@@ -190,9 +190,10 @@ export default function TaskForm({
     }
     fetchTags();
   }, []);
-
+ 
   useEffect(() => {
     if (!isEditing || !tarefaData?.id) return;
+
     async function fetchTagsAssociadas() {
       try {
         const res = await fetch(`/api/itemTag/porItem?tarefaId=${tarefaData!.id}`);
@@ -204,12 +205,12 @@ export default function TaskForm({
         console.error("Erro ao carregar tags associadas:", err);
       }
     }
+
     setItemTagsParaDeletar(new Set());
     setTagsParaAssociar(new Set());
     fetchTagsAssociadas();
-  }, [isEditing, tarefaData?.id]);
+  }, [isEditing, tarefaData?.id, tarefaData]); 
 
-  // Modo edição: toggle desassociação ou associação de tag existente
   function toggleDesassociarTag(itemTagId: string) {
     setItemTagsParaDeletar((prev) => {
       const next = new Set(prev);
@@ -252,7 +253,10 @@ export default function TaskForm({
   function adicionarTagNova() {
     const nome = novaTagNome.trim();
     setTagErro("");
-    if (!nome) { setTagErro("O nome da tag é obrigatório."); return; }
+    if (!nome) {
+      setTagErro("O nome da tag é obrigatório.");
+      return;
+    }
     if (!/^#[0-9A-Fa-f]{6}$/.test(novaTagCor)) {
       setTagErro("Cor inválida. Use formato hexadecimal (ex: #FF0000).");
       return;
@@ -260,7 +264,10 @@ export default function TaskForm({
     const repetido =
       tagsExistentes.some((t) => t.nome.toLowerCase() === nome.toLowerCase()) ||
       tagsNovas.some((t) => t.nome.toLowerCase() === nome.toLowerCase());
-    if (repetido) { setTagErro("Já existe uma tag com este nome."); return; }
+    if (repetido) {
+      setTagErro("Já existe uma tag com este nome.");
+      return;
+    }
     setTagsNovas((prev) => [...prev, { nome, cor: novaTagCor }]);
     setNovaTagNome("");
     setNovaTagCor("#5843FF");
@@ -308,6 +315,7 @@ export default function TaskForm({
 
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     try {
+      setSubmitError(""); // ✅ Limpa erro anterior
       const zone = defaultZone;
 
       const startLocalIso = data.time && data.time.trim()
@@ -324,7 +332,7 @@ export default function TaskForm({
         if (endDt.isValid) {
           const endDtWithMs = endDt.set({ millisecond: 999 });
           if (endDtWithMs < startDt) {
-            alert("Fim Previsto deve ser posterior ou igual ao Início Previsto");
+            setSubmitError("Fim Previsto deve ser posterior ou igual ao Início Previsto"); // ✅ Erro no form
             return;
           }
           endUtcIso = endDtWithMs.toUTC().toISO({ suppressMilliseconds: false });
@@ -345,7 +353,7 @@ export default function TaskForm({
         }
       }
 
-      if (isEditing && tarefaData?.id) {
+     if (isEditing && tarefaData?.id) {
         // ---- MODO EDIÇÃO ----
         const payload: any = {
           titulo: data.titulo,
@@ -355,12 +363,28 @@ export default function TaskForm({
           prioridade: data.prioridade,
           ajusteAutomatico: !!data.ajusteAutomatico,
           frequencia: data.frequencia,
-          // Subtarefas novas são sincronizadas via AtualizarTarefaSchema
-          subtarefas: subtarefasNovas.length > 0
-            ? subtarefasNovas.map((s) => ({ titulo: s.titulo, ordem: s.ordem }))
-            : undefined,
         };
 
+        const todasAsSubtarefas = [
+    ...subtarefasExistentes.map((s) => ({ 
+      id: s.id,
+      titulo: s.titulo, 
+      ordem: s.ordem,
+      estaConcluida: s.estaConcluida 
+    })),
+    ...subtarefasNovas.map((s) => ({ 
+      titulo: s.titulo, 
+      ordem: s.ordem 
+    })),
+  ];
+
+  if (todasAsSubtarefas.length > 0) {
+    payload.subtarefas = todasAsSubtarefas;
+  }
+
+        console.log("📤 Payload enviado:", payload);
+
+        // ✅ Fazer PUT
         const res = await fetch(`/api/tarefas/${tarefaData.id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -368,51 +392,77 @@ export default function TaskForm({
         });
 
         if (!res.ok) {
-          const text = await res.text();
-          throw new Error(text || `Erro ao atualizar tarefa: ${res.status}`);
+          let errorMsg = `Erro ao atualizar tarefa: ${res.status}`;
+          try {
+            const json = JSON.parse(await res.text());
+            errorMsg = json.error || json.message || errorMsg;
+          } catch {}
+          setSubmitError(`Erro: ${errorMsg}`);
+          return;
         }
 
         const updated = await res.json();
+        console.log("📥 Resposta do PUT:", updated);
 
-        // Desassociar tags marcadas para remoção
+
+        // ✅ Remover subtarefas deletadas
         if (itemTagsParaDeletar.size > 0) {
-          const removals = await Promise.all(
-            Array.from(itemTagsParaDeletar).map(async (itemTagId) => {
-              const res = await fetch(`/api/itemTag/${itemTagId}`, { method: "DELETE" });
-              if (!res.ok) {
-                const text = await res.text();
-                throw new Error(text || `Erro ao remover tag: ${res.status}`);
-              }
-              return res;
-            }),
-          );
-          if (removals.length === 0) {
-            throw new Error("Nenhuma remoção de tag foi aplicada.");
+          try {
+            await Promise.all(
+              Array.from(itemTagsParaDeletar).map(async (itemTagId) => {
+                const res = await fetch(`/api/itemTag/${itemTagId}`, { method: "DELETE" });
+                if (!res.ok) throw new Error(`Erro ao remover tag: ${res.status}`);
+              }),
+            );
+          } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            setSubmitError(`Erro: ${message}`);
+            return;
           }
         }
 
+        // ✅ Associar novas tags
         const tagIdsNovasParaAssociar = [
           ...idsTagsCriadas,
           ...Array.from(tagsParaAssociar),
         ];
         if (tagIdsNovasParaAssociar.length > 0) {
-          await Promise.all(
-            tagIdsNovasParaAssociar.map(async (tagId) => {
-              const res = await fetch("/api/itemTag", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ tagId, tarefaId: tarefaData.id }),
-              });
-              if (!res.ok) {
-                const text = await res.text();
-                throw new Error(text || `Erro ao associar tag: ${res.status}`);
-              }
-              return res;
-            }),
-          );
+          try {
+            await Promise.all(
+              tagIdsNovasParaAssociar.map(async (tagId) => {
+                const res = await fetch("/api/itemTag", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ tagId, tarefaId: tarefaData.id }),
+                });
+                if (!res.ok) throw new Error(`Erro ao associar tag: ${res.status}`);
+              }),
+            );
+          } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            setSubmitError(`Erro: ${message}`);
+            return;
+          }
         }
 
-        onCreated?.(updated);
+        // ✅ NOVO: Refazer fetch da tarefa completa com subtarefas
+        try {
+          const resFresh = await fetch(`/api/tarefas/${tarefaData.id}`, {
+            method: "GET",
+          });
+
+          if (resFresh.ok) {
+            const tarefaCompleta = await resFresh.json();
+            console.log("✅ Tarefa completa com subtarefas:", tarefaCompleta);
+            onCreated?.(tarefaCompleta); // ✅ Passar a tarefa completa
+          } else {
+            onCreated?.(updated); // Fallback
+          }
+        } catch (err) {
+          console.error("Erro ao refazer fetch da tarefa:", err);
+          onCreated?.(updated); // Fallback
+        }
+        
       } else {
         // ---- MODO CRIAÇÃO ----
         const tagIds = [
@@ -438,8 +488,13 @@ export default function TaskForm({
         });
 
         if (!res.ok) {
-          const text = await res.text();
-          throw new Error(text || `Erro ao criar tarefa: ${res.status}`);
+          let errorMsg = `Erro ao criar tarefa: ${res.status}`;
+          try {
+            const json = JSON.parse(await res.text());
+            errorMsg = json.error || errorMsg;
+          } catch {}
+          setSubmitError(`Erro: ${errorMsg}`);
+          return;
         }
 
         const created = await res.json();
@@ -460,7 +515,7 @@ export default function TaskForm({
       }
     } catch (err) {
       console.error(err);
-      alert("Erro ao salvar tarefa. Veja console para detalhes.");
+      setSubmitError(`Erro ao salvar tarefa: ${(err as Error).message}`); // ✅ Erro no form
     }
   };
 
@@ -505,9 +560,18 @@ export default function TaskForm({
 
   // ---- Render ----
 
+  const validation = validateStartEnd();
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={styles.container}>
       <div className={styles.formGrid}>
+
+        {/* ✅ Erro geral do formulário */}
+        {submitError && (
+          <div className={`${styles.field} ${styles.full}`}>
+            <div className={styles.errorAlert}>{submitError}</div>
+          </div>
+        )}
 
         {/* Título */}
         <div className={`${styles.field} ${styles.full}`}>
@@ -525,24 +589,24 @@ export default function TaskForm({
         {/* Início Previsto */}
         <div className={styles.field}>
           <label>Início Previsto - Data</label>
-          <input type="date" className={styles.control} {...register("date")} defaultValue={watch("date") || ""} />
+          <input type="date" className={styles.control} {...register("date")} />
           <div className={styles.hint}>Se preenchido, Fim Previsto será requerido.</div>
         </div>
 
         <div className={styles.field}>
           <label>Início Previsto - Hora</label>
-          <input type="time" className={styles.control} {...register("time")} defaultValue={watch("time") || ""} />
+          <input type="time" className={styles.control} {...register("time")} />
         </div>
 
         {/* Fim Previsto */}
         <div className={styles.field}>
           <label>Fim Previsto - Data</label>
-          <input type="date" className={styles.control} {...register("endDate")} defaultValue={watch("endDate") || ""} />
+          <input type="date" className={styles.control} {...register("endDate")} />
         </div>
 
         <div className={styles.field}>
           <label>Fim Previsto - Hora</label>
-          <input type="time" className={styles.control} {...register("endTime")} defaultValue={watch("endTime") || ""} />
+          <input type="time" className={styles.control} {...register("endTime")} />
         </div>
 
         {/* Prioridade */}
@@ -572,7 +636,6 @@ export default function TaskForm({
           <label>Frequência</label>
           <select {...register("frequencia")}>
             <option value="NENHUMA">NENHUMA</option>
-            <option value="DIARIA">DIÁRIA</option>
             <option value="SEMANAL">SEMANAL</option>
             <option value="MENSAL">MENSAL</option>
           </select>
@@ -582,7 +645,6 @@ export default function TaskForm({
         <div className={`${styles.field} ${styles.full}`}>
           <label>Subtarefas</label>
 
-          {/* Existentes (modo edição) */}
           {subtarefasExistentes.length > 0 && (
             <ul className={styles.subtarefaLista}>
               {subtarefasExistentes.map((s) => (
@@ -605,7 +667,6 @@ export default function TaskForm({
             </ul>
           )}
 
-          {/* Novas adicionadas no form */}
           {subtarefasNovas.length > 0 && (
             <ul className={styles.subtarefaLista}>
               {subtarefasNovas.map((s, i) => (
@@ -633,7 +694,10 @@ export default function TaskForm({
               value={novaSubtarefa}
               onChange={(e) => setNovaSubtarefa(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") { e.preventDefault(); adicionarSubtarefa(); }
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  adicionarSubtarefa();
+                }
               }}
             />
             <button type="button" className={styles.btnSecondary} onClick={adicionarSubtarefa}>
@@ -649,7 +713,6 @@ export default function TaskForm({
 
           {loadingTags && <div className={styles.hint}>Carregando tags...</div>}
 
-          {/* Modo edição: chips de todas as tags, marcando associações atuais e novas */}
           {isEditing && !loadingTags && tagsExistentes.length > 0 && (
             <div className={styles.tagExistentesLista}>
               {tagsExistentes.map((tag) => {
@@ -667,13 +730,6 @@ export default function TaskForm({
                     style={{ "--tag-cor": tag.cor } as React.CSSProperties}
                     onClick={() => toggleTagExistente(tag)}
                     aria-pressed={estaAtiva}
-                    title={
-                      marcadaParaRemover
-                        ? "Clique para manter esta tag"
-                        : associacaoAtual
-                          ? "Clique para remover esta tag"
-                          : (selecionadaParaAssociar ? "Clique para remover a associação pendente" : "Clique para associar esta tag")
-                    }
                   >
                     <span className={styles.tagDot} style={{ background: tag.cor }} />
                     {tag.nome}
@@ -688,7 +744,6 @@ export default function TaskForm({
             </div>
           )}
 
-          {/* Modo criação: chips de todas as tags para selecionar */}
           {!isEditing && !loadingTags && tagsExistentes.length > 0 && (
             <div className={styles.tagExistentesLista}>
               {tagsExistentes.map((tag) => {
@@ -715,7 +770,6 @@ export default function TaskForm({
             <div className={styles.hint}>Nenhuma tag cadastrada ainda.</div>
           )}
 
-          {/* Tags novas adicionadas localmente */}
           {tagsNovas.length > 0 && (
             <ul className={styles.subtarefaLista} style={{ marginTop: 10 }}>
               {tagsNovas.map((t, i) => (
@@ -736,15 +790,20 @@ export default function TaskForm({
             </ul>
           )}
 
-          {/* Input para criar nova tag */}
           <div className={styles.tagNovaInput}>
             <input
               type="text"
               placeholder="Nome da nova tag..."
               value={novaTagNome}
-              onChange={(e) => { setNovaTagNome(e.target.value); setTagErro(""); }}
+              onChange={(e) => {
+                setNovaTagNome(e.target.value);
+                setTagErro("");
+              }}
               onKeyDown={(e) => {
-                if (e.key === "Enter") { e.preventDefault(); adicionarTagNova(); }
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  adicionarTagNova();
+                }
               }}
             />
             <div className={styles.tagCorWrapper}>
@@ -770,17 +829,11 @@ export default function TaskForm({
         </div>
 
         {/* Erro de validação de datas */}
-        {(() => {
-          const v = validateStartEnd();
-          if (!v.valid) {
-            return (
-              <div className={`${styles.field} ${styles.full}`}>
-                <div className={styles.error}>{v.message}</div>
-              </div>
-            );
-          }
-          return null;
-        })()}
+        {!validation.valid && (
+          <div className={`${styles.field} ${styles.full}`}>
+            <div className={styles.error}>{validation.message}</div>
+          </div>
+        )}
 
         {/* Controls */}
         <div className={styles.controls}>
@@ -790,7 +843,7 @@ export default function TaskForm({
           <button
             type="submit"
             className={styles.btnPrimary}
-            disabled={isSubmitting || !validateStartEnd().valid}
+            disabled={isSubmitting || !validation.valid}
           >
             {isSubmitting ? "Salvando..." : isEditing ? "Atualizar tarefa" : "Criar tarefa"}
           </button>
@@ -800,3 +853,4 @@ export default function TaskForm({
     </form>
   );
 }
+

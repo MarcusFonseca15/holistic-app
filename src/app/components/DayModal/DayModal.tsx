@@ -15,6 +15,7 @@ type DayModalProps = {
   onClose: () => void;
   onEditTarefa?: (tarefa: Tarefa) => void;
   onEditEvento?: (evento: Evento) => void;
+  onSetRefetch?: (fn: () => void) => void; 
 };
 
 export default function DayModal({
@@ -23,6 +24,7 @@ export default function DayModal({
   onClose,
   onEditTarefa,
   onEditEvento,
+  onSetRefetch,
 }: DayModalProps) {
   const {
     date,
@@ -39,6 +41,11 @@ export default function DayModal({
     toggleSubtarefa,
   } = useDayModal(initialDate, isOpen);
 
+  useEffect(() => {
+    onSetRefetch?.(fetchDayData);
+  }, [fetchDayData, onSetRefetch]);
+
+  
   const [expandedTarefaId, setExpandedTarefaId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("tarefas");
   const [confirmModal, setConfirmModal] = useState<{
@@ -72,8 +79,7 @@ export default function DayModal({
         start.minute === 0 &&
         start.second === 0 &&
         end.hour === 23 &&
-        end.minute === 59 &&
-        end.second === 59
+        end.minute === 59 
       );
     } catch {
       return false;
@@ -93,41 +99,8 @@ export default function DayModal({
     }
   };
 
-  // Formatar exibição da tarefa
-  const formatTarefaDisplay = (tarefa: Tarefa) => {
-    const allDay = isAllDay(tarefa.inicioPrevisto, tarefa.fimPrevisto);
-    const horaInicio = formatTime(tarefa.inicioPrevisto);
-
-    if (allDay) {
-      // All day: não exibe hora
-      return `${tarefa.titulo}`;
-    }
-
-    if (horaInicio) {
-      // Com hora: exibe "HH:mm - Título"
-      return `${horaInicio} - ${tarefa.titulo}`;
-    }
-
-    // Sem hora: só o título
-    return tarefa.titulo;
-  };
-
   // Formatar exibição do evento
   const formatEventoDisplay = (evento: Evento) => {
-    const allDay = isAllDay(evento.dataInicio, evento.dataFim);
-    const horaInicio = formatTime(evento.dataInicio);
-
-    if (allDay) {
-      // All day: não exibe hora
-      return `${evento.titulo}`;
-    }
-
-    if (horaInicio) {
-      // Com hora: exibe "HH:mm - Título"
-      return `${horaInicio} - ${evento.titulo}`;
-    }
-
-    // Sem hora: só o título
     return evento.titulo;
   };
 
@@ -303,11 +276,17 @@ export default function DayModal({
                       }}
                     >
                       <div className={styles.itemContent}>
-                        <div className={styles.itemInfo}>
-                          <div className={styles.titleWithExpand}>
-                            <h3>{formatTarefaDisplay(tarefa)}</h3>
-                          </div>
+                        <div className={styles.itemInfo}>                         
+                            <h3>{tarefa.titulo}</h3>
+                            <p className={styles.taskTime}>                              
+                              {isAllDay(tarefa.inicioPrevisto, tarefa.fimPrevisto) && "Dia todo"}
+                              {!isAllDay(tarefa.inicioPrevisto, tarefa.fimPrevisto) &&
+                                formatTime(tarefa.inicioPrevisto) &&
+                                `${formatTime(tarefa.inicioPrevisto)} - ${formatTime(tarefa.fimPrevisto)}`}
+                            </p>                          
                         </div>
+
+                        
 
                         {/* ✅ Botão e Progresso DENTRO do card, na mesma linha */}
                         {hasSubtarefas && (
@@ -432,10 +411,11 @@ export default function DayModal({
                       <div className={styles.itemInfo}>
                         <h3>{formatEventoDisplay(evento)}</h3>
                         <p className={styles.eventTime}>
+                          {isAllDay(evento.dataInicio, evento.dataFim) && "Dia todo"}
                           {!isAllDay(evento.dataInicio, evento.dataFim) &&
                             formatTime(evento.dataInicio) &&
-                            `${formatTime(evento.dataInicio)} • `}
-                          {evento.local && `${evento.local}`}
+                            `${formatTime(evento.dataInicio)} - ${formatTime(evento.dataFim)}`}
+                          {evento.local && ` • ${evento.local}`}
                         </p>
                       </div>
                     </div>

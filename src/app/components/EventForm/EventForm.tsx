@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
-import { useForm, Controller, type SubmitHandler } from "react-hook-form";
+import React, { useState, useEffect } from "react";
+import { useForm, type SubmitHandler } from "react-hook-form";
 import { DateTime } from "luxon";
 import styles from "./EventForm.module.scss";
+
+// ---- Types ----
 
 type FormValues = {
   titulo: string;
@@ -12,9 +14,8 @@ type FormValues = {
   horaInicio?: string;
   dataFim?: string;
   horaFim?: string;
-  eRotina?: boolean;
   local?: string;
-  frequencia?: "NENHUMA" | "DIARIA" | "SEMANAL" | "MENSAL" | "ANUAL";
+  frequencia?: "NENHUMA" | "SEMANAL" | "MENSAL" | "ANUAL";
 };
 
 type Evento = {
@@ -24,11 +25,28 @@ type Evento = {
   dataInicio: string;
   dataFim?: string | null;
   local?: string | null;
-  eRotina?: boolean;
   frequencia?: string | null;
 };
 
-export default function EventoForm({
+// ---- Helpers ----
+
+function convertUTCToLocal(isoString: string | null | undefined, zone: string) {
+  if (!isoString) return { data: "", hora: "" };
+  try {
+    const dt = DateTime.fromISO(isoString, { zone: "utc" }).setZone(zone);
+    return {
+      data: dt.toISODate() ?? "",
+      hora: dt.toFormat("HH:mm"),
+    };
+  } catch (e) {
+    console.error("Erro ao converter data:", isoString, e);
+    return { data: "", hora: "" };
+  }
+}
+
+// ---- Component ----
+
+export default function EventForm({
   defaultZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
   initialDate,
   eventoData,
@@ -43,74 +61,47 @@ export default function EventoForm({
   onCreated?: (created: any) => void;
   onCancel?: () => void;
 }) {
-  const convertUTCToLocal = (isoString?: string | null) => {
-    if (!isoString) return { data: "", hora: "" };
-    try {
-      const dt = DateTime.fromISO(isoString, { zone: "utc" }).setZone(defaultZone);
-      return {
-        data: dt.toISODate() || "",
-        hora: dt.toFormat("HH:mm") || "",
-      };
-    } catch (e) {
-      console.error("Erro ao converter data:", isoString, e);
-      return { data: "", hora: "" };
-    }
-  };
+  // ✅ Estado para erros do formulário
+  const [submitError, setSubmitError] = useState<string>("");
 
   const startConverted = eventoData?.dataInicio
-    ? convertUTCToLocal(eventoData.dataInicio)
+    ? convertUTCToLocal(eventoData.dataInicio, defaultZone)
     : { data: "", hora: "" };
   const endConverted = eventoData?.dataFim
-    ? convertUTCToLocal(eventoData.dataFim)
+    ? convertUTCToLocal(eventoData.dataFim, defaultZone)
     : { data: "", hora: "" };
+
   const fallbackDate = initialDate ?? DateTime.now().setZone(defaultZone).toISODate() ?? "";
 
   const {
     register,
     handleSubmit,
     watch,
-    control,
+    setValue,
     formState: { errors, isSubmitting },
-    setError,
-    clearErrors,
-    reset,
   } = useForm<FormValues>({
     defaultValues: {
       titulo: eventoData?.titulo ?? "",
       descricao: eventoData?.descricao ?? "",
       dataInicio: startConverted.data || fallbackDate,
       horaInicio: startConverted.hora || "",
-      dataFim: endConverted.data || "",
+      dataFim: endConverted.data || fallbackDate, // ✅ Preenche com data atual
       horaFim: endConverted.hora || "",
-      eRotina: eventoData?.eRotina ?? false,
       local: eventoData?.local ?? "",
       frequencia: (eventoData?.frequencia as any) ?? "NENHUMA",
     },
   });
 
-  useEffect(() => {
-    if (!eventoData) return;
-
-    reset({
-      titulo: eventoData.titulo ?? "",
-      descricao: eventoData.descricao ?? "",
-      dataInicio: startConverted.data || fallbackDate,
-      horaInicio: startConverted.hora || "",
-      dataFim: endConverted.data || "",
-      horaFim: endConverted.hora || "",
-      eRotina: eventoData.eRotina ?? false,
-      local: eventoData.local ?? "",
-      frequencia: (eventoData.frequencia as any) ?? "NENHUMA",
-    });
-  }, [defaultZone, endConverted.data, endConverted.hora, eventoData, initialDate, reset, startConverted.data, startConverted.hora]);
-
   const watched = watch();
 
-  const ensureSeconds = (t?: string) => {
-    if (!t || !t.trim()) return null;
-    if (/^\d{2}:\d{2}$/.test(t.trim())) return `${t.trim()}:00`;
-    return t.trim();
-  };
+  // ✅ Sincroniza dataFim com dataInicio automaticamente
+  useEffect(() => {
+    if (watched.dataInicio && !endConverted.data) {
+      setValue("dataFim", watched.dataInicio);
+    }
+  }, [watched.dataInicio, endConverted.data, setValue]);
+
+  // ---- Date validation ----
 
   const validateStartEnd = (): { valid: boolean; message?: string } => {
     const zone = defaultZone;
@@ -134,44 +125,62 @@ export default function EventoForm({
     }
 
     const startDatePart = hasStartDate ? startDateVal : DateTime.now().setZone(zone).toISODate();
-    const startTimePart = hasStartTime ? (startTimeVal.length === 5 ? `${startTimeVal}:00` : startTimeVal) : "00:00:00";
+    const startTimePart = hasStartTime
+      ? startTimeVal.length === 5
+        ? `${startTimeVal}:00`
+        : startTimeVal
+      : "00:00:00";
     const startLocalIso = `${startDatePart}T${startTimePart}`;
     const startDt = DateTime.fromISO(startLocalIso, { zone }).set({ millisecond: 0 });
+
     if (!startDt.isValid) {
-      return { valid: false, message: "Início Previsto inválido" };
+      return { valid: false, message: "Início inválido" };
     }
 
     const endDatePart = hasEndDate ? endDateVal : startDatePart;
     const endTimePart = hasEndTime
-      ? (endTimeVal.length === 5 ? `${endTimeVal}:00` : endTimeVal)
-      : (hasStartTime ? (startTimeVal.length === 5 ? `${startTimeVal}:00` : startTimeVal) : "23:59:59.999");
+      ? endTimeVal.length === 5
+        ? `${endTimeVal}:00`
+        : endTimeVal
+      : hasStartTime
+        ? startTimePart
+        : "23:59:59.999";
     const endLocalIso = `${endDatePart}T${endTimePart}`;
 
     const endDt = DateTime.fromISO(endLocalIso, { zone });
     if (!endDt.isValid) {
-      return { valid: false, message: "Fim Previsto inválido" };
+      return { valid: false, message: "Fim inválido" };
     }
 
     if (endDt < startDt) {
-      return { valid: false, message: "Fim Previsto deve ser posterior ou igual ao Início Previsto." };
+      return {
+        valid: false,
+        message: "Fim deve ser posterior ou igual ao Início.",
+      };
     }
 
     return { valid: true };
   };
 
-  const validation = validateStartEnd();
+  // ---- Submit ----
 
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     try {
-      clearErrors();
+      setSubmitError(""); // ✅ Limpa erro anterior
       const zone = defaultZone;
+      const validation = validateStartEnd();
 
       if (!validation.valid) {
-        setError("dataInicio", { type: "manual", message: validation.message });
+        setSubmitError(validation.message || "Erro na validação de datas");
         return;
       }
 
-      const startTimePart = data.horaInicio && data.horaInicio.trim() ? ensureSeconds(data.horaInicio) : "00:00:00";
+      const startTimePart =
+        data.horaInicio && data.horaInicio.trim()
+          ? data.horaInicio.length === 5
+            ? `${data.horaInicio}:00`
+            : data.horaInicio
+          : "00:00:00";
       const startLocalIso = `${data.dataInicio}T${startTimePart}`;
       const startDt = DateTime.fromISO(startLocalIso, { zone }).set({ millisecond: 0 });
       const inicioUtcIso = startDt.toUTC().toISO({ suppressMilliseconds: false });
@@ -179,20 +188,30 @@ export default function EventoForm({
       let fimUtcIso: string | null = null;
       if (data.dataFim || data.horaFim) {
         const endDate = data.dataFim ?? data.dataInicio;
-        const endTimePart = data.horaFim && data.horaFim.trim()
-          ? ensureSeconds(data.horaFim)
-          : (data.horaInicio && data.horaInicio.trim() ? ensureSeconds(data.horaInicio) : "23:59:59.999");
+        const endTimePart =
+          data.horaFim && data.horaFim.trim()
+            ? data.horaFim.length === 5
+              ? `${data.horaFim}:00`
+              : data.horaFim
+            : data.horaInicio && data.horaInicio.trim()
+              ? data.horaInicio.length === 5
+                ? `${data.horaInicio}:00`
+                : data.horaInicio
+              : "23:59:59.999";
         const endLocalIso = `${endDate}T${endTimePart}`;
         const endDt = DateTime.fromISO(endLocalIso, { zone });
+
         if (!endDt.isValid) {
-          setError("dataFim", { type: "manual", message: "Fim Previsto inválido" });
+          setSubmitError("Fim inválido");
           return;
         }
+
         const endWithMs = endDt.set({ millisecond: 999 });
         if (endWithMs < startDt) {
-          setError("dataFim", { type: "manual", message: "Fim Previsto deve ser posterior ou igual ao Início Previsto" });
+          setSubmitError("Fim deve ser posterior ou igual ao Início");
           return;
         }
+
         fimUtcIso = endWithMs.toUTC().toISO({ suppressMilliseconds: false });
       }
 
@@ -201,7 +220,6 @@ export default function EventoForm({
         descricao: data.descricao || "",
         dataInicio: inicioUtcIso,
         dataFim: fimUtcIso,
-        eRotina: false,
         local: data.local || "",
         frequencia: data.frequencia ?? "NENHUMA",
       };
@@ -216,88 +234,114 @@ export default function EventoForm({
       });
 
       if (!res.ok) {
-        const txt = await res.text();
-        throw new Error(txt || (isEditing ? `Erro ao atualizar evento: ${res.status}` : `Erro ao criar evento: ${res.status}`));
+        let errorMsg = `Erro ao ${isEditing ? "atualizar" : "criar"} evento: ${res.status}`;
+        try {
+          const json = JSON.parse(await res.text());
+          errorMsg = json.error || errorMsg;
+        } catch {
+          // Se não for JSON, usa o texto como está
+        }
+        setSubmitError(`Erro: ${errorMsg}`); // ✅ Erro no form
+        return;
       }
 
       const saved = await res.json();
       onCreated?.(saved);
     } catch (err) {
       console.error(err);
-      alert(isEditing ? "Erro ao salvar evento. Veja console para detalhes." : "Erro ao criar evento. Veja console para detalhes.");
+      setSubmitError(`Erro: ${(err as Error).message}`); // ✅ Erro no form
     }
   };
 
+  // ---- Render ----
+
+  const validation = validateStartEnd();
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={styles.container}>
-      <h2>{isEditing ? "Editar Evento" : "Novo Evento"}</h2>
       <div className={styles.formGrid}>
+
+        {/* ✅ Erro geral do formulário */}
+        {submitError && (
+          <div className={`${styles.field} ${styles.full}`}>
+            <div className={styles.errorAlert}>{submitError}</div>
+          </div>
+        )}
+
+        {/* Título */}
         <div className={`${styles.field} ${styles.full}`}>
           <label>Título *</label>
           <input type="text" {...register("titulo", { required: "Título é obrigatório" })} />
           {errors.titulo && <div className={styles.error}>{(errors.titulo as any).message}</div>}
         </div>
 
+        {/* Descrição */}
         <div className={`${styles.field} ${styles.full}`}>
           <label>Descrição</label>
           <textarea {...register("descricao")} />
         </div>
 
+        {/* Data Início */}
         <div className={styles.field}>
-          <label>Data Início</label>
-          <input type="date" {...register("dataInicio")} />
+          <label>Início - Data</label>
+          <input type="date" className={styles.control} {...register("dataInicio")} />
+          <div className={styles.hint}>Se preenchido, Fim será requerido.</div>
         </div>
 
         <div className={styles.field}>
-          <label>Hora Início</label>
-          <input type="time" {...register("horaInicio")} />
+          <label>Início - Hora</label>
+          <input type="time" className={styles.control} {...register("horaInicio")} />
+        </div>
+
+        {/* Data Fim */}
+        <div className={styles.field}>
+          <label>Fim - Data</label>
+          <input type="date" className={styles.control} {...register("dataFim")} />
         </div>
 
         <div className={styles.field}>
-          <label>Data Fim</label>
-          <input type="date" {...register("dataFim")} />
+          <label>Fim - Hora</label>
+          <input type="time" className={styles.control} {...register("horaFim")} />
         </div>
 
-        <div className={styles.field}>
-          <label>Hora Fim</label>
-          <input type="time" {...register("horaFim")} />
-        </div>
-
-
+        {/* Local */}
         <div className={styles.field}>
           <label>Local</label>
           <input type="text" {...register("local")} />
         </div>
 
+        {/* Frequência */}
         <div className={styles.field}>
           <label>Frequência</label>
           <select {...register("frequencia")}>
             <option value="NENHUMA">NENHUMA</option>
-            <option value="DIARIA">DIÁRIA</option>
             <option value="SEMANAL">SEMANAL</option>
             <option value="MENSAL">MENSAL</option>
             <option value="ANUAL">ANUAL</option>
           </select>
         </div>
 
+        {/* Erro de validação de datas */}
         {!validation.valid && (
           <div className={`${styles.field} ${styles.full}`}>
             <div className={styles.error}>{validation.message}</div>
           </div>
         )}
 
-        <div className={`${styles.field} ${styles.full}`}>
-          <div className={styles.row}>
-            <button type="submit" className={styles.btnPrimary} disabled={isSubmitting}>
-              {isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Criar evento"}
-            </button>
-            {onCancel && (
-              <button type="button" className={styles.btnSecondary} onClick={onCancel}>
-                Cancelar
-              </button>
-            )}
-          </div>
+        {/* Controls */}
+        <div className={styles.controls}>
+          <button type="button" className={styles.btnSecondary} onClick={() => onCancel?.()}>
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            className={styles.btnPrimary}
+            disabled={isSubmitting || !validation.valid}
+          >
+            {isSubmitting ? "Salvando..." : isEditing ? "Atualizar evento" : "Criar evento"}
+          </button>
         </div>
+
       </div>
     </form>
   );
