@@ -95,6 +95,7 @@ export class TarefaRepositoryLocal implements ITarefaRepository {
         status: "PENDENTE",
         estaConcluida: false,
         sincronizado: false, // marcado para sync
+        cor: dados.cor ?? null,
         subtarefas: dados.subtarefas?.length
           ? {
               create: dados.subtarefas.map((s, i) => ({

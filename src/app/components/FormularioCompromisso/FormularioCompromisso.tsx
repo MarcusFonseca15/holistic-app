@@ -10,6 +10,22 @@ import styles from "./FormularioCompromisso.module.scss";
 
 type TipoCompromisso = "TAREFA" | "EVENTO";
 
+// Paleta de cores predefinidas para o picker
+const PALETA_CORES = [
+  { label: "Padrão", value: null },
+  { label: "Índigo", value: "#6366f1" },
+  { label: "Violeta", value: "#8b5cf6" },
+  { label: "Rosa", value: "#ec4899" },
+  { label: "Vermelho", value: "#ef4444" },
+  { label: "Laranja", value: "#f97316" },
+  { label: "Âmbar", value: "#f59e0b" },
+  { label: "Verde", value: "#22c55e" },
+  { label: "Esmeralda", value: "#10b981" },
+  { label: "Ciano", value: "#06b6d4" },
+  { label: "Azul", value: "#3b82f6" },
+  { label: "Ardósia", value: "#64748b" },
+];
+
 interface FormularioCompromissoProps {
   /** Hora de início no formato HH:mm */
   horaInicio?: string;
@@ -44,6 +60,7 @@ export default function FormularioCompromisso({
   const [horaInicio, setHoraInicio] = useState("");
   const [horaFim, setHoraFim] = useState("");
   const [diaSemana, setDiaSemana] = useState<number | undefined>(undefined);
+  const [cor, setCor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
 
@@ -80,6 +97,7 @@ export default function FormularioCompromisso({
       setHoraInicio(compromissoEdicao.horaInicio);
       setHoraFim(compromissoEdicao.horaFim);
       setDiaSemana(compromissoEdicao.diaSemana);
+      setCor(compromissoEdicao.cor ?? null);
       setErro("");
       return;
     }
@@ -98,6 +116,7 @@ export default function FormularioCompromisso({
       setTitulo("");
       setErro("");
       setTipo("TAREFA");
+      setCor(null);
     }
   }, [compromissoEdicao, propHoraInicio, propHoraFim, propDiaSemana]);
 
@@ -107,6 +126,7 @@ export default function FormularioCompromisso({
     setHoraFim("");
     setDiaSemana(undefined);
     setTipo("TAREFA");
+    setCor(null);
     setErro("");
   }
 
@@ -174,6 +194,7 @@ export default function FormularioCompromisso({
           ajusteAutomatico: false,
           eRotina: true,
           frequencia: "NENHUMA",
+          cor: cor ?? null,
         };
       } else {
         payload = {
@@ -184,6 +205,7 @@ export default function FormularioCompromisso({
           eRotina: true,
           local: "",
           frequencia: "NENHUMA",
+          cor: cor ?? null,
         };
       }
 
@@ -259,6 +281,9 @@ export default function FormularioCompromisso({
     onCancel?.();
   }
 
+  // Cor de preview do botão salvar baseada na seleção
+  const corSalvar = cor ?? (tipo === "EVENTO" ? "#22c55e" : "#4f8ef7");
+
   return (
     <form onSubmit={handleSubmit} className={styles.formulario}>
       <h2 className={styles.titulo}>
@@ -321,6 +346,66 @@ export default function FormularioCompromisso({
             </div>
           </div>
 
+          {/* Seletor de Cor */}
+          <div className={styles.campo}>
+            <label className={styles.label}>Cor do bloco</label>
+            <div className={styles.paletaCores}>
+              {PALETA_CORES.map((item) => {
+                const isSelected = cor === item.value;
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    title={item.label}
+                    className={`${styles.corBotao} ${isSelected ? styles.corBotaoSelecionado : ""}`}
+                    onClick={() => setCor(item.value)}
+                    aria-pressed={isSelected}
+                    aria-label={item.label}
+                  >
+                    {item.value === null ? (
+                      <span className={styles.corPadrao} data-tipo={tipo}>
+                        {tipo === "EVENTO" ? "E" : "T"}
+                      </span>
+                    ) : (
+                      <span
+                        className={styles.corAmostra}
+                        style={{ background: item.value }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+
+              {/* Input hex personalizado */}
+              <div className={styles.corCustomWrapper} title="Cor personalizada">
+                <input
+                  type="color"
+                  className={styles.corCustomInput}
+                  value={cor && cor !== null ? cor : "#6366f1"}
+                  onChange={(e) => setCor(e.target.value)}
+                  aria-label="Cor personalizada"
+                />
+                <span className={styles.corCustomLabel}>✎</span>
+              </div>
+            </div>
+
+            {/* Preview da cor selecionada */}
+            <div className={styles.corPreview}>
+              <span
+                className={styles.corPreviewBloco}
+                style={{
+                  background: cor
+                    ? `linear-gradient(135deg, ${cor}, ${cor}cc)`
+                    : tipo === "EVENTO"
+                      ? "linear-gradient(135deg, #22c55e, #34d399)"
+                      : "linear-gradient(135deg, #6366f1, #818cf8)",
+                }}
+              >
+                {titulo || "Exemplo de bloco"}
+              </span>
+            </div>
+          </div>
+
           {erro && <div className={styles.erro}>{erro}</div>}
           {conflitos.length > 0 && !erro && (
             <div className={styles.erro}>
@@ -332,6 +417,9 @@ export default function FormularioCompromisso({
             <button
               type="submit"
               className={styles.btnSalvar}
+              style={{
+                background: `linear-gradient(90deg, ${corSalvar}, ${corSalvar}bb)`,
+              }}
               disabled={loading || !titulo.trim() || conflitos.length > 0}
             >
               {loading ? "Salvando..." : isEditing ? "Salvar alterações" : "Salvar compromisso"}

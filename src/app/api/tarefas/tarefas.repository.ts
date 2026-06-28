@@ -73,6 +73,7 @@ export async function criarTarefa(dados: CriarTarefaDTO, usuarioId: string) {
       usuarioId: usuarioId,
       status: "PENDENTE",
       estaConcluida: false,
+      cor: dados.cor ?? null,
 
       subtarefas: dados.subtarefas?.length
         ? {

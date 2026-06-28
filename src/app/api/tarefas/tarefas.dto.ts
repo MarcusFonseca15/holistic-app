@@ -64,6 +64,7 @@ export const CriarTarefaSchema = z.object({
     .enum(["NENHUMA", "DIARIA", "SEMANAL", "MENSAL", "ANUAL"])
     .optional(),
   subtarefas: z.array(CriarSubtarefaSchema).optional(),
+  cor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable().optional(),
 });
 
 export const AtualizarTarefaSchema = CriarTarefaSchema.partial().extend({

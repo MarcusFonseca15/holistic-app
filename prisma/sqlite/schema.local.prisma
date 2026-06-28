@@ -47,6 +47,7 @@ model Tarefa {
   estaConcluida        Boolean   @default(false)
   concluidaEm          DateTime?
   criadaEm             DateTime  @default(now())
+  cor                  String?
 
   // ── Campos de sincronização ───────────────────────────────────────
   atualizadoEm  DateTime  @default(now()) @updatedAt
@@ -85,6 +86,7 @@ model Evento {
   local      String?
   frequencia String?  @default("NENHUMA")
   criadoEm   DateTime @default(now())
+  cor        String?
 
   // ── Campos de sincronização
   atualizadoEm DateTime  @default(now()) @updatedAt

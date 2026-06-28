@@ -10,6 +10,7 @@ export interface CompromissoRotina {
   horaInicio: string; // "HH:MM"
   horaFim: string; // "HH:MM"
   tipo: "TAREFA" | "EVENTO";
+  cor?: string | null;
 }
 
 // Converte "HH:MM" para minutos desde meia-noite

@@ -27,6 +27,7 @@ export interface TarefaBase {
   estaConcluida: boolean;
   concluidaEm: Date | null;
   criadaEm: Date;
+  cor: string | null;
   subtarefas: SubtarefaBase[];
   tags?: any[];
 }
@@ -41,6 +42,7 @@ export interface CriarTarefaInput {
   ajusteAutomatico?: boolean;
   eRotina?: boolean;
   frequencia?: string;
+  cor?: string | null;
   subtarefas?: Array<{ titulo: string; ordem?: number }>;
 }
 

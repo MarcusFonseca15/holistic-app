@@ -11,6 +11,7 @@ export interface EventoBase {
   frequencia: string | null; // string para compatibilidade com local (SQLite)
   eRotina: boolean;
   local: string | null;
+  cor: string | null;
   criadoEm: Date;
   atualizadoEm?: Date;
   sincronizado?: boolean;
@@ -27,6 +28,7 @@ export interface CriarEventoInput {
   frequencia?: string | null;
   eRotina?: boolean;
   local?: string | null;
+  cor?: string | null;
 }
 
 export type AtualizarEventoInput = Partial<CriarEventoInput>;

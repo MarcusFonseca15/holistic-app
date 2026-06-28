@@ -26,6 +26,7 @@ export const CriarEventoSchema = z.object({
   eRotina: z.boolean().default(false),
   local: z.string().optional(),
   tagIds: z.array(z.string().cuid()).optional(),
+  cor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable().optional(),
 });
 
 export const AtualizarEventoSchema = CriarEventoSchema.partial();

@@ -36,15 +36,8 @@ export async function criarEvento(dados: CriarEventoDTO, usuarioId: string) {
       eRotina: dados.eRotina ?? false,
       local: dados.local ?? null,
       usuarioId: usuarioId,
-      /*
-      tags: {
-        create: dados.tagsIds?.map((tagId) => ({
-          tag: { connect: { id: tagId } },
-        })),
-      },*/
+      cor: dados.cor ?? null,
     },
-
-    //include: { tags: { include: { tag: true } } }, //retorna as tags criadas
   });
 }
 

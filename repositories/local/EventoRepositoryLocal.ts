@@ -44,6 +44,7 @@ export class EventoRepositoryLocal implements IEventoRepository {
         local: dados.local ?? null,
         usuarioId,
         sincronizado: false,
+        cor: dados.cor ?? null,
       },
       include: { tags: true },
     }) as unknown as EventoBase;
@@ -65,6 +66,7 @@ export class EventoRepositoryLocal implements IEventoRepository {
         frequencia: dados.frequencia,
         eRotina: dados.eRotina,
         local: dados.local,
+        cor: dados.cor,
         sincronizado: false,
         atualizadoEm: new Date(),
       },

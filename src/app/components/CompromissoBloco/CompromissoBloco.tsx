@@ -15,12 +15,30 @@ export default function CompromissoBloco({
   height,
   onClick,
 }: CompromissoBlocoProps) {
+  // Se o compromisso tem cor customizada, aplica via inline style; caso contrário, usa as classes CSS padrão
+  const hasCustomColor = !!compromisso.cor;
+  const inlineStyle: React.CSSProperties = {
+    top,
+    height,
+    position: "absolute",
+    left: 3,
+    right: 3,
+    ...(hasCustomColor && {
+      background: `linear-gradient(135deg, ${compromisso.cor}, ${compromisso.cor}cc)`,
+      color: "#fff",
+    }),
+  };
+
   return (
     <div
       className={`${styles.bloco} ${
-        compromisso.tipo === "EVENTO" ? styles.evento : styles.tarefa
+        !hasCustomColor
+          ? compromisso.tipo === "EVENTO"
+            ? styles.evento
+            : styles.tarefa
+          : ""
       }`}
-      style={{ top, height, position: "absolute", left: 3, right: 3 }}
+      style={inlineStyle}
       onClick={onClick}
       title={`${compromisso.horaInicio} – ${compromisso.horaFim}`}
     >

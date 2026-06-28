@@ -43,6 +43,7 @@ export class EventoRepositoryCloud implements IEventoRepository {
         eRotina: dados.eRotina ?? false,
         local: dados.local ?? null,
         usuarioId,
+        cor: dados.cor ?? null,
       },
       include: { tags: true },
     }) as unknown as EventoBase;
@@ -64,6 +65,7 @@ export class EventoRepositoryCloud implements IEventoRepository {
         frequencia: dados.frequencia ? (dados.frequencia as any) : undefined,
         eRotina: dados.eRotina,
         local: dados.local,
+        cor: dados.cor,
       },
       include: { tags: true },
     }) as unknown as EventoBase;

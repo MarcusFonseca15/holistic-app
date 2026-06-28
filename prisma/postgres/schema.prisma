@@ -85,6 +85,7 @@ model Tarefa {
   concluidaEm          DateTime?
   criadaEm             DateTime    @default(now())
   diaSemana            DiaSemana?
+  cor                  String?
   tags                 ItemTag[]
   subtarefas           Subtarefa[]
   usuario              User        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
@@ -113,6 +114,7 @@ model Evento {
   frequencia           Frequencia? @default(NENHUMA)
   regraRecorrencia     Json?
   diaSemana            DiaSemana?
+  cor                  String?
   usuario              User        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   tags                 ItemTag[]
 }

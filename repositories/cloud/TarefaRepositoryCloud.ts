@@ -83,6 +83,7 @@ export class TarefaRepositoryCloud implements ITarefaRepository {
         usuarioId,
         status: "PENDENTE",
         estaConcluida: false,
+        cor: dados.cor ?? null,
         subtarefas: dados.subtarefas?.length
           ? {
               create: dados.subtarefas.map((s, i) => ({
