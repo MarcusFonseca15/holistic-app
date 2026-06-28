@@ -1,113 +1,228 @@
-.main {
-  min-height: calc(100vh - 90px);
+// signup.module.scss
+// Mesma estrutura visual da página de login
+
+// Container da página – fundo claro
+.page {
+  min-height: 100vh;
   display: grid;
   place-items: center;
-  background: linear-gradient(180deg, var(--color-bg-app), var(--color-surface));
+  background: #f8f9ff;
+  position: relative;
+  overflow: hidden;
 }
 
+// Cartão principal (duas colunas)
 .card {
-  width: 520px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 900px;
   max-width: 96vw;
-  padding: 28px;
-  border-radius: var(--radius-md);
+  min-height: 560px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: var(--shadow-lg);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg, 16px);
+  overflow: hidden;
+  margin: 20px;
 }
 
+// =================== Coluna da esquerda (formulário) ===================
+.leftColumn {
+  flex: 0 0 55%;
+  padding: 48px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+// Header com logo e títulos
 .header {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 24px;
 }
 
 .logo {
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, #6c8ef5, #8bd0ff);
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-sm, 8px);
+  overflow: hidden;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
-  color: #fff;
+}
+
+.logoImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mainHeading {
+  margin: 0;
+  font-size: 2rem;
   font-weight: 700;
-  font-size: var(--font-size-lg);
+  color: var(--color-text-main, #0f172a);
+  line-height: 1.2;
 }
 
-.title {
-  margin: 0;
-  font-size: var(--font-size-lg);
+.subHeading {
+  margin: 4px 0 0;
+  font-size: var(--font-size-md, 1rem);
+  color: var(--color-text-muted, #5d576b);
 }
 
-.subtitle {
-  margin: 0;
-  color: var(--color-text-light);
-  font-size: var(--font-size-xs);
-}
-
+// Formulário
 .form {
-  display: grid;
-  gap: 12px;
-  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 8px;
 }
 
 .field {
-  display: grid;
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
 }
 
-.label {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+// Labels ocultos visualmente (acessibilidade preservada)
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }
 
+// Inputs estilizados
 .input {
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--color-bg-light, #fafbfc);
+  border: 1px solid var(--color-border, rgba(93, 87, 107, 0.12));
+  border-radius: var(--radius-sm, 8px);
   outline: none;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-main);
-  background: var(--color-surface);
+  font-size: var(--font-size-sm, 0.875rem);
+  color: var(--color-text-main, #0f172a);
+  transition: border-color 0.2s, background 0.2s;
+
+  &::placeholder {
+    color: var(--color-text-light, #9b98a6);
+  }
+
+  &:focus {
+    border-color: var(--color-primary, #5843ff);
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(88, 67, 255, 0.1);
+  }
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+// Mensagem de erro
+.error {
   padding: 10px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--color-danger-bg, #f7ebe8);
+  color: var(--color-danger-text, #ef4444);
+  font-size: var(--font-size-xs, 0.75rem);
+}
+
+// Botão de submit
+.submitButton {
+  width: 100%;
+  padding: 14px 24px;
   border: none;
-  color: #fff;
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-primary, #5843ff);
+  color: #ffffff;
+  font-size: var(--font-size-md, 1rem);
   font-weight: 600;
-  font-size: var(--font-size-sm);
   cursor: pointer;
-  background: linear-gradient(90deg, #4f8ef7, #6cc1ff);
+  transition: opacity 0.2s, transform 0.1s;
+
+  &:hover:not(:disabled) {
+    opacity: 0.88;
+    transform: scale(1.01);
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
 }
 
 .buttonLoading {
-  background: linear-gradient(90deg, #aabffb, #cfeeff);
-  cursor: wait;
+  opacity: 0.8;
 }
 
-.footer {
+// Footer "Já tem conta? Entrar"
+.signupFooter {
+  margin-top: 32px;
+  text-align: center;
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-muted, #5d576b);
+
+  .signupLink {
+    color: var(--color-primary, #5843ff);
+    font-weight: 600;
+    text-decoration: none;
+    margin-left: 4px;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// =================== Coluna da direita (imagem) ===================
+.rightColumn {
+  flex: 0 0 45%;
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-light);
+  overflow: hidden;
+  background: transparent;
+  border-left: 1px solid var(--color-border, rgba(93, 87, 107, 0.12));
+  padding: 24px;
 }
 
-.link {
-  color: var(--color-info);
-  text-decoration: none;
+.bannerImage {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md, 12px);
+  object-fit: contain;
 }
 
-.error {
-  color: var(--color-danger-text);
-  background: var(--color-danger-bg);
-  padding: 10px;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-xs);
+// Responsividade: empilha colunas em telas menores
+@media (max-width: 700px) {
+  .card {
+    flex-direction: column;
+    width: 100%;
+    max-width: 480px;
+    margin: 16px;
+  }
+
+  .leftColumn {
+    flex: auto;
+    padding: 36px 28px;
+  }
+
+  .rightColumn {
+    flex: auto;
+    height: 200px;
+    border-left: none;
+    border-top: 1px solid var(--color-border);
+    padding: 20px;
+  }
+
+  .mainHeading {
+    font-size: var(--font-size-xl, 1.5rem);
+  }
 }

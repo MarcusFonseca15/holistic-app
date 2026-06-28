@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
@@ -7,11 +8,14 @@ import React, { useEffect, useRef, useState } from "react";
 import Header from "@/app/components/Header/Header";
 import { estaOffline } from "@/lib/modo-offline";
 
+import loginBanner from "@/app/assets/login_banner.png";
+import iconLogoRoxo from "@/app/assets/icon_logo_roxo.png";
 import styles from "./login.module.scss";
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const emailRef = useRef<HTMLInputElement | null>(null);
 
@@ -43,13 +47,11 @@ export default function LoginPage() {
       });
 
       if (res.ok) {
-        // Se não estiver offline, fazer pull inicial dos dados
         if (!estaOffline()) {
           try {
             await fetch("/api/sync/pull", { method: "POST" });
           } catch (pullErr) {
             console.error("Erro ao fazer pull inicial:", pullErr);
-            // Não bloquear o login por erro no pull
           }
         }
         router.push("/agenda");
@@ -69,89 +71,108 @@ export default function LoginPage() {
     <>
       <Header showAuth={true} showHome={true} variant="transparent" />
 
-      <main className={styles.main}>
+      <main className={styles.page}>
         <div
           role="region"
           aria-labelledby="holismo-login-title"
           className={styles.card}
         >
-          <header className={styles.header}>
-            <div aria-hidden className={styles.logo}>
-              H
-            </div>
+          {/* Coluna da esquerda: formulário */}
+          <div className={styles.leftColumn}>
+            <header className={styles.header}>
+              <div aria-hidden className={styles.logo}>
+                <Image src={iconLogoRoxo} alt="" className={styles.logoImage} />
+              </div>
+              <div>
+                <h1 id="holismo-login-title" className={styles.mainHeading}>
+                  Entrar — Holistic
+                </h1>
+                <p className={styles.subHeading}>
+                  Gerencie tarefas, eventos e prioridades.
+                </p>
+              </div>
+            </header>
 
-            <div>
-              <h1 id="holismo-login-title" className={styles.title}>
-                Entrar — Holistic
-              </h1>
-              <p className={styles.subtitle}>
-                Gerencie tarefas, eventos e prioridades.
-              </p>
-            </div>
-          </header>
+            <form onSubmit={handleSubmit} className={styles.form}>
+              <div className={styles.field}>
+                <label htmlFor="email" className={styles.srOnly}>
+                  Email
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  ref={emailRef}
+                  placeholder="Email"
+                  required
+                  autoComplete="email"
+                  className={styles.input}
+                />
+              </div>
 
-          <form onSubmit={handleSubmit} className={styles.form}>
-            <div className={styles.field}>
-              <label htmlFor="email" className={styles.label}>
-                Email
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                ref={emailRef}
-                placeholder="seu@exemplo.com"
-                required
-                autoComplete="email"
-                className={styles.input}
-              />
-            </div>
-
-            <div className={styles.field}>
-              <div className={styles.rowBetween}>
-                <label htmlFor="password" className={styles.label}>
+              <div className={styles.field}>
+                <label htmlFor="password" className={styles.srOnly}>
                   Senha
                 </label>
-                <Link href="/forgot-password" className={styles.link}>
-                  Esqueci a senha
-                </Link>
+                <div className={styles.passwordWrapper}>
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Senha"
+                    required
+                    autoComplete="current-password"
+                    className={styles.input}
+                  />
+                  <button
+                    type="button"
+                    className={styles.showPassword}
+                    onClick={() => setShowPassword(!showPassword)}
+                    tabIndex={-1}
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
               </div>
 
-              <input
-                id="password"
-                name="password"
-                type="password"
-                placeholder="••••••••"
-                required
-                autoComplete="current-password"
-                className={styles.input}
-              />
-            </div>
+              <Link href="/forgot-password" className={styles.forgotPassword}>
+                Esqueci a senha
+              </Link>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              aria-busy={isLoading}
-              className={`${styles.button} ${
-                isLoading ? styles.buttonLoading : ""
-              }`}
-            >
-              {isLoading ? "Entrando..." : "Entrar"}
-            </button>
+              {error && (
+                <div role="alert" className={styles.error}>
+                  {error}
+                </div>
+              )}
 
-            <div className={styles.footer}>
-              <span>Não tem conta?</span>
-              <Link href="/signup" className={styles.link}>
+              <button
+                type="submit"
+                disabled={isLoading}
+                aria-busy={isLoading}
+                className={`${styles.submitButton} ${isLoading ? styles.buttonLoading : ""
+                  }`}
+              >
+                {isLoading ? "Entrando..." : "Entrar"}
+              </button>
+            </form>
+
+            <p className={styles.signupFooter}>
+              Não tem conta?{" "}
+              <Link href="/signup" className={styles.signupLink}>
                 Criar conta
               </Link>
-            </div>
+            </p>
+          </div>
 
-            {error && (
-              <div role="alert" className={styles.error}>
-                {error}
-              </div>
-            )}
-          </form>
+          {/* Coluna da direita: ilustração via imagem */}
+          <div className={styles.rightColumn} aria-hidden="true">
+            <Image
+              src={loginBanner}
+              alt=""
+              className={styles.bannerImage}
+              priority
+            />
+          </div>
         </div>
       </main>
     </>

@@ -1,11 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 
 import Header from "@/app/components/Header/Header";
 
+import iconLogoRoxo from "@/app/assets/icon_logo_roxo.png";
+import loginBanner from "@/app/assets/login_banner.png";
 import styles from "./signup.module.scss";
 
 export default function SignupPage() {
@@ -71,113 +74,125 @@ export default function SignupPage() {
     <>
       <Header showAuth={true} showHome={true} variant="transparent" />
 
-      <main className={styles.main}>
+      <main className={styles.page}>
         <div
           role="region"
           aria-labelledby="holismo-signup-title"
           className={styles.card}
         >
-          <header className={styles.header}>
-            <div aria-hidden className={styles.logo}>
-              H
-            </div>
+          {/* Coluna da esquerda: formulário */}
+          <div className={styles.leftColumn}>
+            <header className={styles.header}>
+              <div aria-hidden className={styles.logo}>
+                <Image src={iconLogoRoxo} alt="" className={styles.logoImage} />
+              </div>
+              <div>
+                <h1 id="holismo-signup-title" className={styles.mainHeading}>
+                  Criar conta — Holistic
+                </h1>
+                <p className={styles.subHeading}>
+                  Comece a gerenciar tarefas, eventos e prioridades.
+                </p>
+              </div>
+            </header>
 
-            <div>
-              <h1 id="holismo-signup-title" className={styles.title}>
-                Criar conta — Holistic
-              </h1>
-              <p className={styles.subtitle}>
-                Comece a gerenciar tarefas, eventos e prioridades.
-              </p>
-            </div>
-          </header>
+            <form onSubmit={handleSubmit} className={styles.form}>
+              <div className={styles.field}>
+                <label htmlFor="name" className={styles.srOnly}>
+                  Nome
+                </label>
+                <input
+                  id="name"
+                  name="name"
+                  type="text"
+                  ref={nameRef}
+                  placeholder="Seu nome completo"
+                  required
+                  autoComplete="name"
+                  className={styles.input}
+                />
+              </div>
 
-          <form onSubmit={handleSubmit} className={styles.form}>
-            <div className={styles.field}>
-              <label htmlFor="name" className={styles.label}>
-                Nome
-              </label>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                ref={nameRef}
-                placeholder="Seu nome completo"
-                required
-                autoComplete="name"
-                className={styles.input}
-              />
-            </div>
+              <div className={styles.field}>
+                <label htmlFor="email" className={styles.srOnly}>
+                  Email
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="seu@exemplo.com"
+                  required
+                  autoComplete="email"
+                  className={styles.input}
+                />
+              </div>
 
-            <div className={styles.field}>
-              <label htmlFor="email" className={styles.label}>
-                Email
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="seu@exemplo.com"
-                required
-                autoComplete="email"
-                className={styles.input}
-              />
-            </div>
+              <div className={styles.field}>
+                <label htmlFor="password" className={styles.srOnly}>
+                  Senha
+                </label>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  placeholder="Mínimo 6 caracteres"
+                  required
+                  autoComplete="new-password"
+                  className={styles.input}
+                />
+              </div>
 
-            <div className={styles.field}>
-              <label htmlFor="password" className={styles.label}>
-                Senha
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                placeholder="Mínimo 6 caracteres"
-                required
-                autoComplete="new-password"
-                className={styles.input}
-              />
-            </div>
+              <div className={styles.field}>
+                <label htmlFor="confirmPassword" className={styles.srOnly}>
+                  Confirmar senha
+                </label>
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type="password"
+                  placeholder="Repita a senha"
+                  required
+                  autoComplete="new-password"
+                  className={styles.input}
+                />
+              </div>
 
-            <div className={styles.field}>
-              <label htmlFor="confirmPassword" className={styles.label}>
-                Confirmar senha
-              </label>
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                placeholder="Repita a senha"
-                required
-                autoComplete="new-password"
-                className={styles.input}
-              />
-            </div>
+              {error && (
+                <div role="alert" className={styles.error}>
+                  {error}
+                </div>
+              )}
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              aria-busy={isLoading}
-              className={`${styles.button} ${
-                isLoading ? styles.buttonLoading : ""
-              }`}
-            >
-              {isLoading ? "Criando..." : "Criar conta"}
-            </button>
+              <button
+                type="submit"
+                disabled={isLoading}
+                aria-busy={isLoading}
+                className={`${styles.submitButton} ${
+                  isLoading ? styles.buttonLoading : ""
+                }`}
+              >
+                {isLoading ? "Criando..." : "Criar conta"}
+              </button>
+            </form>
 
-            <div className={styles.footer}>
-              <span>Já tem conta?</span>
-              <Link href="/login" className={styles.link}>
+            <p className={styles.signupFooter}>
+              Já tem conta?{" "}
+              <Link href="/login" className={styles.signupLink}>
                 Entrar
               </Link>
-            </div>
+            </p>
+          </div>
 
-            {error && (
-              <div role="alert" className={styles.error}>
-                {error}
-              </div>
-            )}
-          </form>
+          {/* Coluna da direita: ilustração via imagem */}
+          <div className={styles.rightColumn} aria-hidden="true">
+            <Image
+              src={loginBanner}
+              alt=""
+              className={styles.bannerImage}
+              priority
+            />
+          </div>
         </div>
       </main>
     </>
