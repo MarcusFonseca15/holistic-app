@@ -207,7 +207,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
     const now = Date.now();
     const map = pendingOverridesRef.current;
 
-    return baseItems.map((it) => {
+    return baseItems.map((it) => {      
       const ov = map.get(it.id);
       if (ov && ov.expiresAt > now) {
         return {
@@ -226,6 +226,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
 
   const loadEventsForRange = useCallback(
     async (startIso: string, endIso: string) => {
+      
       try {
         setCurrentRange({ start: startIso, end: endIso });
         currentRangeRef.current = { start: startIso, end: endIso };
@@ -253,8 +254,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
         // Normaliza itens vindos do servidor
         const mappedFromServer: CalendarItem[] = data.map((it: any) => {
           const rawEnd =
-            typeof it.end === "string" && it.end.trim() === "" ? undefined : it.end;
-
+            typeof it.end === "string" && it.end.trim() === "" ? undefined : it.end;         
           return {
             id: String(it.id),
             type: it.type === "event" ? "event" : "task",
@@ -263,6 +263,8 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             end: rawEnd,
             allDay: !!it.allDay,
             masterId: it.masterId ?? null,
+            eRotina: !!it.extended.eRotina,
+            concluida: !!it.extended.estaConcluida,
           };
         });
 
@@ -272,18 +274,18 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
 
           // 1) Reutilizar referências antigas quando dados não mudaram
           const nextItems: CalendarItem[] = mappedFromServer.map((srv) => {
-            const prev = prevMap.get(srv.id);
-
+            const prev = prevMap.get(srv.id);           
             if (
               prev &&
               prev.start === srv.start &&
               (prev.end ?? undefined) === (srv.end ?? undefined) &&
               prev.title === srv.title &&
-              prev.allDay === srv.allDay
+              prev.allDay === srv.allDay && 
+              prev.concluida === srv.concluida 
             ) {
               return prev; // reaproveita objeto e reduz flicker
             }
-
+            
             // preserva campos extras do antigo, se existirem
             return { ...(prev ?? {}), ...srv };
           });
@@ -327,6 +329,8 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
       }
     },
     [zone, cleanupExpiredOverrides],
+
+    
   );
 
   const handleDatesSet = useCallback(
@@ -621,22 +625,18 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
 
   const handleEditModalCreated = useCallback(
   async (tarefaOuEventoAtualizado: any) => {
-    try {
-      console.log("✅ Item atualizado:", tarefaOuEventoAtualizado);
-
-      // ✅ Fechar o modal de edição
+    try {     
+     
       setEditModalState({
         isOpen: false,
         type: null,
         item: null,
       });
 
-      // ✅ Refazer fetch do DayModal
       if (dayModalState.isOpen) {
-        dayModalRefetchRef.current?.(dayModalState.date); // ✅ Passar a data
+        dayModalRefetchRef.current?.(dayModalState.date); 
       }
 
-      // Recarregar calendário
       if (currentRangeRef.current.start && currentRangeRef.current.end) {
         await loadEventsForRange(
           currentRangeRef.current.start,

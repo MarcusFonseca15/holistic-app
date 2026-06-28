@@ -26,6 +26,7 @@ export type CalendarItem = {
   color?: string;
   extended?: any;
   eRotina?: boolean;
+  concluida?: boolean;
 };
 
 type Props = {
@@ -97,7 +98,7 @@ export default function CalendarMonthView({
           masterId: it.masterId ?? null,
         },
       };
-
+     
       const prev = prevFcEventMapRef.current.get(id);
       const equal =
         prev &&
@@ -105,10 +106,11 @@ export default function CalendarMonthView({
         prev.start === newObj.start &&
         (prev.end ?? undefined) === (newObj.end ?? undefined) &&
         prev.allDay === newObj.allDay &&
+        prev.extendedProps?.calendarItem?.concluida === newObj.extendedProps?.calendarItem?.concluida  &&
         JSON.stringify(prev.extendedProps?.calendarItem?.masterId) ===
-          JSON.stringify(newObj.extendedProps.calendarItem.masterId) &&
-        prev.backgroundColor === newObj.backgroundColor; // ✅ Compara cor também
-
+        JSON.stringify(newObj.extendedProps.calendarItem.masterId) &&
+        prev.backgroundColor === newObj.backgroundColor; 
+      
       if (equal && prev) {
         out.push(prev);
         nextMap.set(id, prev);
@@ -128,6 +130,21 @@ export default function CalendarMonthView({
     const end = arg.event.end;
     const allday = arg.event.allDay;
     const isTask = arg.event.classNames?.includes("fc-event-task");
+    const calendarItem: CalendarItem = (arg.event.extendedProps as any).calendarItem;
+
+
+    console.log("calendarItem", calendarItem.title, calendarItem.concluida);
+    const getDeadlineInfo = () => {
+      if (!isTask || !calendarItem?.end) return null;
+      if (calendarItem.concluida) return null; // ← ignora tarefas concluídas
+      const daysLeft = DateTime.fromISO(calendarItem.end).diff(DateTime.now(), "days").days;
+      if (daysLeft < 0) return { label: "atrasada", bg: "#7f1d1d" }; 
+      if (daysLeft < 1) return { label: "hoje",     bg: "#dc2626" }; 
+      if (daysLeft <= 2) return { label: "urgente", bg: "#f59e0b" }; 
+      return null;
+    };
+
+  const deadline = getDeadlineInfo();
 
     const isAllDay = (startDate?: Date | null, endDate?: Date | null) => {
       if (!startDate || !endDate) return allday;
@@ -174,18 +191,26 @@ export default function CalendarMonthView({
 
     return (
       <div className={styles.eventContent}>
-        {shouldShowTime && start && (
-          <span className={styles.eventTime}>
-            {DateTime.fromJSDate(start).toFormat("HH:mm")}
+      {shouldShowTime && start && (
+        <span className={styles.eventTime}>
+          {DateTime.fromJSDate(start).toFormat("HH:mm")}
+        </span>
+      )}
+      <div className={styles.eventTitle} title={title}>
+        <span className={styles.eventIcon}>
+          {isTask ? <TaskIcon /> : <EventIcon />}
+        </span>
+        {title}
+        {deadline && (
+          <span
+            className={styles.deadlineBadge}
+            style={{ backgroundColor: deadline.bg }}
+          >
+            {deadline.label}
           </span>
         )}
-        <div className={styles.eventTitle} title={title}>
-          <span className={styles.eventIcon}>
-            {isTask ? <TaskIcon /> : <EventIcon />}
-          </span>
-          {title}
-        </div>
       </div>
+    </div>
     );
   };
 

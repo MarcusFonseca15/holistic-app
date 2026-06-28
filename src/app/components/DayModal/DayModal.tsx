@@ -133,10 +133,11 @@ export default function DayModal({
   };
 
   const handleFinalize = async () => {
-    const { itemId, itemType } = confirmModal;
+    const { itemId, itemType } = confirmModal;   
 
     if (itemType === "tarefa") {
       await finalizeTarefa(itemId);
+     
     } else {
       await finalizeEvento(itemId);
     }
