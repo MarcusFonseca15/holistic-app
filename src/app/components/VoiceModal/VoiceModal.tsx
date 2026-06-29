@@ -123,47 +123,47 @@ export default function ModalAudio({ open, onFechar, onExecutarAcao }: ModalAudi
 
         {/* ── EXIBIÇÃO DE RESULTADO E INTERAÇÃO PRINCIPAL ── */}
         {state.status === "done" && state.resultado && !mostrarLoadingGeral && !erroLocal && (
-            <>
-              {state.resultado.acao === "deletar" && deletePreview ? (
-                <p className={styles.titulo}>
-                  🗑️ Deletar "{deletePreview.termo}"?
-                </p>
-              ) : (
-                <p className={styles.titulo}>
-                  {state.resultado.mensagemConfirmacao}
-                </p>
-              )}
+          <>
+            {state.resultado.acao === "deletar" && deletePreview ? (
+              <p className={styles.titulo}>
+                🗑️ Deletar "{deletePreview.termo}"?
+              </p>
+            ) : (
+              <p className={styles.titulo}>
+                {state.resultado.mensagemConfirmacao}
+              </p>
+            )}
 
-              {/* Container de visualização do Preview */}
-              {deletePreview && state.resultado.acao === "deletar" && (
-                <div className={styles.deletePreview}>
-                  {deletePreview.previews.map((preview: any) => {
-                    const dataFormatada = DateTime.fromISO(preview.date).setLocale("pt-BR").toFormat("dd 'de' MMMM");
-                    const totalItens = preview.tarefas.length + preview.eventos.length;
-                    return (
-                      <div key={preview.date} className={`${styles.previewItem} ${totalItens === 0 ? styles.vazio : ""}`}>
-                        <strong>{dataFormatada}</strong>
-                        <p>
-                          {totalItens === 0 
-                            ? "Nenhum item correspondente encontrado"
-                            : `${preview.tarefas.length} tarefa(s), ${preview.eventos.length} evento(s)`
-                          }
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className={styles.acoes}>
-                <button className={styles.btnSecundario} onClick={() => { setDeletePreview(null); resetar(); iniciarGravacao(); }}>
-                  Refazer comando
-                </button>
-                <button className={styles.btnPrimario} onClick={() => confirmar(state.resultado)}>
-                  {deletePreview ? "Confirmar exclusão" : "Sim, prosseguir"}
-                </button>
+            {/* Container de visualização do Preview */}
+            {deletePreview && state.resultado.acao === "deletar" && (
+              <div className={styles.deletePreview}>
+                {deletePreview.previews.map((preview: any) => {
+                  const dataFormatada = DateTime.fromISO(preview.date).setLocale("pt-BR").toFormat("dd 'de' MMMM");
+                  const totalItens = preview.tarefas.length + preview.eventos.length;
+                  return (
+                    <div key={preview.date} className={`${styles.previewItem} ${totalItens === 0 ? styles.vazio : ""}`}>
+                      <strong>{dataFormatada}</strong>
+                      <p>
+                        {totalItens === 0
+                          ? "Nenhum item correspondente encontrado"
+                          : `${preview.tarefas.length} tarefa(s), ${preview.eventos.length} evento(s)`
+                        }
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
-            </>
+            )}
+
+            <div className={styles.acoes}>
+              <button className={styles.btnSecundario} onClick={() => { setDeletePreview(null); resetar(); iniciarGravacao(); }}>
+                Refazer comando
+              </button>
+              <button className={styles.btnPrimario} onClick={() => confirmar(state.resultado)}>
+                {deletePreview ? "Confirmar exclusão" : "Sim, prosseguir"}
+              </button>
+            </div>
+          </>
         )}
 
         {/* ── TRATAMENTO DE ERROS ── */}

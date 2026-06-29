@@ -40,6 +40,8 @@ aqui vamos definir regras, propriedades e estilos pra todo o projeto
   --font-size-lg: 1.25rem;   /* 20px - títulos de cards, headers de modais */
   --font-size-xl: 1.5rem;    /* 24px - títulos de páginas, marcas */
   --font-size-xxl: 2.25rem;  /* 36px - hero/landing titles */
+  --font-size-page-title: clamp(2rem, 2.5vw, 2.6rem); /* 32–42px - títulos principais de página (h1) */
+
 
   /* 📏 Padrões de Bordas e Sombras */
   --radius-xs: 6px;

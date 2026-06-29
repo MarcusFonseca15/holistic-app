@@ -144,16 +144,17 @@ export default function VerticalMenu({
     href: string;
     icon: React.ReactNode;
   }[] = [
-    {
-      key: "calendar",
-      label: "Calendário",
-      href: "/calendar",
-      icon: <IconCalendar />,
-    },
-    { key: "rotina", label: "Rotina", href: "/rotina", icon: <IconRotina />, },
-    { key: "agenda", label: "Agenda", href: "/agenda", icon: <IconAgenda /> },
-    { key: "profile", label: "Perfil", href: "/profile", icon: <IconProfile /> },
-  ];
+      {
+        key: "calendar",
+        label: "Calendário",
+        href: "/calendar",
+        icon: <IconCalendar />,
+      },
+      { key: "agenda", label: "Agenda", href: "/agenda", icon: <IconAgenda /> },
+      { key: "rotina", label: "Rotina", href: "/rotina", icon: <IconRotina /> },
+      { key: "profile", label: "Perfil", href: "/profile", icon: <IconProfile /> },
+
+    ];
 
   const activeKey: MenuItemKey | null =
     activeProp ??

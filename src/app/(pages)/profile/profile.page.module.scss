@@ -30,7 +30,7 @@
 }
 
 .profileTitle {
-  font-size: clamp(2rem, 2.5vw, 2.6rem);
+  font-size: var(--font-size-page-title);
   color: var(--color-text-main);
 }
 
@@ -73,7 +73,7 @@
 }
 
 .userName {
-  font-size: 1.55rem;
+  font-size: var(--font-size-lg); /* 20px */
   font-weight: 700;
   color: var(--color-text-main);
   margin-bottom: 6px;
@@ -81,7 +81,7 @@
 
 .userSubtitle {
   color: var(--color-text-light);
-  font-size: 0.97rem;
+  font-size: var(--font-size-md); /* 16px */
 }
 
 .fieldSet {
@@ -100,7 +100,7 @@
 
 .fieldLabel {
   color: var(--color-text-light);
-  font-size: 0.88rem;
+  font-size: var(--font-size-sm); /* 14px */
 }
 
 .fieldValue {
@@ -128,7 +128,7 @@
 .futureTitle {
   color: var(--color-text-main);
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--font-size-lg); /* 20px */
 }
 
 .futureDescription {
@@ -145,7 +145,7 @@
   color: var(--color-text-light);
   text-align: center;
   padding: 28px 18px;
-  font-size: 0.98rem;
+  font-size: var(--font-size-md); /* 16px */
   background: var(--color-bg-light);
 }
 

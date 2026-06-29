@@ -34,10 +34,10 @@ export default function LandingPage() {
         {/* Left: Main hero / overview */}
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ maxWidth: 680 }}>
-            <h1 style={{ margin: 0, fontSize: 36, lineHeight: 1.05 }}>
+            <h1 style={{ margin: 0, fontSize: "var(--font-size-xxl)", lineHeight: 1.05 }}>
               Holistic — Priorize suas tarefas e eventos
             </h1>
-            <p style={{ marginTop: 10, color: "#485569", fontSize: 15 }}>
+            <p style={{ marginTop: 10, color: "#485569", fontSize: "var(--font-size-sm)" }}>
               Visualize um resumo do seu dia, acompanhe progresso e melhore sua
               produtividade.
             </p>
@@ -88,7 +88,7 @@ export default function LandingPage() {
                 }}
               >
                 <div style={{ fontWeight: 700 }}>Tarefas de hoje</div>
-                <div style={{ fontSize: 13, color: "#6b7280" }}>5</div>
+                <div style={{ fontSize: "var(--font-size-xs)", color: "#6b7280" }}>5</div>
               </div>
 
               <ul
@@ -117,7 +117,7 @@ export default function LandingPage() {
                       background: "#fff",
                     }}
                   />
-                  <div style={{ fontSize: 14 }}>Enviar relatório semanal</div>
+                  <div style={{ fontSize: "var(--font-size-sm)" }}>Enviar relatório semanal</div>
                 </li>
                 <li
                   style={{
@@ -136,7 +136,7 @@ export default function LandingPage() {
                       background: "#fff",
                     }}
                   />
-                  <div style={{ fontSize: 14 }}>Reunião com time — 14:00</div>
+                  <div style={{ fontSize: "var(--font-size-sm)" }}>Reunião com time — 14:00</div>
                 </li>
                 <li
                   style={{
@@ -155,7 +155,7 @@ export default function LandingPage() {
                       background: "#fff",
                     }}
                   />
-                  <div style={{ fontSize: 14 }}>Preparar apresentação</div>
+                  <div style={{ fontSize: "var(--font-size-sm)" }}>Preparar apresentação</div>
                 </li>
               </ul>
             </div>
@@ -178,7 +178,7 @@ export default function LandingPage() {
                 }}
               >
                 <div style={{ fontWeight: 700 }}>Próximos eventos</div>
-                <div style={{ fontSize: 13, color: "#6b7280" }}>2</div>
+                <div style={{ fontSize: "var(--font-size-xs)", color: "#6b7280" }}>2</div>
               </div>
 
               <div style={{ display: "grid", gap: 10 }}>
@@ -198,10 +198,10 @@ export default function LandingPage() {
                     24
                   </div>
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>
+                    <div style={{ fontSize: "var(--font-size-sm)", fontWeight: 600 }}>
                       Sprint Planning
                     </div>
-                    <div style={{ fontSize: 13, color: "#6b7280" }}>
+                    <div style={{ fontSize: "var(--font-size-xs)", color: "#6b7280" }}>
                       Seg — 10:00
                     </div>
                   </div>
@@ -223,10 +223,10 @@ export default function LandingPage() {
                     26
                   </div>
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>
+                    <div style={{ fontSize: "var(--font-size-sm)", fontWeight: 600 }}>
                       Demo do Produto
                     </div>
-                    <div style={{ fontSize: 13, color: "#6b7280" }}>
+                    <div style={{ fontSize: "var(--font-size-xs)", color: "#6b7280" }}>
                       Qua — 16:00
                     </div>
                   </div>
@@ -261,7 +261,7 @@ export default function LandingPage() {
                 >
                   65%
                 </div>
-                <div style={{ color: "#6b7280", fontSize: 13 }}>
+                <div style={{ color: "#6b7280", fontSize: "var(--font-size-xs)" }}>
                   Média de tarefas concluídas na semana. Meta: 80%.
                 </div>
               </div>
@@ -278,7 +278,7 @@ export default function LandingPage() {
             >
               <div style={{ fontWeight: 700, marginBottom: 10 }}>Foco</div>
               <div style={{ display: "grid", gap: 8 }}>
-                <div style={{ fontSize: 14 }}>
+                <div style={{ fontSize: "var(--font-size-sm)" }}>
                   Tarefa: Preparar apresentação
                 </div>
                 <div
@@ -333,7 +333,7 @@ export default function LandingPage() {
                 border: "1px dashed rgba(15,23,36,0.06)",
                 background: "#fbffff",
                 color: "#6b7280",
-                fontSize: 13,
+                fontSize: "var(--font-size-xs)",
               }}
             >
               Adicione uma tarefa...
@@ -385,7 +385,7 @@ export default function LandingPage() {
             <div style={{ fontWeight: 700, marginBottom: 10 }}>
               Resumo semanal
             </div>
-            <div style={{ fontSize: 13, color: "#6b7280" }}>
+            <div style={{ fontSize: "var(--font-size-xs)", color: "#6b7280" }}>
               <div
                 style={{
                   display: "flex",
@@ -423,7 +423,7 @@ export default function LandingPage() {
                 display: "grid",
                 gap: 8,
                 color: "#475569",
-                fontSize: 13,
+                fontSize: "var(--font-size-xs)",
               }}
             >
               <li>Você está completando 65% das tarefas planejadas.</li>
@@ -442,7 +442,7 @@ export default function LandingPage() {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          fontSize: 13,
+          fontSize: "var(--font-size-xs)",
           color: "#6b7280",
         }}
       >

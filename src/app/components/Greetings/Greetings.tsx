@@ -15,9 +15,9 @@ export default function Greeting({ nome }: Props) {
 
   return (
     <div className={styles.greetingWrap}>     
-      <div className={styles.userChip} aria-label={nome ? `Olá, ${nome}` : "Olá"}>
+      <h1 className={styles.pageTitle} aria-label={nome ? `Olá, ${nome}` : "Olá"}>
         {primeiro ? `Olá, ${primeiro}` : "Olá"}
-      </div>
+      </h1>
       
       <p className={styles.greetingSubtitle} style={{ margin: 0 }}>
         Aqui está sua agenda

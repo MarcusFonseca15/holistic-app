@@ -11,8 +11,13 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .modal {
@@ -29,11 +34,26 @@
   gap: 20px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
   animation: slideUp 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  p {
+    color: white;
+
+    strong {
+      color: white;
+    }
+  }
 }
 
 @keyframes slideUp {
-  from { transform: translateY(16px) scale(0.97); opacity: 0; }
-  to   { transform: translateY(0)    scale(1);    opacity: 1; }
+  from {
+    transform: translateY(16px) scale(0.97);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
 }
 
 /* ── Botão fechar ── */
@@ -91,8 +111,15 @@
 }
 
 @keyframes pulse {
-  0%, 100% { box-shadow: 0 0 0 0   rgba(124, 106, 255, 0.4); }
-  50%       { box-shadow: 0 0 0 12px rgba(124, 106, 255, 0); }
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(124, 106, 255, 0.4);
+  }
+
+  50% {
+    box-shadow: 0 0 0 12px rgba(124, 106, 255, 0);
+  }
 }
 
 /* ── Waveform canvas ── */
@@ -132,7 +159,9 @@
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ── Texto transcrito ── */
@@ -181,8 +210,13 @@
   letter-spacing: 0.02em;
 }
 
-.btnPrimario:hover  { opacity: 0.85; }
-.btnPrimario:active { transform: scale(0.97); }
+.btnPrimario:hover {
+  opacity: 0.85;
+}
+
+.btnPrimario:active {
+  transform: scale(0.97);
+}
 
 .btnSecundario {
   background: #222230;
@@ -196,4 +230,52 @@
   transition: background 0.15s;
 }
 
-.btnSecundario:hover { background: #2e2e42; }
+.btnSecundario:hover {
+  background: #2e2e42;
+}
+
+/* ── Preview de deleção ── */
+.deletePreview {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #111118;
+  border: 1px solid #2a2a38;
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  max-height: 180px;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.previewItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px solid #2a2a38;
+  padding-bottom: 8px;
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  strong {
+    color: #ffffff;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+  }
+
+  p {
+    color: #e8e8f0;
+    font-size: var(--font-size-xs);
+    margin: 0;
+  }
+
+  &.vazio {
+    p {
+      color: #a0a0b0;
+    }
+  }
+}
