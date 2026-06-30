@@ -22,8 +22,8 @@ import styles from "./calendar.module.scss";
 
 /**
  * Considera "all day" se:
- * - start = 00:00:00
- * - end   = 23:59:59 (mesmo dia ou não)
+ * - start = 00:00
+ * - end   = 23:59
  */
 function isAllDayByConvention(startIso?: string | null, endIso?: string | null) {
   if (!startIso || !endIso) return false;
@@ -81,6 +81,7 @@ function allDayForTarget(targetDateIso: string) {
  * - eventos com horário (mantém duração)
  */
 function buildNewStartNewEnd(item: CalendarItem, targetDateIso: string) {
+  console.log(item);
   const allDay = !!item.allDay || isAllDayByConvention(item.start, item.end ?? undefined);
 
   if (allDay) {
@@ -168,6 +169,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
     isOpen: false,
     date: initialDate,
   });
+  const [onlyAutoAdjust, setOnlyAutoAdjust] = useState(false); 
 
   // Estado do modal de edição
   const [editModalState, setEditModalState] = useState<{
@@ -220,6 +222,18 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
     });
   }, []);
 
+  const visibleItems = applyOverridesTo(items).filter((item) => {
+    // regra já existente
+    if (item.eRotina) return false;
+
+    // regra nova do botão "Ajuste automático"
+    if (onlyAutoAdjust) {
+      return item.type === "task" && item.ajusteAutomatico === true;
+    }
+
+    return true;
+  });
+
   /* ------------------------------------------------------------------------
    * Fetch de eventos por range
    * ------------------------------------------------------------------------ */
@@ -265,6 +279,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
             masterId: it.masterId ?? null,
             eRotina: !!it.extended.eRotina,
             concluida: !!it.extended.estaConcluida,
+            ajusteAutomatico: !!it.extended?.ajusteAutomatico,
           };
         });
 
@@ -525,6 +540,7 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
                 end: itemData.dataFim ?? itemData.fimPrevisto ?? itemData.end,
                 allDay: !!itemData.allDay,
                 masterId: itemData.masterId ?? null,
+                ajusteAutomatico: !!(itemData.ajusteAutomatico ?? itemData.extended?.ajusteAutomatico),
               };
             },
           );
@@ -734,7 +750,9 @@ export default function Calendar({ nomeUsuario, initialDate, zone }: CalendarPro
 
         <main className={styles.agendaMain}>
           <CalendarMonthView
-            events={applyOverridesTo(items).filter((item) => !item.eRotina)}
+            events={visibleItems}
+            autoAdjustFilterOn={onlyAutoAdjust}
+            onToggleAutoAdjustFilter={() => setOnlyAutoAdjust((prev) => !prev)}
             initialDate={initialDate}
             onMoreClick={handleMoreClick}
             onEventClick={handleEventClick}
