@@ -365,7 +365,7 @@
 
 /* Seleção e ações */
 .taskItem.selected {
-  background: color-mix(in srgb, var(--color-accent) 85%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 80%, transparent);
   border-color: var(--color-accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
@@ -375,7 +375,7 @@
 }
 
 .subtarefaItem.selected {
-  background: color-mix(in srgb, var(--color-accent) 65%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 100%, transparent);
   border: 1px solid var(--color-accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
