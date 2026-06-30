@@ -27,7 +27,6 @@ export type CalendarItem = {
   extended?: any;
   eRotina?: boolean;
   concluida?: boolean;
-  ajusteAutomatico?: boolean;
 };
 
 type Props = {
@@ -43,8 +42,6 @@ type Props = {
   }) => void;
   onDatesSet?: (startIso: string, endIso: string) => void;
   onDeleteMultiple?: (items: CalendarItem[]) => Promise<void>; 
-  autoAdjustFilterOn?: boolean;             
-  onToggleAutoAdjustFilter?: () => void;    
 };
 
 export default function CalendarMonthView({
@@ -56,8 +53,6 @@ export default function CalendarMonthView({
   onEventsChange,
   onDatesSet,
   onDeleteMultiple,
-  autoAdjustFilterOn = false,        
-  onToggleAutoAdjustFilter,          
 }: Props) {
   const calendarRef = useRef<FullCalendar | null>(null);
   const [currentDate, setCurrentDate] = useState<string | undefined>(initialDate);
@@ -138,7 +133,7 @@ export default function CalendarMonthView({
     const calendarItem: CalendarItem = (arg.event.extendedProps as any).calendarItem;
 
 
-    //console.log("calendarItem", calendarItem.title, calendarItem.concluida);
+    console.log("calendarItem", calendarItem.title, calendarItem.concluida);
     const getDeadlineInfo = () => {
       if (!isTask || !calendarItem?.end) return null;
       if (calendarItem.concluida) return null; // ← ignora tarefas concluídas
@@ -160,10 +155,11 @@ export default function CalendarMonthView({
           s.isValid &&
           e.isValid &&
           s.hour === 0 &&
-          s.minute === 0 &&          
+          s.minute === 0 &&
+          s.second === 0 &&
           e.hour === 23 &&
-          e.minute === 59 
-          
+          e.minute === 59 &&
+          e.second === 59
         );
       } catch {
         return allday;
@@ -337,21 +333,18 @@ export default function CalendarMonthView({
   };
 
   const handleDeleteSelected = async () => {
-    if (selectedIds.size === 0) {
-      setShowDeleteModal(false);
-      return;
-    }
+    if (selectedIds.size === 0) return;
 
     setIsDeleting(true);
     try {
       const itemsToDelete = events.filter((item) => selectedIds.has(item.id));
-      if (itemsToDelete.length === 0) {
-        setShowDeleteModal(false);
-        return;
-      }
-
       await onDeleteMultiple?.(itemsToDelete);
 
+      // ✅ Chama callback para remover do pai
+      const deletedIds = Array.from(selectedIds);
+      
+
+      // Limpar seleção após sucesso
       setSelectedIds(new Set());
       setIsSelectionMode(false);
       setShowDeleteModal(false);
@@ -381,8 +374,8 @@ export default function CalendarMonthView({
           start: "prev next",
           center: "title",
           end: isSelectionMode 
-            ? `today deleteSelected cancelSelection autoAdjustFilter` 
-            : `today selectMultiple autoAdjustFilter`, 
+            ? `today deleteSelected` 
+            : `today selectMultiple`, // ✅ Botão dinâmico
         }}
         customButtons={{
           selectMultiple: {
@@ -390,23 +383,9 @@ export default function CalendarMonthView({
             click: toggleSelectionMode,
           },
           deleteSelected: {
-            text: selectedIds.size > 0 ? `Excluir (${selectedIds.size})` : "Excluir",
-            click: () => {
-              if (selectedIds.size === 0) return; 
-              setShowDeleteModal(true);
-            },
-          },
-          cancelSelection: {
-            text: "Cancelar",
-            click: () => {
-              setIsSelectionMode(false);
-              setSelectedIds(new Set());
-              setShowDeleteModal(false);
-            },
-          },
-          autoAdjustFilter: {
-            text: autoAdjustFilterOn ? "Ajuste automático ✓" : "Ajuste automático",
-            click: () => onToggleAutoAdjustFilter?.(),
+            text: `Excluir (${selectedIds.size})`,
+            click: () => setShowDeleteModal(true),           
+            active: selectedIds.size > 0,
           },
         }}
         dayMaxEvents={3}
